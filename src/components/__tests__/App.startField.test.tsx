@@ -31,7 +31,12 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('../../save/progressFile', () => {
   const { createProgressStore } = jest.requireActual('../../save/progressStore');
   return {
-    progressStore: createProgressStore({ read: () => null, write: () => {}, backupCorrupt: () => {} }),
+    progressStore: createProgressStore({
+      read: () => null,
+      write: () => {},
+      replace: () => {},
+      copy: () => {},
+    }),
   };
 });
 

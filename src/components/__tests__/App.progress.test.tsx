@@ -227,14 +227,22 @@ beforeEach(() => {
   mockSheep.onRunEnd = null;
   mockFile.text = null;
   mockFile.writes = [];
-  const { createProgressStore } = jest.requireActual('../../save/progressStore');
+  const { createProgressStore, SAVE_NAME } = jest.requireActual('../../save/progressStore');
+  // Only progress.json is modelled: `writes` records each text that replaced it.
+  let temp: string | null = null;
   mockFile.store = createProgressStore({
-    read: () => mockFile.text,
-    write: (text: string) => {
-      mockFile.writes.push(text);
-      mockFile.text = text;
+    read: (name: string) => (name === SAVE_NAME ? mockFile.text : null),
+    write: (_name: string, text: string) => {
+      temp = text;
     },
-    backupCorrupt: () => {},
+    replace: (_from: string, to: string) => {
+      if (to === SAVE_NAME && temp !== null) {
+        mockFile.writes.push(temp);
+        mockFile.text = temp;
+      }
+      temp = null;
+    },
+    copy: () => {},
   });
   root = createRoot({ textComponentTypes: ['Text', 'RCTText'] });
 });
