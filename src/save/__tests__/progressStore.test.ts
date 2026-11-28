@@ -208,6 +208,31 @@ describe('createProgressStore: the temp file (issue #10)', () => {
     expect(createProgressStore(io).load()).toEqual({ progress: CLEARED, corrupt: false, readOnly: false });
   });
 
+  it('loaded from the temp file, a save whose temp write is cut short: the next launch still loads the temp progress', () => {
+    const { io, state } = memoryIO(null, serializeProgress(CLEARED));
+    (io.write as jest.Mock).mockImplementationOnce((name: string, text: string) => {
+      if (name === TEMP_NAME) state.temp = half(text); // a non-atomic write killed halfway
+      throw new Error('killed');
+    });
+    expect(createProgressStore(io).save({ ...CLEARED, coins: 30 })).toBe(false);
+
+    const next = createProgressStore(io).load();
+    expect(next).toEqual({ progress: CLEARED, corrupt: false, readOnly: false });
+  });
+
+  it('loaded from the temp file, a promoting move that throws: save returns false and the temp file is untouched', () => {
+    const temp = serializeProgress(CLEARED);
+    const { io, state } = memoryIO(null, temp);
+    (io.replace as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('move failed');
+    });
+    const store = createProgressStore(io);
+    expect(store.save({ ...CLEARED, coins: 30 })).toBe(false);
+    expect(io.write).not.toHaveBeenCalled();
+    expect(state.temp).toBe(temp);
+    expect(state.text).toBeNull();
+  });
+
   it('progress.json missing and a cut-short temp file: defaults, not corrupt, no backup', () => {
     const { io, calls } = memoryIO(null, half(serializeProgress(CLEARED)));
     const store = createProgressStore(io);

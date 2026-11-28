@@ -109,7 +109,11 @@ function ioFor(disk: FakeDisk): ProgressIO {
   return {
     read: (name) => (disk.exists(name) ? disk.read(name) : null),
     write: (name, text) => disk.write(name, text),
-    replace: (from, to) => disk.move(from, to),
+    // Like 58.0.14 moveSync(overwrite) on iOS: remove the destination, then move.
+    replace: (from, to) => {
+      if (disk.exists(to)) disk.remove(to);
+      disk.move(from, to);
+    },
     copy: (from, to) => disk.copy(from, to),
   };
 }

@@ -11,7 +11,8 @@
  *   (defaults, not corrupt) and nothing is written over the save.
  * - If `progress.json` is missing, a complete `progress.json.tmp` (a save
  *   killed between its two steps) is loaded instead. A missing or cut-short
- *   temp file gives defaults, not corrupt.
+ *   temp file gives defaults, not corrupt. A loaded temp file is renamed to
+ *   `progress.json` before the next save writes a new temp file.
  * - `save()` never writes over a file from a newer app version (`readOnly`).
  * - Before the first write over a corrupt `progress.json`, the bad file is backed up.
  * - A save writes `progress.json.tmp`, then moves it over `progress.json`, so a
@@ -54,6 +55,10 @@ export function createProgressStore(io: ProgressIO): ProgressStore {
   // Set once the backup has been tried, so a later save never copies our own
   // good file over the backup of the corrupt one.
   let backupDone = false;
+  // Set when the progress was loaded from the temp file (main missing). The
+  // temp file is then the only good copy, so the first save renames it to
+  // progress.json before writing a new temp file over it.
+  let promoteTemp = false;
 
   function readWithRetry(name: string): string | null | typeof UNREADABLE {
     for (let attempt = 0; attempt < READ_ATTEMPTS; attempt++) {
@@ -77,7 +82,9 @@ export function createProgressStore(io: ProgressIO): ProgressStore {
     if (temp === UNREADABLE) return unreadable;
     const fromTemp = parseProgress(temp);
     // A cut-short temp file is a first save that never finished: nothing to back up.
-    return fromTemp.corrupt ? { progress: defaultProgress(), corrupt: false, readOnly: false } : fromTemp;
+    if (fromTemp.corrupt) return { progress: defaultProgress(), corrupt: false, readOnly: false };
+    promoteTemp = temp !== null;
+    return fromTemp;
   }
 
   function load(): LoadResult {
@@ -95,6 +102,14 @@ export function createProgressStore(io: ProgressIO): ProgressStore {
       } catch {
         // Losing the backup must not also lose this clear.
       }
+    }
+    if (promoteTemp) {
+      try {
+        io.replace(TEMP_NAME, SAVE_NAME); // no progress.json yet: a plain rename
+      } catch {
+        return false; // never write over the only good copy
+      }
+      promoteTemp = false;
     }
     try {
       io.write(TEMP_NAME, serializeProgress(p));
