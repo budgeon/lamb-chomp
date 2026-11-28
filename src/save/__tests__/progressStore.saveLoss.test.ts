@@ -28,7 +28,6 @@ const GOOD_SAVE = fs.readFileSync(
   'utf8',
 );
 const SAVE = 'progress.json';
-const BACKUP = 'progress.corrupt.json';
 
 /** Thrown by FakeDisk when the simulated app is killed. */
 class Killed extends Error {}
