@@ -38,13 +38,30 @@ function expectMatchesRows(view: BoardView, level: Level) {
     }),
   );
   // Sheep views in scan order (left to right, top to bottom), as in the prototype.
-  expect(view.sheep.map((s) => ({ i: s.i, x: s.x, y: s.y, testID: s.testID, label: s.label }))).toEqual(
+  // Labels follow spec 2.4: `Sheep, …` with one sheep; with two, `Sheep 1, selected, …`
+  // and `Sheep 2, …` (views built with the default selection, sheep 0).
+  const two = expectedSheep.length > 1;
+  expect(
+    view.sheep.map((s) => ({
+      i: s.i,
+      x: s.x,
+      y: s.y,
+      testID: s.testID,
+      label: s.label,
+      selectable: s.selectable,
+      selected: s.selected,
+    })),
+  ).toEqual(
     expectedSheep.map(({ x, y }, i) => ({
       i,
       x,
       y,
       testID: `sheep-${i}`,
-      label: `Sheep, column ${x + 1}, row ${y + 1}`,
+      label: two
+        ? `Sheep ${i + 1}, ${i === 0 ? 'selected, ' : ''}column ${x + 1}, row ${y + 1}`
+        : `Sheep, column ${x + 1}, row ${y + 1}`,
+      selectable: two,
+      selected: two && i === 0,
     })),
   );
 }
@@ -57,7 +74,7 @@ const byId = (view: BoardView, id: string) => {
 
 describe('buildBoardView: field 1 (AC2)', () => {
   const level = LEVELS[0];
-  const view = buildBoardView(parseLevel(level));
+  const view = buildBoardView(parseLevel(level), 0);
 
   it('is built for field-01', () => {
     expect(level.id).toBe('field-01');
@@ -82,10 +99,32 @@ describe('buildBoardView: field 1 (AC2)', () => {
   });
 });
 
+describe('buildBoardView: sheep selection (AC1, AC2, AC3, AC23)', () => {
+  it('field 1 (one sheep): not selectable, not selected, label unchanged', () => {
+    const level = LEVELS[0];
+    expect(level.id).toBe('field-01');
+    // A one-sheep field ignores the selection index entirely.
+    for (const selected of [0, 1]) {
+      const [s] = buildBoardView(parseLevel(level), selected).sheep;
+      expect(s).toMatchObject({ selectable: false, selected: false, label: 'Sheep, column 4, row 3' });
+    }
+  });
+
+  it('field 6 with sheep 1 selected: the labels and flags follow the selection', () => {
+    const level = LEVELS[5];
+    expect(level.id).toBe('field-06');
+    const view = buildBoardView(parseLevel(level), 1);
+    expect(view.sheep.map((s) => ({ label: s.label, selectable: s.selectable, selected: s.selected }))).toEqual([
+      { label: 'Sheep 1, column 2, row 5', selectable: true, selected: false },
+      { label: 'Sheep 2, selected, column 3, row 6', selectable: true, selected: true },
+    ]);
+  });
+});
+
 describe('buildBoardView: all shipped levels', () => {
   it('covers every cell kind somewhere in the shipped levels', () => {
     const kinds = new Set<CellKind>();
-    for (const level of LEVELS) for (const c of buildBoardView(parseLevel(level)).cells) kinds.add(c.kind);
+    for (const level of LEVELS) for (const c of buildBoardView(parseLevel(level), 0).cells) kinds.add(c.kind);
     // Guards that the sweep below really exercises tall grass, mud and flowerbeds.
     expect([...kinds].sort()).toEqual(['flowerbed', 'grass', 'mud', 'rock', 'soil', 'tall grass']);
   });
@@ -93,7 +132,7 @@ describe('buildBoardView: all shipped levels', () => {
   it.each(LEVELS.map((l, i) => [i, l.id, l] as const))(
     'level %i (%s) maps every cell and sheep',
     (_i, _id, level) => {
-      expectMatchesRows(buildBoardView(parseLevel(level)), level);
+      expectMatchesRows(buildBoardView(parseLevel(level), 0), level);
     },
   );
 });
@@ -103,7 +142,7 @@ describe('buildBoardView after a slide (AC4 twin)', () => {
     const s = parseLevel(LEVELS[0]);
     const r = slide(s, 0, 'up');
     expect(r.moved).toBe(true);
-    const view = buildBoardView(r.state);
+    const view = buildBoardView(r.state, 0);
     expect(byId(view, 'cell-3-1').label).toBe('soil, column 4, row 2');
     expect(byId(view, 'cell-3-0').label).toBe('soil, column 4, row 1');
     expect(byId(view, 'cell-4-1').label).toBe('grass, column 5, row 2');
@@ -116,7 +155,7 @@ describe('buildBoardView: trampled flowerbed (AC3)', () => {
   const level = LEVELS[4];
   const s0 = parseLevel(level);
   const failed = slide(slide(s0, 0, 'right').state, 0, 'up').state;
-  const view = buildBoardView(failed);
+  const view = buildBoardView(failed, 0);
 
   it('is built on field-05, failed by RIGHT then UP', () => {
     expect(level.id).toBe('field-05');
@@ -138,7 +177,7 @@ describe('buildBoardView: trampled flowerbed (AC3)', () => {
 
   it('no shipped level starts with a trampled flowerbed', () => {
     for (const l of LEVELS) {
-      const kinds = buildBoardView(parseLevel(l)).cells.map((c) => c.kind);
+      const kinds = buildBoardView(parseLevel(l), 0).cells.map((c) => c.kind);
       expect(kinds).not.toContain('trampled flowerbed');
     }
   });

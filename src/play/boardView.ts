@@ -32,6 +32,10 @@ export interface SheepView {
   y: number;
   testID: string;
   label: string;
+  /** True only on two-sheep fields, where the player taps a sheep to choose it. */
+  selectable: boolean;
+  /** True for the chosen sheep on a two-sheep field; always false on one-sheep fields. */
+  selected: boolean;
 }
 
 export interface BoardView {
@@ -67,7 +71,18 @@ function where(x: number, y: number): string {
   return `column ${x + 1}, row ${y + 1}`;
 }
 
-export function buildBoardView(state: State): BoardView {
+/**
+ * Sheep label (spec 2.4). One sheep: `Sheep, column X, row Y`, unchanged.
+ * Two sheep: `Sheep N[, selected], column X, row Y`, N 1-based in scan order,
+ * as the prototype's `'Sheep '+(i+1)`.
+ */
+function sheepLabel(i: number, selectable: boolean, selected: boolean, x: number, y: number): string {
+  if (!selectable) return `Sheep, ${where(x, y)}`;
+  return `Sheep ${i + 1}, ${selected ? 'selected, ' : ''}${where(x, y)}`;
+}
+
+/** `selected` is the session's chosen sheep index; it only matters with two or more sheep. */
+export function buildBoardView(state: State, selected: number): BoardView {
   const { width, height } = state;
   const cells: CellView[] = [];
   for (let y = 0; y < height; y++) {
@@ -77,10 +92,21 @@ export function buildBoardView(state: State): BoardView {
       cells.push({ p, x, y, kind, testID: `cell-${x}-${y}`, label: `${kind}, ${where(x, y)}` });
     }
   }
+  const selectable = state.sheep.length > 1;
   const sheep: SheepView[] = state.sheep.map((p, i) => {
     const x = p % width;
     const y = Math.floor(p / width);
-    return { i, p, x, y, testID: `sheep-${i}`, label: `Sheep, ${where(x, y)}` };
+    const isSelected = selectable && i === selected;
+    return {
+      i,
+      p,
+      x,
+      y,
+      testID: `sheep-${i}`,
+      label: sheepLabel(i, selectable, isSelected, x, y),
+      selectable,
+      selected: isSelected,
+    };
   });
   return { width, height, cells, sheep };
 }

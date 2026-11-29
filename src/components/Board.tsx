@@ -12,6 +12,10 @@ interface Props {
   cell: number;
   run: Run | null;
   onRunEnd: (runId: number) => void;
+  /** VoiceOver `activate` on a two-sheep field's sheep: choose that sheep. */
+  onSelect?: (i: number) => void;
+  /** False once the field is failed or cleared: the selected sheep stops bobbing (A5). */
+  playable?: boolean;
 }
 
 /**
@@ -19,7 +23,7 @@ interface Props {
  * absolutely over them. Not an accessibility element itself, so every cell and
  * sheep stays visible to Maestro.
  */
-export function Board({ board, cell, run, onRunEnd }: Props) {
+export function Board({ board, cell, run, onRunEnd, onSelect, playable = true }: Props) {
   const innerW = board.width * cell;
   const innerH = board.height * cell;
   return (
@@ -43,6 +47,8 @@ export function Board({ board, cell, run, onRunEnd }: Props) {
             cols={board.width}
             run={run && run.sheep === s.i ? run : null}
             onRunEnd={onRunEnd}
+            bob={s.selected && playable}
+            onSelect={onSelect}
           />
         ))}
       </View>

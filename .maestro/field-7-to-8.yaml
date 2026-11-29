@@ -98,8 +98,8 @@ tags:
 - assertVisible:
     id: "star-targets"
     text: "Three stars in 15 moves or fewer, two stars in 19 or fewer"
-- assertVisible: {id: "sheep-0", text: "Sheep, column 5, row 3"}
-- assertVisible: {id: "sheep-1", text: "Sheep, column 5, row 4"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 3"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 5, row 4"}
 - assertVisible: {id: "cell-0-0"}
 - assertVisible: {id: "cell-5-0"}
 - assertVisible: {id: "cell-0-6"}

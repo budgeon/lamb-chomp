@@ -1,6 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import type { AccessibilityActionEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { SheepView } from '../play/boardView';
@@ -17,15 +26,38 @@ interface Props {
   /** The active run if it belongs to this sheep, otherwise null. */
   run: Run | null;
   onRunEnd: (runId: number) => void;
+  /**
+   * Whether the selected sheep bobs: true only for the selected sheep of a
+   * two-sheep field that is neither failed nor cleared (A5). Off with Reduce Motion.
+   */
+  bob?: boolean;
+  /** VoiceOver `activate` on a two-sheep field chooses this sheep. */
+  onSelect?: (i: number) => void;
 }
+
+/** One full bob (up and back down) takes 2 × BOB_MS, as the prototype's 1.1 s. */
+const BOB_MS = 550;
+/** The bob lifts the sheep by this share of the cell (prototype: 6%). */
+const BOB_LIFT = 0.06;
+const BOB_EASING = Easing.inOut(Easing.sin);
+/** Ink (`palette.ink`) at about 35%: the ring's thin dark under-stroke. */
+const RING_EDGE = 'rgba(35, 33, 31, 0.35)';
+const ACTIVATE = [{ name: 'activate' }] as const;
 
 /**
  * A sheep on the board. The committed position comes from the view model; while a
  * run plays, the on-screen position is a Reanimated shared value animated with
  * `withTiming` on the UI thread (no per-frame React state). When the animation
  * ends, finished or interrupted, it hops to JS once with `runEnd(run.id)`.
+ *
+ * Structure (plan section 1): an outer view carries the run translation and holds
+ * two siblings, the selection ring (two-sheep fields only) and the accessible sheep
+ * (`sheep-N`), which bobs on its own shared value. The ring is a sibling, not a
+ * child, because iOS hides the children of an accessible view from the
+ * accessibility tree that Maestro reads. It travels with the run and stays on the
+ * ground while the sheep bobs above it, as in the prototype.
  */
-export function Sheep({ view, cell, cols, run, onRunEnd }: Props) {
+export function Sheep({ view, cell, cols, run, onRunEnd, bob = false, onSelect }: Props) {
   const tx = useSharedValue(view.x * cell);
   const ty = useSharedValue(view.y * cell);
   const startedRun = useRef<number | null>(null);
@@ -72,28 +104,95 @@ export function Sheep({ view, cell, cols, run, onRunEnd }: Props) {
     transform: [{ translateX: tx.get() }, { translateY: ty.get() }],
   }));
 
+  // The bob: a repeating withTiming on the UI thread, never JS timers. Read once
+  // at launch by Reanimated, so a Reduce Motion change applies after a relaunch.
+  const reduced = useReducedMotion();
+  const lift = useSharedValue(0);
+  const bobbing = bob && !reduced;
+  useEffect(() => {
+    if (bobbing) {
+      lift.set(0);
+      lift.set(
+        withRepeat(
+          withTiming(-BOB_LIFT * cell, { duration: BOB_MS, easing: BOB_EASING }),
+          -1,
+          true,
+        ),
+      );
+    } else {
+      cancelAnimation(lift);
+      lift.set(0);
+    }
+  }, [bobbing, cell, lift]);
+  const bobbed = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() }] }));
+
+  const { i, selectable, selected } = view;
+  const onAction = useCallback(
+    (e: AccessibilityActionEvent) => {
+      if (e.nativeEvent.actionName === 'activate') onSelect?.(i);
+    },
+    [onSelect, i],
+  );
+  // Two-sheep fields only; a one-sheep field keeps exactly its earlier props.
+  const choose = selectable
+    ? {
+        accessibilityRole: 'button' as const,
+        accessibilityState: { selected },
+        accessibilityHint: 'Tap to choose this sheep',
+        accessibilityActions: ACTIVATE,
+        onAccessibilityAction: onAction,
+      }
+    : null;
+
+  // Ground ring: about 75% x 25% of the cell, its bottom at 92% of the cell, so the
+  // fence's `overflow: hidden` never clips it, even on the bottom row.
+  const ringW = cell * 0.75;
+  const ringH = cell * 0.25;
+  const ringStroke = Math.max(3, cell * 0.06);
+
   const body = Math.round(cell * 0.62);
   const head = Math.round(cell * 0.3);
   return (
-    <Animated.View
-      testID={view.testID}
-      accessible
-      accessibilityLabel={view.label}
-      style={[styles.sheep, { width: cell, height: cell }, animated]}
-    >
-      <View style={[styles.body, { width: body, height: body * 0.85, borderRadius: body / 2 }]} />
-      <View
-        style={[
-          styles.head,
-          {
-            width: head,
-            height: head * 1.15,
-            borderRadius: head / 2,
-            top: cell * 0.2,
-            left: cell * 0.6,
-          },
-        ]}
-      />
+    <Animated.View style={[styles.sheep, { width: cell, height: cell }, animated]}>
+      {selectable && selected ? (
+        <View
+          testID={`${view.testID}-selected`}
+          style={[
+            styles.ring,
+            {
+              width: ringW,
+              height: ringH,
+              left: (cell - ringW) / 2,
+              top: cell * 0.92 - ringH,
+              borderRadius: ringH / 2,
+              borderWidth: ringStroke,
+            },
+          ]}
+        >
+          <View style={[styles.ringEdge, { borderRadius: Math.max(0, ringH / 2 - ringStroke) }]} />
+        </View>
+      ) : null}
+      <Animated.View
+        testID={view.testID}
+        accessible
+        accessibilityLabel={view.label}
+        {...choose}
+        style={[styles.inner, bobbed]}
+      >
+        <View style={[styles.body, { width: body, height: body * 0.85, borderRadius: body / 2 }]} />
+        <View
+          style={[
+            styles.head,
+            {
+              width: head,
+              height: head * 1.15,
+              borderRadius: head / 2,
+              top: cell * 0.2,
+              left: cell * 0.6,
+            },
+          ]}
+        />
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -103,8 +202,17 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
+  },
+  inner: {
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  ring: { position: 'absolute', borderColor: palette.butter, pointerEvents: 'none' },
+  ringEdge: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: 1,
+    borderColor: RING_EDGE,
   },
   body: { backgroundColor: palette.wool },
   head: { position: 'absolute', backgroundColor: palette.sheepFace },

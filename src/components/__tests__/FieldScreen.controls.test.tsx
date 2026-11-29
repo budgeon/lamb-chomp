@@ -3,7 +3,7 @@
  * The Undo / Restart bar and the flowerbed fail message (layout A).
  *
  * What this models: the real FieldScreen, the real session reducer and the real
- * RNGH v3 `usePanGesture` callback pipeline, driven by RNGH's Jest controller plus
+ * RNGH v3 `useManualGesture` callback pipeline, driven by RNGH's Jest controller plus
  * the per-finger touch events (same setup as FieldScreen.multitouch.test.tsx).
  * Buttons are pressed through the host view's `onClick`, the Pressability handler
  * an accessibility activation goes through; it honours `disabled` like a tap does.
@@ -18,7 +18,7 @@ import { StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import type { TouchData, usePanGesture as UsePanGesture } from 'react-native-gesture-handler';
+import type { TouchData, useManualGesture as UseManualGesture } from 'react-native-gesture-handler';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -29,17 +29,26 @@ import type { Run } from '../../play/session';
 import { palette } from '../../theme/palette';
 import { FieldScreen } from '../FieldScreen';
 
-// Capture the pan gesture FieldScreen creates, without changing it.
-let capturedPan: ReturnType<typeof UsePanGesture> | null = null;
+// Capture the paddock gesture FieldScreen creates, without changing it. FieldScreen
+// fails the gesture through GestureStateManager once no finger is down (the native
+// Manual handler never ends on its own, spike G5). Jest has no native state setter,
+// so the call is recorded here; the test sends the FAILED state itself (`pan.fail()`).
+const mockGestureStateManager = { activate: jest.fn(), deactivate: jest.fn(), fail: jest.fn() };
+let capturedPan: ReturnType<typeof UseManualGesture> | null = null;
 jest.mock('react-native-gesture-handler', () => {
   const actual = jest.requireActual('react-native-gesture-handler');
-  const usePanGesture = (config: unknown) => {
-    const g = actual.usePanGesture(config) as ReturnType<typeof UsePanGesture>;
+  const useManualGesture = (config: unknown) => {
+    const g = actual.useManualGesture(config) as ReturnType<typeof UseManualGesture>;
     capturedPan = g;
     return g;
   };
   return new Proxy(actual, {
-    get: (target, key) => (key === 'usePanGesture' ? usePanGesture : target[key]),
+    get: (target, key) =>
+      key === 'useManualGesture'
+        ? useManualGesture
+        : key === 'GestureStateManager'
+          ? mockGestureStateManager
+          : target[key],
   });
 });
 
@@ -137,13 +146,11 @@ function swipe(dir: Dir) {
   const at = (d: number) => finger(0, 200 + dx * d, 300 + dy * d);
   act(() => {
     touches(TOUCHES_DOWN, [at(0)], [at(0)]);
-    pan.begin({ absoluteX: at(0).absoluteX, absoluteY: at(0).absoluteY });
+    pan.begin();
     touches(TOUCHES_MOVE, [at(16)], [at(16)]);
-    pan.activate({ absoluteX: at(16).absoluteX, absoluteY: at(16).absoluteY });
     touches(TOUCHES_MOVE, [at(40)], [at(40)]);
-    pan.update({ absoluteX: at(40).absoluteX, absoluteY: at(40).absoluteY });
     touches(TOUCHES_UP, [at(40)], [at(40)]);
-    pan.end({ absoluteX: at(40).absoluteX, absoluteY: at(40).absoluteY });
+    pan.fail();
   });
 }
 

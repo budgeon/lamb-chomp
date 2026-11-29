@@ -1,0 +1,174 @@
+# Journey: clear field 8 (the last field: two sheep, every obstacle) at par,
+# choosing the sheep by swipe start where it changes. Covers two-sheep
+# selection AC19 and the AC21 field 8 screenshot (two-sheep-field8-start).
+# Field 8 is opened with the hidden `startField` launch argument. field-08
+# (6 x 7, par 13). Sheep 1 (`sheep-0`) at column 5, row 3; sheep 2 (`sheep-1`)
+# at column 5, row 4. `cell-X-Y` is zero-based (column X+1, row Y+1).
+#   gggg#g
+#   g..m#g
+#   g..mSG
+#   g..gSg
+#   G#fggf
+#   Ggggg#
+#   ggg#g#
+# Par: 1R 1U 0D 0U 0R 0L 0D 0L 0U 0R 0L 0D 0R. Moves 1 and 3 start on the sheep
+# that moves (sheep 2, then sheep 1), which selects it. Moves 4-6 start on the
+# soil cell `cell-1-1` (column 2, row 2; no sheep ever stands there), so they
+# go to the selected sheep. The rest start on the selected sheep 1.
+appId: com.lambchomp.app
+name: Field 8 cleared at par with swipe-start selection
+tags:
+  - journey
+---
+# 1. Start: sheep 1 selected, targets for par 13 (AC21).
+- launchApp:
+    clearState: true
+    arguments:
+      startField: 8
+- extendedWaitUntil:
+    visible: {id: "app-root"}
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 8"}
+- assertVisible: {id: "par-value", text: "13"}
+- assertVisible:
+    id: "star-targets"
+    text: "Three stars in 15 moves or fewer, two stars in 19 or fewer"
+- assertVisible: {id: "moves-count", text: "0"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 3"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 5, row 4"}
+- assertVisible: {id: "sheep-0-selected"}
+- assertNotVisible: {id: "sheep-1-selected"}
+- assertVisible: {id: "cell-0-0"}
+- assertVisible: {id: "cell-5-6"}
+- assertVisible: {id: "controls"}
+- takeScreenshot: two-sheep-field8-start
+
+# 2. 1R started on sheep 2: selects and moves it.
+- swipe:
+    from: {id: "sheep-1"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 6, row 4"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 5, row 3"}
+- waitForAnimationToEnd
+- assertVisible: {id: "sheep-1-selected"}
+# 1U
+- swipe:
+    from: {id: "sheep-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "2"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 6, row 1"}
+- waitForAnimationToEnd
+
+# 3. 0D started on sheep 1: selects and moves it.
+- swipe:
+    from: {id: "sheep-0"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "3"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 7"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 6, row 1"}
+- waitForAnimationToEnd
+- assertVisible: {id: "sheep-0-selected"}
+- takeScreenshot: two-sheep-field8-sheep1-again
+
+# 4. 0U 0R 0L started on the soil cell: the selected sheep 1 moves.
+- swipe:
+    from: {id: "cell-1-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "4"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 3"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "cell-1-1"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "5"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 6, row 3"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "cell-1-1"}
+    direction: LEFT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "6"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 4, row 3"}
+- waitForAnimationToEnd
+
+# 5. 0D 0L 0U 0R 0L 0D 0R started on sheep 1.
+- swipe:
+    from: {id: "sheep-0"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "7"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 4, row 6"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "sheep-0"}
+    direction: LEFT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "8"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 1, row 6"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "sheep-0"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "9"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 1, row 1"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "sheep-0"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "10"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 4, row 1"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "sheep-0"}
+    direction: LEFT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "11"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 1, row 1"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "sheep-0"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "12"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 1, row 7"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "sheep-0"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "13"}
+    timeout: 3000
+
+# 6. The cleared card: 3 of 3 stars, the badge, +25 coins (AC19).
+- extendedWaitUntil:
+    visible: {id: "cleared-card"}
+    timeout: 3000
+- assertVisible: {id: "field-cleared", text: "Field cleared"}
+- assertVisible: {id: "clear-stars", text: "3 of 3 stars"}
+- assertVisible: {id: "clear-badge"}
+- assertVisible: {id: "clear-coins", text: "+25 coins"}
+- assertNotVisible: {text: "grass, .*"}
+- assertNotVisible: {text: "tall grass, .*"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 3, row 7"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 6, row 1"}
+- takeScreenshot: two-sheep-field8-cleared

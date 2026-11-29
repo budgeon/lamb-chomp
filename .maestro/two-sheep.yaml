@@ -1,0 +1,238 @@
+# Journey: choose a sheep on field 6 by tap and by swipe start, undo, restart,
+# then clear field 6 at par. Covers two-sheep selection AC2, AC3, AC5, AC6,
+# AC7, AC14, AC15, AC18 and the AC21 screenshots (two-sheep-start,
+# two-sheep-selected-1).
+# Field 6 is opened with the hidden `startField` launch argument (it is locked
+# on a clean install). field-06 (6 x 6, par 10). Sheep are numbered in scan
+# order: sheep 1 (`sheep-0`) at column 2, row 5; sheep 2 (`sheep-1`) at
+# column 3, row 6. `cell-X-Y` is zero-based (column X+1, row Y+1).
+#   .#g.#g
+#   #.g.gg
+#   gggggg
+#   g#g.gg
+#   gSgggg
+#   ggSgg#
+# Par: 0R 0U, then 1U 1D 1R 1U 1D 1L 1U 1R, each started on `sheep-1`.
+# A swipe that starts on a grass cell moves the selected sheep.
+appId: com.lambchomp.app
+name: Field 6, choose a sheep by tap and swipe start, clear at par
+tags:
+  - journey
+---
+# 1. Start: sheep 1 selected (label and ring), targets for par 10 (AC2, AC21).
+- launchApp:
+    clearState: true
+    arguments:
+      startField: 6
+- extendedWaitUntil:
+    visible: {id: "app-root"}
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 6"}
+- assertVisible: {id: "par-value", text: "10"}
+- assertVisible:
+    id: "star-targets"
+    text: "Three stars in 12 moves or fewer, two stars in 14 or fewer"
+- assertVisible: {id: "moves-count", text: "0"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 2, row 5"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- assertVisible: {id: "sheep-0-selected"}
+- assertNotVisible: {id: "sheep-1-selected"}
+- assertVisible: {id: "undo-button", enabled: false}
+- takeScreenshot: two-sheep-start
+
+# 2. A tap on grass changes nothing (AC5).
+- tapOn: {id: "cell-3-2"}
+- waitForAnimationToEnd
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 2, row 5"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- assertVisible: {id: "moves-count", text: "0"}
+
+# 3. A tap on sheep 2 selects it without a move; Undo stays disabled (AC3).
+- tapOn: {id: "sheep-1"}
+- extendedWaitUntil:
+    visible: {id: "sheep-1", text: "Sheep 2, selected, column 3, row 6"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 2, row 5"}
+- assertVisible: {id: "sheep-1-selected"}
+- assertNotVisible: {id: "sheep-0-selected"}
+- assertVisible: {id: "moves-count", text: "0"}
+- assertVisible: {id: "undo-button", enabled: false}
+- takeScreenshot: two-sheep-selected-1
+
+# 4. A tap on sheep 1 selects it again.
+- tapOn: {id: "sheep-0"}
+- extendedWaitUntil:
+    visible: {id: "sheep-0", text: "Sheep 1, selected, column 2, row 5"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- assertVisible: {id: "sheep-0-selected"}
+
+# 5. Swipes started on grass move the selected sheep (AC6): 0R, then 0U.
+- swipe:
+    from: {id: "cell-0-2"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 6, row 5"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "cell-0-2"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "2"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 6, row 1"}
+- waitForAnimationToEnd
+
+# 6. A swipe started on sheep 2 selects and moves it (AC7).
+- swipe:
+    from: {id: "sheep-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "3"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 3, row 1"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 6, row 1"}
+- waitForAnimationToEnd
+- assertVisible: {id: "sheep-1-selected"}
+- takeScreenshot: two-sheep-after-swipe-start
+
+# 7. Undo puts sheep 2 back and keeps it selected (AC14).
+- tapOn: {id: "undo-button"}
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "2"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 3, row 6"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 6, row 1"}
+
+# 8. Restart: the starting field, sheep 1 selected, both buttons disabled (AC15).
+- tapOn: {id: "restart-button"}
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "0"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 2, row 5"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- assertVisible: {id: "sheep-0-selected"}
+- assertVisible: {id: "undo-button", enabled: false}
+- assertVisible: {id: "restart-button", enabled: false}
+- takeScreenshot: two-sheep-restarted
+
+# 9. Par: 0R 0U from grass, then eight swipes started on sheep 2. Each move
+#    waits for its count and label, then for the run to settle, so the next
+#    swipe starts on the settled sheep.
+- swipe:
+    from: {id: "cell-0-2"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 6, row 5"}
+- waitForAnimationToEnd
+- swipe:
+    from: {id: "cell-0-2"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "2"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 6, row 1"}
+- waitForAnimationToEnd
+# 1U
+- swipe:
+    from: {id: "sheep-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "3"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 3, row 1"}
+- waitForAnimationToEnd
+# 1D
+- swipe:
+    from: {id: "sheep-1"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "4"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 3, row 6"}
+- waitForAnimationToEnd
+# 1R
+- swipe:
+    from: {id: "sheep-1"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "5"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 5, row 6"}
+- waitForAnimationToEnd
+# 1U
+- swipe:
+    from: {id: "sheep-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "6"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 5, row 2"}
+- waitForAnimationToEnd
+# 1D
+- swipe:
+    from: {id: "sheep-1"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "7"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 5, row 6"}
+- waitForAnimationToEnd
+# 1L
+- swipe:
+    from: {id: "sheep-1"}
+    direction: LEFT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "8"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 1, row 6"}
+- waitForAnimationToEnd
+# 1U
+- swipe:
+    from: {id: "sheep-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "9"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 1, row 3"}
+- waitForAnimationToEnd
+# 1R clears the field.
+- swipe:
+    from: {id: "sheep-1"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "10"}
+    timeout: 3000
+
+# 10. The cleared card: 3 of 3 stars, the badge and +25 coins (AC18).
+- extendedWaitUntil:
+    visible: {id: "cleared-card"}
+    timeout: 3000
+- assertVisible: {id: "field-cleared", text: "Field cleared"}
+- assertVisible: {id: "clear-stars", text: "3 of 3 stars"}
+- assertVisible: {id: "clear-badge"}
+- assertVisible: {id: "clear-coins", text: "+25 coins"}
+- assertNotVisible: {text: "grass, .*"}
+- assertNotVisible: {text: "tall grass, .*"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 6, row 3"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 6, row 1"}
+- takeScreenshot: two-sheep-cleared
+
+# 11. The field list: field 6 saved with 3 stars and the badge, field 7 open,
+#     field 8 still locked, 25 coins (AC18).
+- tapOn: {id: "clear-fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible:
+    id: "field-tile-6"
+    text: "Field 6, 3 of 3 stars, shepherd's best"
+- assertVisible: {id: "field-tile-7", text: "Field 7, not cleared", enabled: true}
+- assertVisible: {id: "field-tile-8", text: "Field 8, locked", enabled: false}
+- assertVisible: {id: "coin-balance", text: "25 coins"}
+- takeScreenshot: two-sheep-field-list

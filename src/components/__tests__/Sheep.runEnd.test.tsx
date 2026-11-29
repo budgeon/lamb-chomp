@@ -53,6 +53,10 @@ jest.mock('react-native-reanimated', () => {
     useSharedValue: jest.requireActual('react-native-reanimated/src/hook/useSharedValue.ts')
       .useSharedValue,
     useAnimatedStyle: () => ({}),
+    // Sheep's selection bob (two-sheep fields only; field 1 never bobs).
+    withRepeat: jest.fn(),
+    useReducedMotion: jest.fn(() => false),
+    cancelAnimation: jest.fn(),
   };
 });
 
@@ -79,7 +83,7 @@ function Harness({ cell, showBoard }: { cell: number; showBoard: boolean }) {
     dispatch({ type: 'runEnd', runId });
   }, []);
   return showBoard ? (
-    <Board board={buildBoardView(session.game)} cell={cell} run={session.run} onRunEnd={onRunEnd} />
+    <Board board={buildBoardView(session.game, 0)} cell={cell} run={session.run} onRunEnd={onRunEnd} />
   ) : null;
 }
 
