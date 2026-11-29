@@ -1,17 +1,17 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import type { TouchData } from 'react-native-gesture-handler';
+import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isCleared, starLimits } from '../game';
 import type { Level, State } from '../game';
-import { SWIPE_MIN_DISTANCE, swipeBetween } from '../input/swipe';
-import type { Point } from '../input/swipe';
+import { FingerTracker } from '../input/gesture';
 import { buildBoardView } from '../play/boardView';
+import { cellAt } from '../play/hitTest';
 import { cellSize } from '../play/layout';
 import type { ClearOutcome, FieldBest } from '../play/progress';
+import { gestureAction, sheepAt } from '../play/selection';
 import { initialSession, sessionReducer } from '../play/session';
 import { palette } from '../theme/palette';
 import { Board } from './Board';
@@ -31,16 +31,16 @@ interface Props {
   /** Opens the next field. Undefined on the last field. */
   onNext?: () => void;
   onOpenFields: () => void;
-  /** False while the field list covers this screen: swipes are then ignored. */
+  /** False while the field list covers this screen: taps and swipes are then ignored. */
   active?: boolean;
 }
 
 /**
  * Field screen, layout Option A: title row, stats strip, paddock (swipe area with
  * the board centred), hint, then the Undo / Restart bar. State logic lives in the
- * pure session reducer; this component only renders it and forwards swipes and
- * button presses. The bar sits outside the GestureDetector, so a button press is
- * never seen by the pan and never becomes a swipe.
+ * pure session reducer; this component only renders it and forwards taps, swipes
+ * and button presses. The bar sits outside the GestureDetector, so a button press
+ * is never seen by the paddock gesture and never becomes a swipe or a tap.
  */
 export function FieldScreen({
   level,
@@ -55,7 +55,10 @@ export function FieldScreen({
   const [session, dispatch] = useReducer(sessionReducer, level, initialSession);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
 
-  const board = useMemo(() => buildBoardView(session.game), [session.game]);
+  const board = useMemo(
+    () => buildBoardView(session.game, session.selected),
+    [session.game, session.selected],
+  );
   const cleared = isCleared(session.game);
   // The fail message waits for the fatal run to finish, so the player sees the
   // sheep reach the flowerbed first.
@@ -89,68 +92,83 @@ export function FieldScreen({
   const onUndo = useCallback(() => dispatch({ type: 'undo' }), []);
   const onRestart = useCallback(() => dispatch({ type: 'restart' }), []);
 
-  // Every finger on the pan is tracked by its touch id, from where it touched down
-  // to its last reported position, in window coordinates. The swipe is the finger
-  // that moved furthest, chosen when the pan ends, so a resting finger or palm
-  // (down first or later) never decides the direction. Not from the pan's
-  // e.absoluteX/Y: RNGH reports that as the centroid of every finger, so a second
-  // finger would drag the end point toward itself. Not from e.translationX/Y
-  // either: on iOS, RNGH resets the translation to zero when the pan activates at
-  // minDistance, dropping the first 16 pt (verify F1).
-  // `tracks` is in touch-down order. `activeTrack` maps the id of a finger still
-  // down to its track; a lifted finger leaves the map, so a later finger that
-  // reuses its id (iOS and Android both reuse ids) starts a new track.
-  const tracks = useRef<{ start: Point; last: Point }[]>([]);
-  const activeTrack = useRef(new Map<number, number>());
+  // The gesture callbacks read the latest committed values through refs, so a
+  // touch that started before a re-render still sees the current session, paddock
+  // size and cell size when it lifts. Synced after every commit.
+  const sessionRef = useRef(session);
+  const layoutRef = useRef({ area, cell, cols: board.width, rows: board.height });
+  const activeRef = useRef(active);
+  useLayoutEffect(() => {
+    sessionRef.current = session;
+    layoutRef.current = { area, cell, cols: board.width, rows: board.height };
+    activeRef.current = active;
+  });
 
-  const updateTracks = (touches: TouchData[]) => {
-    for (const t of touches) {
-      const i = activeTrack.current.get(t.id);
-      if (i !== undefined) tracks.current[i].last = { x: t.absoluteX, y: t.absoluteY };
-    }
+  // Each finger is its own gesture (#6): measured from its own touch-down to its
+  // own lift, in window coordinates (absoluteX/Y), and classified when it lifts
+  // (`classifyGesture`: 16 pt or more is a swipe, a short hold under 16 pt a tap).
+  // The sheep it starts on is resolved at touch-down from the paddock-relative
+  // x/y, against the committed state (A4). A cancelled finger never dispatches.
+  const tracker = useRef(new FingerTracker());
+
+  // VoiceOver `activate` on a two-sheep field's sheep: the same `select` a tap
+  // dispatches (the reducer ignores it on a failed or cleared field).
+  const onSelect = useCallback((sheep: number) => {
+    if (activeRef.current) dispatch({ type: 'select', sheep });
+  }, []);
+
+  // The native Manual recognizer never leaves BEGAN on its own: after the last
+  // finger lifts it stays in UIKit's Possible state (spike G5). Fail it once no
+  // finger is tracked, so each gesture ends (FAILED, onFinalize) and the next touch
+  // starts a fresh one with BEGAN. Called after the lift has been dispatched.
+  const endIfIdle = (handlerTag: number) => {
+    if (tracker.current.size === 0) GestureStateManager.fail(handlerTag);
   };
 
-  // Callbacks run on the JS thread, in order. onDeactivate fires once per activated
-  // pan, when the fingers lift. There is no selection UI yet, so the swipe goes to
-  // sheep 0 (spec section 4).
-  const pan = usePanGesture({
-    // Only gates activation (16 pt from touch-down), so taps never become pans.
-    minDistance: SWIPE_MIN_DISTANCE,
+  // A Manual gesture that never activates (plan 1.1). The native recognizer sends
+  // BEGAN on the first touch and forwards every touch event in that state; it ends
+  // FAILED when `endIfIdle` fails it. So `onFinalize`'s `canceled` is true for
+  // every normal lift and says nothing about cancellation; only `onTouchesCancel`
+  // does. TouchData has no timestamp, so tap timing uses the JS receipt time.
+  const paddockGesture = useManualGesture({
     runOnJS: true,
     onTouchesDown: (e) => {
+      const now = performance.now();
+      const { area: a, cell: c, cols, rows } = layoutRef.current;
+      const game = sessionRef.current.game;
       for (const t of e.changedTouches) {
-        const p = { x: t.absoluteX, y: t.absoluteY };
-        activeTrack.current.set(t.id, tracks.current.length);
-        tracks.current.push({ start: p, last: p });
+        const at = a ? cellAt({ x: t.x, y: t.y }, a.w, a.h, cols, rows, c) : null;
+        tracker.current.down(t.id, { x: t.absoluteX, y: t.absoluteY }, now, sheepAt(game, at));
       }
     },
-    onTouchesMove: (e) => updateTracks(e.allTouches),
+    onTouchesMove: (e) => {
+      for (const t of e.allTouches) tracker.current.move(t.id, { x: t.absoluteX, y: t.absoluteY });
+    },
     onTouchesUp: (e) => {
-      updateTracks(e.changedTouches);
-      for (const t of e.changedTouches) activeTrack.current.delete(t.id);
-    },
-    onDeactivate: (e) => {
-      if (e.canceled) return;
-      // Largest displacement wins; on a tie the earlier touch-down wins.
-      let best: { start: Point; last: Point } | null = null;
-      let bestDist = -1;
-      for (const track of tracks.current) {
-        const d = Math.hypot(track.last.x - track.start.x, track.last.y - track.start.y);
-        if (d > bestDist) {
-          best = track;
-          bestDist = d;
-        }
+      const now = performance.now();
+      // Several fingers can lift in one event. Each is resolved against the session
+      // as the previous ones left it (the reducer is pure), so a tap and a swipe
+      // lifting together act in order, as they would in two events.
+      let s = sessionRef.current;
+      for (const t of e.changedTouches) {
+        const ended = tracker.current.up(t.id, { x: t.absoluteX, y: t.absoluteY }, now);
+        if (!ended) continue;
+        const action = gestureAction(s.game, s.selected, ended.startSheep, ended.gesture);
+        // `active` is false while the field list covers the screen (defence in
+        // depth: the list's own hit-testing already keeps touches off the paddock).
+        if (!action || !activeRef.current) continue;
+        s = sessionReducer(s, action);
+        dispatch(action);
       }
-      if (!best) return;
-      const dir = swipeBetween(best.start, best.last);
-      // `active` is false while the field list covers the screen (defence in
-      // depth: the list's own hit-testing already keeps touches off the paddock).
-      if (dir && active) dispatch({ type: 'swipe', sheep: 0, dir });
+      sessionRef.current = s;
+      endIfIdle(e.handlerTag);
     },
-    onFinalize: () => {
-      tracks.current = [];
-      activeTrack.current.clear();
+    onTouchesCancel: (e) => {
+      for (const t of e.changedTouches) tracker.current.cancel(t.id);
+      endIfIdle(e.handlerTag);
     },
+    // Never dispatches. Drops any finger still tracked when the gesture ends.
+    onFinalize: () => tracker.current.clear(),
   });
 
   return (
@@ -212,10 +230,17 @@ export function FieldScreen({
         ) : null}
       </View>
 
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={paddockGesture}>
         <View testID="paddock" style={styles.paddock} onLayout={onLayout}>
           {cell > 0 ? (
-            <Board board={board} cell={cell} run={session.run} onRunEnd={onRunEnd} />
+            <Board
+              board={board}
+              cell={cell}
+              run={session.run}
+              onRunEnd={onRunEnd}
+              onSelect={onSelect}
+              playable={!session.game.failed && !cleared}
+            />
           ) : null}
         </View>
       </GestureDetector>

@@ -19,6 +19,15 @@
  * late `runEnd` for the cancelled run finds `run === null` (or a newer id) and
  * is ignored. `nextRunId` is never reset, so a cancelled run's id can never
  * match a later run.
+ *
+ * Selection (two-sheep fields): `selected` is the sheep a swipe that starts on
+ * no sheep will move. It is 0 at the start and after restart. A swipe selects
+ * its sheep, also when that sheep is blocked. A swipe during a run is buffered
+ * with its own sheep (`queuedSheep`) and selects it when it is applied. A
+ * `select` applies at once, also during a run, and changes nothing else.
+ * `movers[k]` is the sheep that made the move after `history[k]`, so undo can
+ * select the sheep whose move it takes back. Selection is bookkeeping only:
+ * it never changes `game`, so it never changes moves, rating or the save.
  */
 import { isCleared, parseLevel, slide } from '../game';
 import type { Dir, Level, State } from '../game';
@@ -52,17 +61,34 @@ export interface Session {
   readonly start: State;
   /** Committed states before each counted move, oldest first. Empty at start and after restart. */
   readonly history: readonly State[];
+  /** Selected sheep (scan order). 0 at start and after restart. */
+  readonly selected: number;
+  /** Sheep of the buffered swipe. Non-null exactly when `queued` is non-null. */
+  readonly queuedSheep: number | null;
+  /** Sheep that made each counted move: `movers[k]` moved after `history[k]`. Same length as `history`. */
+  readonly movers: readonly number[];
 }
 
 export type SessionAction =
   | { type: 'swipe'; sheep: number; dir: Dir }
   | { type: 'runEnd'; runId: number }
   | { type: 'undo' }
-  | { type: 'restart' };
+  | { type: 'restart' }
+  | { type: 'select'; sheep: number };
 
 export function initialSession(level: Level): Session {
   const start = parseLevel(level);
-  return { game: start, run: null, queued: null, nextRunId: 1, start, history: [] };
+  return {
+    game: start,
+    run: null,
+    queued: null,
+    nextRunId: 1,
+    start,
+    history: [],
+    selected: 0,
+    queuedSheep: null,
+    movers: [],
+  };
 }
 
 /**
@@ -77,10 +103,19 @@ function cellsBetween(width: number, from: number, to: number): number {
   return fy === ty ? Math.abs(tx - fx) : Math.abs(ty - fy);
 }
 
-/** Apply a swipe to an idle session. Returns `s` itself when nothing moved. */
+/** A finished field (failed or cleared) ignores swipes and selection. */
+function isOver(s: Session): boolean {
+  return s.game.failed || isCleared(s.game);
+}
+
+/**
+ * Apply a swipe to an idle session. The swiped sheep becomes the selected one,
+ * also when it is blocked. Returns `s` itself when nothing changed (blocked and
+ * already selected).
+ */
 function applySwipe(s: Session, sheep: number, dir: Dir): Session {
   const r = slide(s.game, sheep, dir);
-  if (!r.moved) return s;
+  if (!r.moved) return sheep === s.selected ? s : { ...s, selected: sheep };
   const from = s.game.sheep[sheep];
   const to = r.state.sheep[sheep];
   return {
@@ -90,10 +125,16 @@ function applySwipe(s: Session, sheep: number, dir: Dir): Session {
     nextRunId: s.nextRunId + 1,
     start: s.start,
     history: [...s.history, s.game],
+    selected: sheep,
+    queuedSheep: null,
+    movers: [...s.movers, sheep],
   };
 }
 
-/** Step back one counted move. Returns `s` itself when there is nothing to undo. */
+/**
+ * Step back one counted move and select the sheep that made it. Returns `s`
+ * itself when there is nothing to undo.
+ */
 function applyUndo(s: Session): Session {
   if (s.history.length === 0) return s;
   return {
@@ -102,35 +143,65 @@ function applyUndo(s: Session): Session {
     history: s.history.slice(0, -1),
     run: null,
     queued: null,
+    selected: s.movers[s.movers.length - 1],
+    queuedSheep: null,
+    movers: s.movers.slice(0, -1),
   };
 }
 
 /**
- * Back to the starting layout. Returns `s` itself when no move has been made
- * (an empty history also means no run is playing).
+ * Back to the starting layout with sheep 0 selected. Returns `s` itself when
+ * no move has been made (an empty history also means no run is playing).
  */
 function applyRestart(s: Session): Session {
   if (s.history.length === 0) return s;
-  return { ...s, game: s.start, history: [], run: null, queued: null };
+  return {
+    ...s,
+    game: s.start,
+    history: [],
+    run: null,
+    queued: null,
+    selected: 0,
+    queuedSheep: null,
+    movers: [],
+  };
+}
+
+/**
+ * Select a sheep. Applies at once, also during a run, and touches nothing but
+ * `selected`. Returns `s` itself for the selected sheep, an index that is not a
+ * sheep, or a finished field.
+ */
+function applySelect(s: Session, sheep: number): Session {
+  if (sheep === s.selected) return s;
+  if (!Number.isInteger(sheep) || sheep < 0 || sheep >= s.game.sheep.length) return s;
+  if (isOver(s)) return s;
+  return { ...s, selected: sheep };
 }
 
 export function sessionReducer(s: Session, a: SessionAction): Session {
   switch (a.type) {
     case 'swipe':
-      if (s.run) return { ...s, queued: a.dir };
+      // During a run the swipe is buffered even if the run ends the field;
+      // runEnd then drops it.
+      if (s.run) return { ...s, queued: a.dir, queuedSheep: a.sheep };
+      if (isOver(s)) return s;
       return applySwipe(s, a.sheep, a.dir);
     case 'runEnd': {
       if (!s.run || a.runId !== s.run.id) return s;
-      const sheep = s.run.sheep;
-      const idle: Session = { ...s, run: null, queued: null };
-      if (isCleared(s.game) || s.game.failed) return idle;
-      if (s.queued) return applySwipe(idle, sheep, s.queued);
+      const idle: Session = { ...s, run: null, queued: null, queuedSheep: null };
+      if (isOver(s)) return idle;
+      if (s.queued !== null && s.queuedSheep !== null) {
+        return applySwipe(idle, s.queuedSheep, s.queued);
+      }
       return idle;
     }
     case 'undo':
       return applyUndo(s);
     case 'restart':
       return applyRestart(s);
+    case 'select':
+      return applySelect(s, a.sheep);
     default:
       return s;
   }

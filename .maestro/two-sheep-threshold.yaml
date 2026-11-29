@@ -1,0 +1,146 @@
+# Journey: input probes, one finger at a time (field 6, then field 1).
+#   Part 1 (two-sheep AC9): the 16 pt threshold is measured per finger from
+#   touch-down. Started on grass, a short swipe does nothing and a longer one
+#   moves the selected sheep. Started on sheep 2, a short swipe is a tap (it
+#   selects sheep 2 without a move) and a longer one moves sheep 2.
+#   Part 2 (AC12, one finger): a long press on a sheep changes nothing.
+#   Part 3 (owner condition on the T5 decision), on field 1: five swipes back
+#   to back with the shortest gap Maestro can send, every one counted.
+#
+# Probe lengths are horizontal percentages, so the length in points is the
+# same share of every phone: 3% = 11.3 pt (SE, 375 pt wide) / 13.2 pt (Pro Max,
+# 440 pt), under 16 pt; 5% = 18.8 pt / 22 pt, over it. Duration 300 ms: the
+# T5 spike measured Maestro holding a 300 ms swipe for 374-416 ms, under the
+# 500 ms tap limit, so the short probe on a sheep is classified as a tap.
+#
+# Probe start points (shared by both phones; column 3 for both probes):
+#   x 43%. Column 3: SE x 133-187 (measured, 161 pt = 28/26 pt inside);
+#          Pro Max x 155-220 (layout math: paddock 408 wide at x 16, cell 65;
+#          189 pt = 34/31 pt inside).
+#   sheep 2 (`sheep-1`, column 3, row 6) at y 71%: SE y 453-507 (measured,
+#          474 pt = 21/33 pt inside); Pro Max about y 640-712 (layout math,
+#          paddock height not measured), 679 pt.
+#   grass `cell-2-2` (column 3, row 3) at y 49%: SE y 291-345 (measured,
+#          327 pt = 36/18 pt inside); Pro Max about y 445-517, 468 pt.
+# The SE bounds come from `maestro hierarchy` (.delivery/evidence/t8). The Pro
+# Max bounds are computed, not measured: if the sheep 2 probe misses on the Pro
+# Max, the "Sheep 2, selected" assertion fails, it does not pass silently.
+#
+# field-06: sheep 1 (`sheep-0`) at column 2, row 5; sheep 2 (`sheep-1`) at
+# column 3, row 6.
+#   .#g.#g
+#   #.g.gg
+#   gggggg
+#   g#g.gg
+#   gSgggg
+#   ggSgg#
+appId: com.lambchomp.app
+name: Field 6 per-finger threshold and long press, rapid swipes on field 1
+tags:
+  - journey
+---
+# Part 1a: started on grass `cell-2-2`. 3% does nothing.
+- launchApp:
+    clearState: true
+    arguments:
+      startField: 6
+- extendedWaitUntil:
+    visible: {id: "app-root"}
+    timeout: 20000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 2, row 5"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- assertVisible: {id: "moves-count", text: "0"}
+- swipe:
+    start: "43%,49%"
+    end: "46%,49%"
+    duration: 300
+- waitForAnimationToEnd
+- assertVisible: {id: "moves-count", text: "0"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 2, row 5"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- takeScreenshot: threshold-grass-short
+# 5% RIGHT from grass moves the selected sheep 1 to column 6, row 5.
+- swipe:
+    start: "43%,49%"
+    end: "48%,49%"
+    duration: 300
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 6, row 5"}
+- assertVisible: {id: "sheep-1", text: "Sheep 2, column 3, row 6"}
+- waitForAnimationToEnd
+
+# Part 1b: started on sheep 2. 3% is a tap: sheep 2 is selected, no move.
+- swipe:
+    start: "43%,71%"
+    end: "46%,71%"
+    duration: 300
+- extendedWaitUntil:
+    visible: {id: "sheep-1", text: "Sheep 2, selected, column 3, row 6"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 6, row 5"}
+- assertVisible: {id: "sheep-1-selected"}
+- assertVisible: {id: "moves-count", text: "1"}
+- takeScreenshot: threshold-sheep-short
+# 5% LEFT from sheep 2 moves it to column 1, row 6.
+- swipe:
+    start: "43%,71%"
+    end: "38%,71%"
+    duration: 300
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "2"}
+    timeout: 3000
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 1, row 6"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 6, row 5"}
+- waitForAnimationToEnd
+- takeScreenshot: threshold-sheep-long
+
+# Part 2: a long press on sheep 1 changes nothing (no selection, no move).
+- longPressOn: {id: "sheep-0"}
+- waitForAnimationToEnd
+- assertVisible: {id: "sheep-1", text: "Sheep 2, selected, column 1, row 6"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, column 6, row 5"}
+- assertVisible: {id: "moves-count", text: "2"}
+- takeScreenshot: threshold-long-press
+
+# Part 3: rapid back-to-back swipes, every one counted. Field 1's par
+# solution U L D R U, sent as five 100 ms swipes from screen percentages (no
+# element lookup before a swipe) with no wait between them. Par is the true
+# minimum, so the field can only be cleared in 5 moves if all five swipes
+# count: one dropped swipe leaves grass, or takes more moves.
+# This runs on field 1, not field 6: Maestro waits for the screen to settle
+# before each swipe (waitToSettleTimeoutMs: 0 does not skip it on iOS), and
+# the selected sheep's bob on a two-sheep field keeps the screen moving, so on
+# field 6 the gap grew to about 5.6 s. On field 1 the measured gap from one
+# lift to the next touch-down was 384-550 ms on the SE (Debug), the shortest
+# Maestro can send (.delivery/evidence/t8/rapid-gap-log.txt).
+# Known, accepted gap (owner, T5 decision): the touch handler is failed about
+# 16 ms after the last finger lifts, so a touch that lands within about 16 ms
+# of a lift is dropped. Maestro cannot get that close; the owner's MANUAL
+# check "fast repeated swipes never drop" covers human speed.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: {id: "app-root"}
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 1"}
+- assertVisible: {id: "moves-count", text: "0"}
+- assertVisible: {id: "sheep-0", text: "Sheep, column 4, row 3"}
+- swipe: {start: "50%,50%", end: "50%,30%", duration: 100, waitToSettleTimeoutMs: 0}
+- swipe: {start: "50%,50%", end: "20%,50%", duration: 100, waitToSettleTimeoutMs: 0}
+- swipe: {start: "50%,50%", end: "50%,70%", duration: 100, waitToSettleTimeoutMs: 0}
+- swipe: {start: "50%,50%", end: "80%,50%", duration: 100, waitToSettleTimeoutMs: 0}
+- swipe: {start: "50%,50%", end: "50%,30%", duration: 100, waitToSettleTimeoutMs: 0}
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "5"}
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: "cleared-card"}
+    timeout: 3000
+- assertVisible: {id: "clear-stars", text: "3 of 3 stars"}
+- assertVisible: {id: "clear-badge"}
+- assertVisible: {id: "sheep-0", text: "Sheep, column 5, row 1"}
+- assertNotVisible: {text: "grass, .*"}
+- assertNotVisible: {text: "tall grass, .*"}
+- takeScreenshot: rapid-swipes-after
