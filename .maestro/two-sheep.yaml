@@ -229,6 +229,15 @@ tags:
 - extendedWaitUntil:
     visible: {id: "field-list"}
     timeout: 3000
+# The list scrolls (26 fields overflow the SE); bring tiles 24-26 on screen first.
+- scrollUntilVisible:
+    element: {id: "field-tile-24"}
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element: {id: "field-tile-26"}
+    direction: DOWN
+    timeout: 10000
 - assertVisible:
     id: "field-tile-24"
     text: "Field 24, 3 of 3 stars, shepherd's best"

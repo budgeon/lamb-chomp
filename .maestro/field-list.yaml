@@ -1,7 +1,8 @@
 # Journey: open the field list over a field in progress, look around, and go
 # back to the same field unchanged. Covers progression-stars AC10 (navigation)
-# on device. Labels, locks and swipes on the list are also covered by Jest
-# (App.progress.test.tsx); this flow checks the real touch handling.
+# on device, and that the grid scrolls to the last tile. Labels, locks and
+# swipes on the list are also covered by Jest (App.progress.test.tsx,
+# FieldList.scroll.test.tsx); this flow checks the real touch handling.
 appId: com.lambchomp.app
 name: Field list opens over a field and Back returns to it
 tags:
@@ -47,6 +48,17 @@ tags:
 # A tap on a locked tile does nothing either.
 - tapOn: {id: "field-tile-2"}
 - assertVisible: {id: "field-list"}
+
+# The grid scrolls under the fixed header: the last tile (26 fields overflow
+# the SE) can be reached, and the header stays on screen.
+- scrollUntilVisible:
+    element: {id: "field-tile-26"}
+    direction: DOWN
+    timeout: 10000
+- assertVisible: {id: "field-tile-26", text: "Field 26, locked", enabled: false}
+- assertVisible: {id: "field-list-back"}
+- assertVisible: {id: "coin-balance", text: "0 coins"}
+- takeScreenshot: field-list-scrolled
 
 # 4. Back returns to field 1 with the move and the board unchanged.
 - tapOn: {id: "field-list-back"}
