@@ -64,15 +64,35 @@ Sheep are indexed in scan order (left to right, top to bottom) in the prototype.
 
 All eight came from the generator, not hand design. They are solvable at par but some are less elegant than others. In fields 6 and 8 the par solution leans mostly on one sheep, which undersells the two-sheep idea; hand-tuned levels should force real cooperation.
 
+## Worlds
+
+About 100 fields in five worlds of 20, each introducing one component: W1 sliding and rocks, W2 tall grass, W3 mud, W4 flowerbeds, W5 two sheep. The prototype fields open their worlds. Level ids are permanent save keys (`field-01`, `w1-03`, ...); the play order is the order of `src/game/levels/levels.json`. See D8 in `docs/DECISIONS.md`.
+
+| World | Fields | Components | Par | Status |
+|---|---|---|---|---|
+| 1 | field-01, field-02, w1-03 … w1-20 | grass, soil, rock, one sheep | 5 → 14 | Built (2 Dec 2026) |
+| 2–5 | field-03 … field-08 open them | tall grass, mud, flowerbeds, two sheep | | Not built yet; the six prototype fields sit after World 1 until then |
+
 ## How the generator works
 
-1. Place rocks, mud, flowerbeds and sheep at random on an empty grid.
-2. Do a random walk of legal slides and mark every crossed cell as grass (cells crossed twice can become tall grass). This guarantees solvability.
-3. Solve with BFS for the true par. Keep candidates whose par is in the target range and whose grass coverage is high.
-4. For flower levels, keep only candidates where removing the flowers would lower par, so the flowers matter.
-5. Greedily turn leftover bare cells into grass where the level stays solvable within the par ceiling.
+`scripts/levelgen.ts` is the level generator. It uses the production rules and solver in `src/game/` (no copy of the rules), and it is seeded, so the same seed and spec give byte-identical candidates.
 
-For the real level pipeline, add a difficulty score (par, number of distinct par solutions, dead-end states) and have a person pick from candidates.
+```
+npm run levelgen -- --world=w1 --out=.delivery/candidates/world1.json        # generate and score
+npm run levelgen -- --from=.delivery/candidates/world1.json \
+  --plan=.delivery/candidates/world1-plan.json --shortlist=.delivery/shortlist.md   # render a shortlist
+```
+
+Other flags: `--seed=N`, `--spec=file.json` (a world spec instead of a built-in one), `--cap=N` (state cap for the full state-space walk; a capped candidate is rejected, never accepted half-analysed). Without `--plan`, the shortlist takes the best-scored candidates per band.
+
+1. A world spec has bands (board sizes, rock count, random-walk length, par range, coverage floor, how many to keep). Each attempt is seeded by (seed, band, attempt), so every candidate can be reproduced on its own.
+2. Place rocks and the sheep, do a random walk of legal slides, and mark every crossed cell as grass. Then greedily turn leftover soil into grass while the field stays clearable within a par ceiling drawn from the band.
+3. Score each board by walking its whole reachable state graph with the production `slide`: BFS par (cross-checked against `solve()`), the number of distinct par-length solutions, dead-end states (states from which the field can no longer be cleared, flowerbed failures included), the trap rate (share of moves from states on a par route that lead into a dead end), and grass coverage.
+4. Component check: turning every rock to soil must change par or make the field unsolvable, and at least half the rocks must each change par when removed on their own.
+5. Drop duplicates and mirrors of existing levels (all 8 symmetries) and near-duplicates (86% or more of cells equal). Keep the best-scored boards per band, spread across its par range.
+6. A person picks from the shortlist (`/new-levels`); the picks go into `levels.json` with their par, and `npm run gate:levels` checks them.
+
+`tools/gen.js` is the legacy generator that made the eight prototype fields. It is kept for reference and is not used for new levels.
 
 ## Feel
 

@@ -1,10 +1,11 @@
 /// <reference types="jest" />
 import { DIRS, LEVELS, parseLevel, slide } from '../../game';
+import { levelById } from '../../game/__testutils__/levels';
 import type { Gesture } from '../../input/gesture';
 import { gestureAction, sheepAt } from '../selection';
 
 const FIELD1 = parseLevel(LEVELS[0]);
-const FIELD6 = parseLevel(LEVELS[5]);
+const FIELD6 = parseLevel(levelById('field-06'));
 const TAP: Gesture = { kind: 'tap' };
 const swipeG = (dir: (typeof DIRS)[number]): Gesture => ({ kind: 'swipe', dir });
 

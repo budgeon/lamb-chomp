@@ -25,6 +25,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ECONOMY } from '../../economy/config';
 import { LEVELS } from '../../game';
 import type { Dir, Level } from '../../game';
+import { levelById, levelIndex } from '../../game/__testutils__/levels';
 import { defaultProgress, recordClear } from '../../play/progress';
 import type { ClearOutcome, Progress } from '../../play/progress';
 import type { Run } from '../../play/session';
@@ -296,8 +297,8 @@ describe('FieldScreen strip', () => {
   });
 
   it('AC5: field 8 (par 13) shows 15 and 19', () => {
-    expect(LEVELS[7].par).toBe(13);
-    mount(LEVELS[7], 7);
+    expect(levelById('field-08').par).toBe(13);
+    mount(levelById('field-08'), levelIndex('field-08'));
     expect(textOf('star-targets')).toBe('3★ ≤ 15 · 2★ ≤ 19');
     expect(label('star-targets')).toBe('Three stars in 15 moves or fewer, two stars in 19 or fewer');
   });

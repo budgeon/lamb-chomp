@@ -9,7 +9,8 @@ This file carries the context from the planning session (10–13 Nov 2026) in wh
 - Concept and core rules: settled. The owner played the prototype and said all the mechanics feel good.
 - Name: **Lamb Chomp** (decided 13 Nov 2026). Checked 25 Nov 2026; Lamb Chop trademark risk accepted by the owner. See D5.
 - Playable prototype: `prototype/index.html`, a single self-contained HTML file with 8 fields.
-- Level generator and solver: `tools/gen.js`. Verifier: `tools/check.js`.
+- Level generator and scorer: `scripts/levelgen.ts` (`npm run levelgen`), built on the production solver. Legacy: `tools/gen.js`, `tools/check.js`.
+- Levels: World 1 (20 fields) done; the six other prototype fields follow it until worlds 2–5 are built (D8).
 - Tech stack for the real build: **React Native + Expo (TypeScript)**. See D4 in `docs/DECISIONS.md`.
 - Monetization: free, ad-light (rewarded hint ads only), coins earned by play and spent on cosmetics, optional coin packs and remove-ads. See D6.
 
@@ -35,6 +36,7 @@ App.tsx, index.ts       Expo app entry (React Native, SDK 58)
 src/game/               pure rules + BFS solver + levels (src/game/levels/levels.json), with tests
 src/economy/            coin/cosmetic/ad config and the balance simulation
 scripts/gate.ts         runs every quality gate; scripts/gates/ holds the level and economy gates
+scripts/levelgen.ts     seeded level generator and scorer: candidates + shortlist for /new-levels
 .claude/skills/         /deliver-feature, /fix-bug, /new-levels workflows
 .claude/agents/         spec, planner, implementer, verifier, reviewer, bug and level agents
 .claude/hooks/          pr-gate.mjs blocks `gh pr create` without verify + review evidence
@@ -57,6 +59,7 @@ tools/levels.json       the 8 generated fields with their pars
 npm run gate            # all gates: typecheck, lint, jest, level gate, economy gate
 npm run gate:levels     # every level valid, solvable, stored par = solver minimum
 npm run gate:economy    # coin balance simulation; ads must be rewarded hints only
+npm run levelgen        # level generator + scorer (scripts/levelgen.ts); see docs/GAME_DESIGN.md
 npm test                # jest (rules, parity, properties, economy)
 npx expo run:ios        # build and run on the iOS Simulator
 node tools/check.js     # legacy: replays stored solutions against the prototype

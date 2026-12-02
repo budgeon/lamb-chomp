@@ -25,6 +25,226 @@
     ]
   },
   {
+    "id": "w1-03",
+    "par": 5,
+    "rows": [
+      "ggggg",
+      "g#..g",
+      "ggggg",
+      "g...#",
+      "ggggS"
+    ]
+  },
+  {
+    "id": "w1-04",
+    "par": 6,
+    "hint": "The fence stops a run too. Run edge to edge.",
+    "rows": [
+      "ggggg",
+      "g..Sg",
+      "g..gg",
+      "ggggg",
+      "g..g#",
+      "gggg."
+    ]
+  },
+  {
+    "id": "w1-05",
+    "par": 6,
+    "hint": "Some grass can only be reached from one spot. Find where to stop.",
+    "rows": [
+      "ggggg",
+      "g.g.g",
+      "g.g.g",
+      "g.g.g",
+      "gSggg",
+      "ggg#."
+    ]
+  },
+  {
+    "id": "w1-06",
+    "par": 7,
+    "hint": "Order matters. Some runs leave grass you can't get back to.",
+    "rows": [
+      "ggggg",
+      ".gS.g",
+      "ggg.g",
+      "ggggg",
+      "#gg.#"
+    ]
+  },
+  {
+    "id": "w1-07",
+    "par": 7,
+    "rows": [
+      "ggggg",
+      "ggSgg",
+      "#.g.g",
+      "..g.g",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w1-08",
+    "par": 7,
+    "rows": [
+      "gggg.g",
+      "g#.g.g",
+      "g..g.g",
+      "g#.g.g",
+      "gggg#g",
+      "gSgggg"
+    ]
+  },
+  {
+    "id": "w1-09",
+    "par": 8,
+    "rows": [
+      "gggggg",
+      "g.gg.g",
+      "g.g..g",
+      "ggS.#g",
+      "#ggggg"
+    ]
+  },
+  {
+    "id": "w1-10",
+    "par": 8,
+    "hint": "A run that eats nothing can still line up the next one.",
+    "rows": [
+      "ggggg",
+      "ggg.g",
+      "gSg#g",
+      "g#..g",
+      "g##.g",
+      "g.ggg"
+    ]
+  },
+  {
+    "id": "w1-11",
+    "par": 9,
+    "rows": [
+      "g#gggg",
+      "ggg.gS",
+      "g.gg.g",
+      "g.gg.g",
+      "gggg#g",
+      "##gggg"
+    ]
+  },
+  {
+    "id": "w1-12",
+    "par": 9,
+    "rows": [
+      "ggggggg",
+      "#gggSgg",
+      "ggggggg",
+      "ggggggg",
+      "g#....#",
+      "g...#.."
+    ]
+  },
+  {
+    "id": "w1-13",
+    "par": 10,
+    "rows": [
+      "ggggggg",
+      "g#gg.Sg",
+      "g.gg.gg",
+      "g#ggggg",
+      "g.gg.#g",
+      "gggg#.g"
+    ]
+  },
+  {
+    "id": "w1-14",
+    "par": 10,
+    "rows": [
+      "ggggggg",
+      "g#.g.#g",
+      "ggggg.g",
+      "ggggggg",
+      "#g.g..#",
+      "#g.S.gg"
+    ]
+  },
+  {
+    "id": "w1-15",
+    "par": 11,
+    "rows": [
+      "g#ggggg",
+      "gSggg##",
+      "g.g.g.g",
+      "g.g.ggg",
+      "g.#.g.g",
+      "ggggggg"
+    ]
+  },
+  {
+    "id": "w1-16",
+    "par": 12,
+    "rows": [
+      "..#ggg",
+      "gggg.g",
+      "#.gg#g",
+      "gggggg",
+      "Sgg#.g",
+      "g.g..g",
+      "g..ggg"
+    ]
+  },
+  {
+    "id": "w1-17",
+    "par": 12,
+    "rows": [
+      "ggggggg",
+      "g.g#..g",
+      "g#ggggg",
+      "g.gS.#g",
+      "ggggggg",
+      "g#gg.g#"
+    ]
+  },
+  {
+    "id": "w1-18",
+    "par": 13,
+    "rows": [
+      "#ggg.#",
+      "gSgggg",
+      "gg.#gg",
+      "gggggg",
+      "gg#ggg",
+      "gg.g.#",
+      "g..ggg"
+    ]
+  },
+  {
+    "id": "w1-19",
+    "par": 13,
+    "rows": [
+      "gggggg",
+      "gggggg",
+      "g#.g.#",
+      "gggggg",
+      "gggSgg",
+      "g.##.g",
+      "gg.#.g"
+    ]
+  },
+  {
+    "id": "w1-20",
+    "par": 14,
+    "rows": [
+      "#gg#g.",
+      "gg#.g#",
+      "ggggg#",
+      "gg.g#.",
+      "gg.g.#",
+      "gggSgg",
+      "ggggg."
+    ]
+  },
+  {
     "id": "field-03",
     "par": 9,
     "hint": "Dark, tall grass takes two passes to clear.",

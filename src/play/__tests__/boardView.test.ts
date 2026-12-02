@@ -1,6 +1,7 @@
 /// <reference types="jest" />
 import { LEVELS, parseLevel, slide } from '../../game';
 import type { Level } from '../../game';
+import { levelById } from '../../game/__testutils__/levels';
 import { buildBoardView, cellKind } from '../boardView';
 import type { BoardView, CellKind } from '../boardView';
 
@@ -111,7 +112,7 @@ describe('buildBoardView: sheep selection (AC1, AC2, AC3, AC23)', () => {
   });
 
   it('field 6 with sheep 1 selected: the labels and flags follow the selection', () => {
-    const level = LEVELS[5];
+    const level = levelById('field-06');
     expect(level.id).toBe('field-06');
     const view = buildBoardView(parseLevel(level), 1);
     expect(view.sheep.map((s) => ({ label: s.label, selectable: s.selectable, selected: s.selected }))).toEqual([
@@ -152,7 +153,7 @@ describe('buildBoardView after a slide (AC4 twin)', () => {
 });
 
 describe('buildBoardView: trampled flowerbed (AC3)', () => {
-  const level = LEVELS[4];
+  const level = levelById('field-05');
   const s0 = parseLevel(level);
   const failed = slide(slide(s0, 0, 'right').state, 0, 'up').state;
   const view = buildBoardView(failed, 0);

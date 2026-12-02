@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 
 import { DIRS, LEVELS, isCleared, parseLevel, slide, solve } from '../../game';
 import type { Dir, Level, State } from '../../game';
+import { levelById } from '../../game/__testutils__/levels';
 import { initialSession, sessionReducer } from '../session';
 import type { Session, SessionAction } from '../session';
 
@@ -12,8 +13,8 @@ import type { Session, SessionAction } from '../session';
  * `movers` and the `select` action.
  */
 
-const FIELD6 = LEVELS[5];
-const FIELD8 = LEVELS[7];
+const FIELD6 = levelById('field-06');
+const FIELD8 = levelById('field-08');
 
 const swipe = (sheep: number, dir: Dir): SessionAction => ({ type: 'swipe', sheep, dir });
 const select = (sheep: number): SessionAction => ({ type: 'select', sheep });

@@ -29,7 +29,7 @@ import type { TouchData, useManualGesture as UseManualGesture } from 'react-nati
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LEVELS } from '../../game';
+import { levelById, levelIndex } from '../../game/__testutils__/levels';
 import type { ClearOutcome } from '../../play/progress';
 import type { Run } from '../../play/session';
 import { FieldScreen } from '../FieldScreen';
@@ -172,13 +172,13 @@ const stubOnClear = (moves: number): ClearOutcome => {
   throw new Error(`unexpected clear in ${moves} moves`);
 };
 
-function tree(levelIndex: number, active: boolean) {
+function tree(id: string, active: boolean) {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider initialMetrics={metrics}>
         <FieldScreen
-          level={LEVELS[levelIndex]}
-          index={levelIndex}
+          level={levelById(id)}
+          index={levelIndex(id)}
           best={undefined}
           onClear={stubOnClear}
           onOpenFields={() => {}}
@@ -189,8 +189,8 @@ function tree(levelIndex: number, active: boolean) {
   );
 }
 
-function mount(levelIndex: number) {
-  act(() => root.render(tree(levelIndex, true)));
+function mount(id: string) {
+  act(() => root.render(tree(id, true)));
   act(() => {
     byTestID('paddock').props.onLayout({
       nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 400 } },
@@ -228,13 +228,13 @@ afterEach(() => {
 
 describe('FieldScreen two-sheep selection (field 6)', () => {
   it('opens with sheep 0 selected (AC2)', () => {
-    mount(5);
+    mount('field-06');
     expect(label('sheep-0')).toBe(S0_START_SELECTED);
     expect(label('sheep-1')).toBe(S1_START);
   });
 
   it('a tap on the unselected sheep selects it, with no move (AC3)', () => {
-    mount(5);
+    mount('field-06');
     const cellsBefore = boardLabels().filter((l) => l.startsWith('cell-'));
     tap(F6_SHEEP_1);
     expect(label('sheep-1')).toBe(S1_START_SELECTED);
@@ -247,7 +247,7 @@ describe('FieldScreen two-sheep selection (field 6)', () => {
   });
 
   it('taps on grass, a rock, the fence and the empty paddock change nothing (AC5)', () => {
-    mount(5);
+    mount('field-06');
     const before = boardLabels();
     tap(F6_GRASS);
     tap(F6_ROCK);
@@ -263,7 +263,7 @@ describe('FieldScreen two-sheep selection (field 6)', () => {
   });
 
   it('a swipe from grass moves the selected sheep and keeps the selection (AC6)', () => {
-    mount(5);
+    mount('field-06');
     tap(F6_SHEEP_1);
     swipe(F6_GRASS, 'right');
     // Sheep 1 runs right from column 3 to the rock at column 6: stops on column 5.
@@ -274,7 +274,7 @@ describe('FieldScreen two-sheep selection (field 6)', () => {
   });
 
   it('after 0R 0U, a swipe up starting on sheep 1 moves and selects it (AC7)', () => {
-    mount(5);
+    mount('field-06');
     swipe(F6_GRASS, 'right');
     endRun();
     swipe(F6_GRASS, 'up');
@@ -287,7 +287,7 @@ describe('FieldScreen two-sheep selection (field 6)', () => {
   });
 
   it('starting on sheep 1: 15.9 pt selects it with no move, 16 pt moves it (AC9)', () => {
-    mount(5);
+    mount('field-06');
     swipe(F6_SHEEP_1, 'left', 15.9);
     expect(label('sheep-1')).toBe(S1_START_SELECTED);
     expect(textOf('moves-count')).toBe('0');
@@ -299,7 +299,7 @@ describe('FieldScreen two-sheep selection (field 6)', () => {
 
 describe('FieldScreen per-finger input on field 6 (#6)', () => {
   it('F2: a thumb swipe from sheep 1 moves it while a finger rests on grass; the resting finger then does nothing (AC10, AC12)', () => {
-    mount(5);
+    mount('field-06');
     const pan = createGestureController(capturedPan!);
     const rest = finger(0, ...F6_GRASS);
     const thumbDown = finger(1, ...F6_SHEEP_1);
@@ -331,7 +331,7 @@ describe('FieldScreen per-finger input on field 6 (#6)', () => {
   });
 
   it('P1: two thumb swipes during one hold make two moves, the second buffered until the run ends (AC11)', () => {
-    mount(5);
+    mount('field-06');
     const pan = createGestureController(capturedPan!);
     const rest = finger(0, ...F6_ROCK);
     const t1 = finger(1, ...F6_SHEEP_1);
@@ -372,7 +372,7 @@ describe('FieldScreen per-finger input on field 6 (#6)', () => {
   });
 
   it('a finger resting on sheep 1 and lifted after 800 ms under 16 pt selects nothing (AC12)', () => {
-    mount(5);
+    mount('field-06');
     gesture(F6_SHEEP_1, [F6_SHEEP_1[0] + 5, F6_SHEEP_1[1]], 800);
     expect(label('sheep-0')).toBe(S0_START_SELECTED);
     expect(label('sheep-1')).toBe(S1_START);
@@ -380,7 +380,7 @@ describe('FieldScreen per-finger input on field 6 (#6)', () => {
   });
 
   it('a touch cancel mid-swipe on sheep 1 dispatches nothing; the next gesture starts fresh (AC25)', () => {
-    mount(5);
+    mount('field-06');
     const pan = createGestureController(capturedPan!);
     const down = finger(0, ...F6_SHEEP_1);
     const moved = finger(0, F6_SHEEP_1[0] - 30, F6_SHEEP_1[1]);
@@ -406,12 +406,12 @@ describe('FieldScreen per-finger input on field 6 (#6)', () => {
   });
 
   it('with active={false} a tap does not select; back to active the selection is unchanged (AC17)', () => {
-    mount(5);
-    act(() => root.render(tree(5, false)));
+    mount('field-06');
+    act(() => root.render(tree('field-06', false)));
     tap(F6_SHEEP_1);
     expect(label('sheep-0')).toBe(S0_START_SELECTED);
     expect(label('sheep-1')).toBe(S1_START);
-    act(() => root.render(tree(5, true)));
+    act(() => root.render(tree('field-06', true)));
     expect(label('sheep-0')).toBe(S0_START_SELECTED);
     expect(label('sheep-1')).toBe(S1_START);
     // And taps work again once active.
@@ -420,7 +420,7 @@ describe('FieldScreen per-finger input on field 6 (#6)', () => {
   });
 
   it("the sheep's onSelect (accessibility activate) selects it (AC23)", () => {
-    mount(5);
+    mount('field-06');
     expect(typeof mockSheep['sheep-1'].onSelect).toBe('function');
     act(() => mockSheep['sheep-1'].onSelect!(1));
     expect(label('sheep-1')).toBe(S1_START_SELECTED);
@@ -431,13 +431,13 @@ describe('FieldScreen per-finger input on field 6 (#6)', () => {
 
 describe('FieldScreen taps on field 8 obstacles (AC5)', () => {
   it('taps on a flowerbed and mud change nothing; a tap on sheep 1 still selects', () => {
-    mount(7);
+    mount('field-08');
     const before = boardLabels();
     expect(label('sheep-0')).toBe('Sheep 1, selected, column 5, row 3');
     tap(f8(2, 4)); // flowerbed
     tap(f8(3, 1)); // mud
     expect(boardLabels()).toEqual(before);
-    expect(textOf('field-hint')).toBe(LEVELS[7].hint);
+    expect(textOf('field-hint')).toBe(levelById('field-08').hint);
     // Positive control: the same geometry hits sheep 1.
     tap(F8_SHEEP_1);
     expect(label('sheep-1')).toBe('Sheep 2, selected, column 5, row 4');
