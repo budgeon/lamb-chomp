@@ -24,6 +24,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LEVELS } from '../../game';
 import type { Dir, Level } from '../../game';
+import { levelById, levelIndex } from '../../game/__testutils__/levels';
 import type { ClearOutcome } from '../../play/progress';
 import type { Run } from '../../play/session';
 import { palette } from '../../theme/palette';
@@ -256,8 +257,7 @@ describe('FieldScreen controls', () => {
   });
 
   it('AC4: the fail message replaces the hint only after the fatal run ends, and Undo turns primary', () => {
-    expect(LEVELS[4].id).toBe('field-05');
-    mount(LEVELS[4], 4);
+    mount(levelById('field-05'), levelIndex('field-05'));
     swipe('right');
     endRun();
     swipe('up');

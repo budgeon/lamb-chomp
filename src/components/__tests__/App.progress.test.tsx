@@ -24,12 +24,19 @@ import { createGestureController } from 'react-native-gesture-handler/jest-utils
 
 import App from '../../../App';
 import { LEVELS } from '../../game';
+import { levelIndex } from '../../game/__testutils__/levels';
 import type { Dir } from '../../game';
 import { buildBoardView } from '../../play/boardView';
 import { parseProgress, serializeProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
+
 import { initialSession } from '../../play/session';
 import type { Run } from '../../play/session';
+
+/** 1-based field numbers (startField and titles) of the prototype fields used here, found by id. */
+const F5_NUMBER = levelIndex('field-05') + 1;
+const F6_NUMBER = levelIndex('field-06') + 1;
+const F7_NUMBER = levelIndex('field-07') + 1;
 
 // jest-expo registers no native SettingsManager, so `Settings` (Settings.ios.js)
 // can't load. Give it an empty NSUserDefaults; each test then stubs `Settings.get`.
@@ -287,9 +294,9 @@ describe('App launch (AC11)', () => {
     expect(textOf('field-title')).toBe('Field 1');
   });
 
-  it('startField 5 with no save opens the locked field 5 and writes nothing until a clear', () => {
-    launch(null, 5);
-    expect(textOf('field-title')).toBe('Field 5');
+  it('startField on field-05 with no save opens that locked field and writes nothing until a clear', () => {
+    launch(null, F5_NUMBER);
+    expect(textOf('field-title')).toBe(`Field ${F5_NUMBER}`);
     expect(textOf('moves-count')).toBe('0');
     play('U');
     expect(textOf('moves-count')).toBe('1');
@@ -324,8 +331,8 @@ describe('App clear, save and Next (AC6, AC7, AC8)', () => {
     expect(savedProgress()).toEqual(FIELD_1_CLEARED);
   });
 
-  it('field 7 (via startField) cleared at par: Next opens field 8, and the save records field 7', () => {
-    launch(null, 7);
+  it('field-07 (via startField) cleared at par: Next opens field-08, and the save records field-07', () => {
+    launch(null, F7_NUMBER);
     play('LDRURDLRUDLD');
     expect(label('clear-stars')).toBe('3 of 3 stars');
     expect(present('clear-badge')).toBe(true);
@@ -333,7 +340,8 @@ describe('App clear, save and Next (AC6, AC7, AC8)', () => {
 
     press('next-field-button');
     layoutPaddock();
-    expect(textOf('field-title')).toBe('Field 8');
+    expect(textOf('field-title')).toBe(`Field ${F7_NUMBER + 1}`);
+    expect(levelIndex('field-08')).toBe(F7_NUMBER); // field-08 follows field-07
     expect(textOf('moves-count')).toBe('0');
     expect(textOf('star-targets')).toBe('3★ ≤ 15 · 2★ ≤ 19');
   });
@@ -472,8 +480,8 @@ function f6SheepCentre(id: string): P {
 
 describe('App two-sheep field 6 (AC17, AC18, AC20)', () => {
   it('par through the UI: 0R 0U from grass, then U D R U D L U R started on sheep 1, clears with 3 stars; taps write nothing', () => {
-    launch(null, 6);
-    expect(textOf('field-title')).toBe('Field 6');
+    launch(null, F6_NUMBER);
+    expect(textOf('field-title')).toBe(`Field ${F6_NUMBER}`);
     expect(label('sheep-0')).toBe('Sheep 1, selected, column 2, row 5');
 
     // Selection only: tap sheep 1, then sheep 0 again. Nothing is saved.
@@ -507,13 +515,13 @@ describe('App two-sheep field 6 (AC17, AC18, AC20)', () => {
     });
 
     press('clear-fields-button');
-    expect(label('field-tile-7')).toBe('Field 7, not cleared');
-    expect(byTestID('field-tile-7').props.accessibilityState).toMatchObject({ disabled: false });
+    expect(label(`field-tile-${F6_NUMBER + 1}`)).toBe(`Field ${F6_NUMBER + 1}, not cleared`);
+    expect(byTestID(`field-tile-${F6_NUMBER + 1}`).props.accessibilityState).toMatchObject({ disabled: false });
     expect(mockFile.writes).toHaveLength(1);
   });
 
   it('opening the field list and pressing Back keeps the selection (AC17)', () => {
-    launch(null, 6);
+    launch(null, F6_NUMBER);
     tapAt(f6SheepCentre('sheep-1'));
     expect(label('sheep-1')).toBe('Sheep 2, selected, column 3, row 6');
 

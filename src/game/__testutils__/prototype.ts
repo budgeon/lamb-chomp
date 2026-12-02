@@ -34,6 +34,8 @@ export interface Prototype {
   LEVELS: ProtoLevel[];
   /** Replays moves; after each move pushes a snapshot. With undoOnFail, a failing move is followed by undo and a second snapshot. */
   run(levelIndex: number, moves: [number, Dir][], undoOnFail: boolean): ProtoSnapshot[];
+  /** Same as run, for a level that is not in the prototype: its rows are appended to the sandbox's LEVELS. */
+  runRows(rows: string[], moves: [number, Dir][], undoOnFail: boolean): ProtoSnapshot[];
 }
 
 const DIR_LETTER: Record<Dir, string> = { up: 'U', down: 'D', left: 'L', right: 'R' };
@@ -85,6 +87,7 @@ export function loadPrototype(): Prototype {
     { filename: 'prototype-rules.js' },
   );
   const LEVELS = JSON.parse((ctx as { __levels: string }).__levels) as ProtoLevel[];
+  const extraIndex = new Map<string, number>();
   cached = {
     LEVELS,
     run(levelIndex, moves, undoOnFail) {
@@ -93,6 +96,19 @@ export function loadPrototype(): Prototype {
       vm.runInContext(`globalThis.__moves=JSON.parse(${JSON.stringify(encoded)})`, ctx);
       const out = vm.runInContext(`__runFn(${levelIndex}, __moves, ${undoOnFail})`, ctx) as string;
       return JSON.parse(out) as ProtoSnapshot[];
+    },
+    runRows(rows, moves, undoOnFail) {
+      const key = JSON.stringify(rows);
+      let index = extraIndex.get(key);
+      if (index === undefined) {
+        // LEVELS is a script-scope const in the sandbox; push a copy so parse(index) sees these rows.
+        index = vm.runInContext(
+          `LEVELS.push({par:0,hint:'',rows:JSON.parse(${JSON.stringify(key)})})-1`,
+          ctx,
+        ) as number;
+        extraIndex.set(key, index);
+      }
+      return this.run(index, moves, undoOnFail);
     },
   };
   return cached;

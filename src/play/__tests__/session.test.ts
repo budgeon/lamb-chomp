@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 
 import { DIRS, LEVELS, isCleared, parseLevel, slide } from '../../game';
 import type { Dir, Level, State } from '../../game';
+import { levelById } from '../../game/__testutils__/levels';
 import { runPath } from '../../game/rules';
 import { STEP_MS, initialSession, sessionReducer } from '../session';
 import type { Session, SessionAction } from '../session';
@@ -203,7 +204,7 @@ describe('session property', () => {
 // Flowerbed fail, undo and restart
 // ---------------------------------------------------------------------------
 
-const FIELD5 = LEVELS[4];
+const FIELD5 = levelById('field-05');
 const undo: SessionAction = { type: 'undo' };
 const restart: SessionAction = { type: 'restart' };
 

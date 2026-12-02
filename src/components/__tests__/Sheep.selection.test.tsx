@@ -17,6 +17,7 @@ import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
 import { LEVELS, parseLevel } from '../../game';
+import { levelById } from '../../game/__testutils__/levels';
 import { buildBoardView } from '../../play/boardView';
 import { Board } from '../Board';
 
@@ -49,7 +50,7 @@ const reanimated = jest.requireMock('react-native-reanimated') as {
 };
 
 const FIELD1 = LEVELS[0];
-const FIELD6 = LEVELS[5];
+const FIELD6 = levelById('field-06');
 const CELL = 50;
 
 let root: Root;

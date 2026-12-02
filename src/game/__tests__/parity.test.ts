@@ -3,10 +3,13 @@
 /**
  * Anti-drift gate: the prototype's own slide()/parse() (extracted from
  * prototype/index.html and run in a node vm sandbox) and this module must
- * agree on every step of thousands of random move sequences on all 8 fields.
+ * agree on every step of thousands of random move sequences on every shipped
+ * field. The 8 prototype fields run on the prototype's own LEVELS; the other
+ * fields (World 1 onward) are loaded into the prototype sandbox by rows.
  */
 import * as fc from 'fast-check';
 
+import { PROTOTYPE_IDS } from '../__testutils__/levels';
 import { loadPrototype } from '../__testutils__/prototype';
 import { DIRS, LEVELS, isCleared, parseLevel, slide } from '../index';
 import type { Dir, State } from '../index';
@@ -59,12 +62,21 @@ describe('parity with prototype/index.html', () => {
     expect(proto.LEVELS).toHaveLength(8);
   });
 
+  it('prototype field i is shipped as PROTOTYPE_IDS[i] with the same rows', () => {
+    PROTOTYPE_IDS.forEach((id, i) => {
+      expect(LEVELS.find((l) => l.id === id)?.rows).toEqual(proto.LEVELS[i].rows);
+    });
+  });
+
   LEVELS.forEach((level, li) => {
     const sheepCount = parseLevel(level).sheep.length;
     it.each([false, true])(`${level.id} (${sheepCount} sheep) undoOnFail=%s`, (undoOnFail) => {
       fc.assert(
         fc.property(moveSeq(sheepCount), (moves) => {
-          expect(runModule(li, moves, undoOnFail)).toEqual(proto.run(li, moves, undoOnFail));
+          const pi = (PROTOTYPE_IDS as readonly string[]).indexOf(level.id);
+          const expected =
+            pi >= 0 ? proto.run(pi, moves, undoOnFail) : proto.runRows(level.rows, moves, undoOnFail);
+          expect(runModule(li, moves, undoOnFail)).toEqual(expected);
         }),
         { numRuns: 300 },
       );

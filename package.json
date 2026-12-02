@@ -37,7 +37,8 @@
     "gate:rules": "jest src/game",
     "gate:levels": "tsx scripts/gates/levels.ts",
     "gate:economy": "tsx scripts/gates/economy.ts",
-    "gate": "tsx scripts/gate.ts"
+    "gate": "tsx scripts/gate.ts",
+    "levelgen": "tsx scripts/levelgen.ts"
   },
   "private": true,
   "jest": {

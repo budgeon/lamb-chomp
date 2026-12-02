@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Level } from '../game';
@@ -30,13 +32,54 @@ export function tileLabel(n: number, best: FieldBest | undefined, unlocked: bool
  * The field list (layout L1): a full-screen grid, four tiles per row, each with
  * the field number and its best stars, the shepherd's best pill, or a lock.
  * Unlocks come from the saved results (`isUnlocked`), never from stored flags.
+ * The header stays put; the grid scrolls (react-native's ScrollView), so every
+ * row is reachable on a short screen. On open it scrolls just far enough to show
+ * the row of the last open field.
  *
  * App draws it as an opaque absolute-fill sibling over the field screen, not
  * inside the paddock's GestureDetector, so native hit-testing gives every touch
- * on the list to the list: a swipe here never reaches the pan.
+ * on the list to the list (its ScrollView included): a swipe here never reaches
+ * the pan.
  */
 export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
   const insets = useSafeAreaInsets();
+  const bottomPad = insets.bottom + 16;
+
+  // The last open field: the list opens scrolled so its row is on screen.
+  let lastOpen = 0;
+  for (let i = levels.length - 1; i > 0; i--) {
+    if (isUnlocked(progress, levels, i)) {
+      lastOpen = i;
+      break;
+    }
+  }
+  const targetRow = Math.floor(lastOpen / PER_ROW);
+
+  // Scroll once, after both the viewport and the target row have been laid out
+  // (their onLayout order is not guaranteed). The offset only brings the row's
+  // bottom (plus the bottom padding) into view, so it never passes the end.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const layout = useRef<{ viewport: number | null; rowBottom: number | null; done: boolean }>({
+    viewport: null,
+    rowBottom: null,
+    done: false,
+  });
+  const maybeScroll = () => {
+    const l = layout.current;
+    if (l.done || l.viewport === null || l.rowBottom === null) return;
+    l.done = true;
+    const y = l.rowBottom + bottomPad - l.viewport;
+    if (y > 0) scrollRef.current?.scrollTo({ y, animated: false });
+  };
+  const onViewportLayout = (e: LayoutChangeEvent) => {
+    layout.current.viewport = e.nativeEvent.layout.height;
+    maybeScroll();
+  };
+  const onTargetRowLayout = (e: LayoutChangeEvent) => {
+    const { y, height } = e.nativeEvent.layout;
+    layout.current.rowBottom = y + height;
+    maybeScroll();
+  };
 
   const rows: number[][] = [];
   for (let i = 0; i < levels.length; i += PER_ROW) {
@@ -49,7 +92,7 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
       accessibilityViewIsModal
       style={[
         styles.root,
-        { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 },
+        { paddingTop: insets.top + 14 },
       ]}
     >
       <View style={styles.header}>
@@ -76,9 +119,19 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
         </Text>
       </View>
 
-      <View style={styles.grid}>
-        {rows.map((row) => (
-          <View key={row[0]} style={styles.row}>
+      <ScrollView
+        ref={scrollRef}
+        testID="field-list-scroll"
+        style={styles.scroll}
+        contentContainerStyle={[styles.grid, { paddingBottom: bottomPad }]}
+        onLayout={onViewportLayout}
+      >
+        {rows.map((row, r) => (
+          <View
+            key={row[0]}
+            style={styles.row}
+            onLayout={r === targetRow ? onTargetRowLayout : undefined}
+          >
             {row.map((i) => {
               const level = levels[i];
               const n = i + 1;
@@ -113,7 +166,7 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
             ))}
           </View>
         ))}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -160,6 +213,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  scroll: {
+    flex: 1,
   },
   grid: {
     gap: 12,

@@ -25,7 +25,9 @@ describe('solve()', () => {
   );
 
   it('finds no solution below par (maxDepth = par - 1)', () => {
-    for (const level of LEVELS.slice(0, 5)) {
+    // Prototype fields 1-5 (as before the World 1 reorder) plus every World 1 field.
+    const ids = ['field-01', 'field-02', 'field-03', 'field-04', 'field-05'];
+    for (const level of LEVELS.filter((l) => ids.includes(l.id) || l.id.startsWith('w1-'))) {
       expect(solve(level, { maxDepth: level.par - 1 })).toBeNull();
     }
   });

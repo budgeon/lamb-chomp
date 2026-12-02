@@ -20,13 +20,17 @@ function clearedProgress(indices: number[]): Progress {
   return p;
 }
 
+const ALL = LEVELS.map((_, i) => i);
+/** Expected unlock flags: true at the given indices, false everywhere else. */
+const openAt = (...indices: number[]) => LEVELS.map((_, i) => indices.includes(i));
+
 describe('config assumptions (AC13 uses base 10, star bonus 0/5/10, badge 5)', () => {
   it('matches the proposed config and field 1 par 5', () => {
     expect(EARN.firstClearBase).toBe(10);
     expect(EARN.starBonus).toEqual({ 1: 0, 2: 5, 3: 10 });
     expect(EARN.shepherdsBestBonus).toBe(5);
     expect(FIELD1).toMatchObject({ id: 'field-01', par: 5 });
-    expect(LEVELS).toHaveLength(8);
+    expect(LEVELS).toHaveLength(26);
   });
 });
 
@@ -193,19 +197,19 @@ describe('unlocks (AC9)', () => {
   const unlocked = (p: Progress) => LEVELS.map((_, i) => isUnlocked(p, LEVELS, i));
 
   it('empty progress: only field 1 is open', () => {
-    expect(unlocked(defaultProgress())).toEqual([true, false, false, false, false, false, false, false]);
+    expect(unlocked(defaultProgress())).toEqual(openAt(0));
   });
 
   it('field 1 cleared: field 2 open, field 3 locked', () => {
     const p = clearedProgress([0]);
     expect(isUnlocked(p, LEVELS, 1)).toBe(true);
     expect(isUnlocked(p, LEVELS, 2)).toBe(false);
-    expect(unlocked(p)).toEqual([true, true, false, false, false, false, false, false]);
+    expect(unlocked(p)).toEqual(openAt(0, 1));
   });
 
   it('only field 3 cleared: field 3 open (cleared itself) and field 4 open', () => {
     const p = clearedProgress([2]);
-    expect(unlocked(p)).toEqual([true, false, true, true, false, false, false, false]);
+    expect(unlocked(p)).toEqual(openAt(0, 2, 3));
   });
 
   it('any clear counts, whatever the stars', () => {
@@ -215,8 +219,8 @@ describe('unlocks (AC9)', () => {
   });
 
   it('indices outside the list are never open', () => {
-    const p = clearedProgress([0, 1, 2, 3, 4, 5, 6, 7]);
-    for (const i of [-1, 8, 1.5, NaN]) expect(isUnlocked(p, LEVELS, i)).toBe(false);
+    const p = clearedProgress(ALL);
+    for (const i of [-1, LEVELS.length, 1.5, NaN]) expect(isUnlocked(p, LEVELS, i)).toBe(false);
   });
 });
 
@@ -226,8 +230,9 @@ describe('launchIndex (AC9, AC11)', () => {
     ['field 1 cleared', [0], null, { index: 1, list: false }],
     ['fields 1-3 cleared', [0, 1, 2], null, { index: 3, list: false }],
     ['fields 1, 2 and 4 cleared: the first gap', [0, 1, 3], null, { index: 2, list: false }],
-    ['all eight cleared', [0, 1, 2, 3, 4, 5, 6, 7], null, { index: 0, list: true }],
-    ['startField 4 with all cleared', [0, 1, 2, 3, 4, 5, 6, 7], 4, { index: 4, list: false }],
+    ['all fields cleared', ALL, null, { index: 0, list: true }],
+    ['all but the last cleared', ALL.slice(0, -1), null, { index: LEVELS.length - 1, list: false }],
+    ['startField 4 with all cleared', ALL, 4, { index: 4, list: false }],
     ['startField 4 with empty progress', [], 4, { index: 4, list: false }],
     ['startField 0 with field 1 cleared', [0], 0, { index: 0, list: false }],
   ])('%s', (_name, cleared, startField, expected) => {

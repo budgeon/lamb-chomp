@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided, why, and what is still open.
 
+## D8. Worlds, permanent level ids, and remote level delivery
+
+- **Date:** 2 Dec 2026
+- **Status:** Decided by the owner.
+- **Decision:**
+  - **Five worlds of 20 fields**, each introducing one component: W1 sliding and rocks, W2 tall grass, W3 mud, W4 flowerbeds, W5 two sheep. The eight prototype fields become the openers of their worlds (field-01 and field-02 open W1, field-03 opens W2, field-04 W3, field-05 W4, field-06 W5; field-07 and field-08 go late in their worlds). Until a world is built, its prototype fields stay after the last finished world, unchanged.
+  - **Level ids are permanent.** Saved progress is keyed by id, so once a level ships its id and layout never change. A bad level is replaced by adding a new one, not by editing it. Ids name the level, not its position (new ids look like `w1-03`); the play order is the order in `levels.json`. Nothing has been released yet, so moving the prototype fields within the order is allowed this once.
+  - **Levels stay in this repo.** The solver and the level gate check every level against the same rules the app ships, so splitting levels into their own repo would let the two drift apart.
+  - **v1 bundles all levels in the app**, so the game works offline.
+  - **Remote delivery later.** Levels are data, not code, so new ones can reach installed apps without a store update: through a hosted level feed (which the daily field will also use) or EAS Update. Either is published from this repo's CI.
+- **Why:** new levels without an app update keep the game fresh after launch, but only if level data stays compatible with older apps and never breaks players' saved stars.
+- **Still to do:** before any remote delivery, in a `/deliver-feature` run: add a `formatVersion` and a per-level list of the components it uses, so an older app skips a downloaded level that uses a component it does not know (for example regrowing grass from a later update) instead of breaking.
+
 ## D7. Shepherd's best and the star tiers
 
 - **Date:** 27 Nov 2026
