@@ -716,7 +716,8 @@ function evaluate(
     [...r].forEach((ch, x) => {
       if (ch !== 'G') return;
       const s = solve(toLevel('one', setCell(rows, x, y, 'g')), { maxDepth: res.par });
-      if (!s || s.par !== res.par) tallThatMatter++;
+      if (!s) throw new Error(`flattening a tall cell made ${rows.join('/')} need more than par`);
+      if (s.par !== res.par) tallThatMatter++;
     }),
   );
   const tallCells = count(rows, 'G');
@@ -725,6 +726,8 @@ function evaluate(
   }
 
   // The full state-space walk is the expensive part, so it runs only on boards that passed every cheap check.
+  // The accepted W1 set is the same as before this reorder, but the rejection-reason tallies can differ:
+  // a board that fails a cheap check and would also hit the state cap is now counted under the cheap reason.
   const a = analyse(lvl, stateCap);
   if (a.capped) return { reason: 'state cap hit (raise --cap)' };
   if (a.par !== res.par) throw new Error(`analysis par ${a.par} != solver par ${res.par} for ${rows.join('/')}`);
@@ -955,4 +958,5 @@ function main(): void {
   }
 }
 
-main();
+// Run only as a script (tsx), not when imported (the jest test imports fitsWithin).
+if (require.main === module) main();

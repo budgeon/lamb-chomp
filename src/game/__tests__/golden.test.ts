@@ -36,7 +36,7 @@ const WORLD2_SOLUTIONS: [string, string][] = [
   ['w2-04', 'L R U L D R L U'],
   ['w2-05', 'R L D R U L R L'],
   ['w2-06', 'L D U D R U L R L'],
-  ['w2-07', 'U D L U R D L D'],
+  ['w2-07', 'U D U R D U L D R'],
   ['w2-08', 'L U R U D L U R L D'],
   ['w2-09', 'L D U L R D L U R D'],
   ['w2-10', 'D U L R L R D L D R L'],

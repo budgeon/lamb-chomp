@@ -260,7 +260,7 @@
   {
     "id": "w2-02",
     "par": 6,
-    "hint": "Tall grass takes two passes. Run over it, then run back.",
+    "hint": "Run over the tall grass, then run back.",
     "rows": [
       "gGgGG",
       "ggggS",
@@ -318,14 +318,14 @@
   },
   {
     "id": "w2-07",
-    "par": 8,
+    "par": 9,
     "rows": [
       "ggGgg",
       "g.G.g",
-      "g.G.g",
-      "g.G#g",
-      "GgSgg",
-      "Ggg.#"
+      "g#S.g",
+      "g...g",
+      "ggGgG",
+      "#.g.#"
     ]
   },
   {
