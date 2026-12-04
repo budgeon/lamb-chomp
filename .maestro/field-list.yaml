@@ -49,13 +49,13 @@ tags:
 - tapOn: {id: "field-tile-2"}
 - assertVisible: {id: "field-list"}
 
-# The grid scrolls under the fixed header: the last tile (26 fields overflow
+# The grid scrolls under the fixed header: the last tile (45 fields overflow
 # the SE) can be reached, and the header stays on screen.
 - scrollUntilVisible:
-    element: {id: "field-tile-26"}
+    element: {id: "field-tile-45"}
     direction: DOWN
-    timeout: 10000
-- assertVisible: {id: "field-tile-26", text: "Field 26, locked", enabled: false}
+    timeout: 20000
+- assertVisible: {id: "field-tile-45", text: "Field 45, locked", enabled: false}
 - assertVisible: {id: "field-list-back"}
 - assertVisible: {id: "coin-balance", text: "0 coins"}
 - takeScreenshot: field-list-scrolled

@@ -1,7 +1,7 @@
 # Journey: trample a flowerbed on field 5, see the fail state, undo it, then
 # fail again and restart. Covers spec AC4 (M), AC5, AC11, AC13 (field 5),
 # AC14 (field 5) and AC18 (M).
-# Field 23 (field-05, the flowerbed field) is opened with the hidden `startField` launch argument, which App.tsx
+# Field 42 (field-05, the flowerbed field) is opened with the hidden `startField` launch argument, which App.tsx
 # reads once via RN `Settings.get` (spec Q1 a). field-05:
 #   gggggg
 #   g.gf#g
@@ -15,16 +15,16 @@ name: Flowerbed fail, undo and restart on field 5
 tags:
   - journey
 ---
-# 1. Field 23 (field-05) opens from the launch argument; board and controls fit (AC18, AC14).
+# 1. Field 42 (field-05) opens from the launch argument; board and controls fit (AC18, AC14).
 - launchApp:
     clearState: true
     arguments:
-      startField: 23
+      startField: 42
 - extendedWaitUntil:
     visible:
       id: "app-root"
     timeout: 20000
-- assertVisible: {id: "field-title", text: "Field 23"}
+- assertVisible: {id: "field-title", text: "Field 42"}
 - assertVisible: {id: "par-value", text: "10"}
 # Progression AC5 (M): the D7 targets for par 10 (label text, see field-1.yaml).
 - assertVisible:

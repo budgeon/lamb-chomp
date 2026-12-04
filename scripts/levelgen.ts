@@ -18,8 +18,11 @@
  *   --cap=N          state cap for the full state-space analysis (default 3,000,000).
  *                    Capped candidates are rejected, never accepted half-analysed.
  *
- * Every candidate is reproducible on its own: the board for (seed, band,
- * attempt) is generated from an RNG seeded by those three numbers only.
+ * Every board is reproducible on its own: the board for (seed, band, attempt)
+ * is generated from an RNG seeded by those three numbers only. The candidate
+ * list is reproducible for the same seed, spec and src/game/levels/levels.json:
+ * boards that duplicate or nearly duplicate a shipped level are dropped, so
+ * shipping new levels changes which boards survive.
  *
  * The rules and the par search are the production ones in src/game (slide,
  * runPath, parseLevel, solve). The full state-space walk below (distinct par
@@ -50,6 +53,17 @@ export interface BandSpec {
   minCoverage: number;
   /** Minimum share of rocks that each change par when removed on their own. */
   minRockShare: number;
+  /** Tall grass: inclusive range for the number of `G` cells. Omit in worlds without tall grass. */
+  tall?: [number, number];
+  /** Chance that the upgrade pass tries a grass cell as tall grass. */
+  tallChance?: number;
+  /** Inclusive range of par-ceiling moves held back from the grass fill for the tall-grass upgrade pass. */
+  tallSlack?: [number, number];
+  /**
+   * Minimum share of `G` cells that each change par when flattened to `g` on their own. 0 accepts
+   * tall strips, where the cells matter only together (flattening all of them must still change par).
+   */
+  minTallShare?: number;
   /** Candidates to keep for this band: the best-scored `count` out of `pool` accepted boards. */
   count: number;
   pool: number;
@@ -61,7 +75,10 @@ export interface WorldSpec {
   world: string;
   seed: number;
   sheep: 1 | 2;
-  /** Cell characters that must matter: replacing all of them with soil must change par. */
+  /**
+   * Cell characters that must matter: flattening all of them must change par or solvability.
+   * Tall grass `G` flattens to grass `g`; anything else (rocks) flattens to soil.
+   */
   mustMatter: string[];
   /** Reject a board whose cells match an accepted one (under symmetry) at or above this share. */
   nearDuplicate: number;
@@ -146,6 +163,99 @@ const WORLDS: Record<string, WorldSpec> = {
       },
     ],
   },
+  w2: {
+    world: 'w2',
+    seed: 20261204,
+    sheep: 1,
+    mustMatter: ['G'],
+    nearDuplicate: 0.86,
+    bands: [
+      {
+        name: 'E',
+        sizes: [
+          [5, 5],
+          [5, 6],
+          [6, 5],
+        ],
+        rocks: [0, 2],
+        walk: [3, 5],
+        par: [5, 8],
+        fill: 0.85,
+        minCoverage: 0.65,
+        minRockShare: 0.5,
+        tall: [2, 6],
+        tallChance: 0.7,
+        tallSlack: [1, 3],
+        minTallShare: 0,
+        count: 20,
+        pool: 40,
+        maxAttempts: 20000,
+      },
+      {
+        name: 'A',
+        sizes: [
+          [5, 6],
+          [6, 5],
+          [6, 6],
+        ],
+        rocks: [1, 4],
+        walk: [5, 8],
+        par: [8, 11],
+        fill: 0.85,
+        minCoverage: 0.65,
+        minRockShare: 0.5,
+        tall: [3, 8],
+        tallChance: 0.7,
+        tallSlack: [2, 4],
+        minTallShare: 0.5,
+        count: 18,
+        pool: 30,
+        maxAttempts: 20000,
+      },
+      {
+        name: 'B',
+        sizes: [
+          [6, 6],
+          [6, 7],
+          [7, 6],
+        ],
+        rocks: [2, 6],
+        walk: [7, 11],
+        par: [11, 13],
+        fill: 0.85,
+        minCoverage: 0.62,
+        minRockShare: 0.5,
+        tall: [3, 9],
+        tallChance: 0.7,
+        tallSlack: [2, 4],
+        minTallShare: 0.5,
+        count: 14,
+        pool: 20,
+        maxAttempts: 12000,
+      },
+      {
+        name: 'C',
+        sizes: [
+          [6, 7],
+          [7, 6],
+          [7, 7],
+        ],
+        rocks: [3, 7],
+        walk: [9, 13],
+        par: [13, 16],
+        fill: 0.8,
+        minCoverage: 0.62,
+        minRockShare: 0.5,
+        tall: [3, 10],
+        tallChance: 0.7,
+        tallSlack: [2, 5],
+        minTallShare: 0.5,
+        count: 14,
+        pool: 20,
+        maxAttempts: 3000,
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------- rng
@@ -177,7 +287,94 @@ function toLevel(id: string, rows: Board, par = 1): Level {
   return { id, rows, par };
 }
 
-/** Build a board: rocks and sheep at random, grass along a random walk, then greedy fill. */
+const HALF = 25;
+const popcount = (x: number): number => {
+  let n = 0;
+  for (let v = x >>> 0; v; v &= v - 1) n++;
+  return n;
+};
+
+/**
+ * Can the field be cleared within `depth` moves? The same answer as
+ * `solve(level, { maxDepth: depth }) !== null`, but much faster: runs come from the production
+ * runPath (precomputed per cell and direction), grass is held in bitmasks, and a branch is cut
+ * when the grass left needs more cells than the remaining moves can cross. One sheep and at most
+ * 50 cells only; anything else falls back to solve(). Used only inside the generator's fill
+ * loops; every par the generator reports comes from solve() and the full analysis.
+ */
+export function fitsWithin(rows: Board, depth: number): boolean {
+  const level = toLevel('tmp', rows);
+  const start = parseLevel(level);
+  const n = start.width * start.height;
+  if (start.sheep.length !== 1 || n > 2 * HALF) return solve(level, { maxDepth: depth }) !== null;
+  // Per cell and direction: [end, mask lo, mask hi], end -1 when blocked or trampling.
+  const runs = new Int32Array(n * 12);
+  let longest = 1;
+  for (let p = 0; p < n; p++) {
+    DIRS.forEach((dir, d) => {
+      const { path, trample } = runPath({ ...start, sheep: [p] }, 0, dir);
+      const o = p * 12 + d * 3;
+      runs[o] = path.length && !trample ? path[path.length - 1] : -1;
+      for (const c of path) {
+        if (c < HALF) runs[o + 1] |= 1 << c;
+        else runs[o + 2] |= 1 << (c - HALF);
+      }
+      longest = Math.max(longest, path.length);
+    });
+  }
+  // a = cells with grass left, b = cells still tall.
+  let a0 = 0;
+  let a1 = 0;
+  let b0 = 0;
+  let b1 = 0;
+  start.grass.forEach((g, c) => {
+    const bit = 1 << (c < HALF ? c : c - HALF);
+    if (g >= 1) {
+      if (c < HALF) a0 |= bit;
+      else a1 |= bit;
+    }
+    if (g >= 2) {
+      if (c < HALF) b0 |= bit;
+      else b1 |= bit;
+    }
+  });
+  if (!a0 && !a1) return true;
+  type Node = [number, number, number, number, number];
+  const seen = new Set<string>();
+  let frontier: Node[] = [[start.sheep[0], a0, a1, b0, b1]];
+  for (let d = 1; d <= depth && frontier.length; d++) {
+    const budget = longest * (depth - d);
+    const next: Node[] = [];
+    for (const [pos, x0, x1, y0, y1] of frontier) {
+      for (let k = 0; k < 4; k++) {
+        const o = pos * 12 + k * 3;
+        const end = runs[o];
+        if (end < 0) continue;
+        const m0 = runs[o + 1];
+        const m1 = runs[o + 2];
+        const n0 = (x0 & ~m0) | (y0 & m0);
+        const n1 = (x1 & ~m1) | (y1 & m1);
+        if (!n0 && !n1) return true;
+        const t0 = y0 & ~m0;
+        const t1 = y1 & ~m1;
+        if (popcount(n0) + popcount(n1) + popcount(t0) + popcount(t1) > budget) continue;
+        const key = `${end},${n0},${n1},${t0},${t1}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        next.push([end, n0, n1, t0, t1]);
+      }
+    }
+    frontier = next;
+  }
+  return false;
+}
+
+/**
+ * Build a board: rocks and sheep at random, grass along a random walk, then greedy fill.
+ * With band.tall set, the grass fill stops `tallSlack` moves short of the par ceiling, and an
+ * upgrade pass then turns grass into tall grass while the full ceiling holds.
+ * Bands without `tall` draw exactly the same random numbers as before tall grass existed.
+ */
 function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board | null {
   const [w, h] = pick(R, band.sizes);
   const n = w * h;
@@ -223,18 +420,35 @@ function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board
   }
   for (const p of passed) if (cells[p] === '.') cells[p] = 'g';
   if (!cells.includes('g')) return null;
+  const tall = band.tall;
+  const tallChance = band.tallChance ?? 0;
+  let tallCount = 0;
 
   const rowsOf = (): Board => Array.from({ length: h }, (_, y) => cells.slice(y * w, y * w + w).join(''));
+  const fits = (depth: number): boolean => fitsWithin(rowsOf(), depth);
   // Fill towards a par drawn from the band, so pars spread across the range instead of piling at the ceiling.
   const ceiling = between(R, band.par);
-  if (!solve(toLevel('tmp', rowsOf()), { maxDepth: ceiling })) return null;
+  // With tall grass, the grass fill stops short of the ceiling; the upgrade pass spends the held-back moves.
+  const fillCeiling = tall ? Math.max(1, ceiling - between(R, band.tallSlack ?? [0, 0])) : ceiling;
+  if (!fits(fillCeiling)) return null;
 
   // Greedy fill: more grass wherever the field stays clearable within the par ceiling.
   const order = [...Array(n).keys()].map((p) => [p, R()] as const).sort((a, b) => a[1] - b[1]);
   for (const [p, roll] of order) {
     if (cells[p] !== '.' || roll > band.fill) continue;
     cells[p] = 'g';
-    if (!solve(toLevel('tmp', rowsOf()), { maxDepth: ceiling })) cells[p] = '.';
+    if (!fits(fillCeiling)) cells[p] = '.';
+  }
+  if (tall) {
+    // Upgrade pass: grass to tall grass, in a fresh random order, within the full ceiling.
+    const grassOrder = [...Array(n).keys()].map((p) => [p, R()] as const).sort((a, b) => a[1] - b[1]);
+    for (const [p] of grassOrder) {
+      if (cells[p] !== 'g' || tallCount >= tall[1] || R() >= tallChance) continue;
+      cells[p] = 'G';
+      if (fits(ceiling)) tallCount++;
+      else cells[p] = 'g';
+    }
+    if (tallCount < tall[0]) return null;
   }
   return rowsOf();
 }
@@ -422,6 +636,9 @@ export interface Candidate {
   parWithout: number | null;
   /** How many single rocks change par when removed on their own. */
   rocksThatMatter: number;
+  /** Tall grass cells, and how many change par when flattened to grass on their own. */
+  tallCells: number;
+  tallThatMatter: number;
   score: number;
 }
 
@@ -429,8 +646,15 @@ function count(rows: Board, ch: string): number {
   return rows.join('').split(ch).length - 1;
 }
 
+/** What a component turns into when it is taken away: tall grass becomes grass, anything else soil. */
+const FLATTEN: Record<string, string> = { G: 'g' };
+
 function stripChars(rows: Board, chars: string[]): Board {
-  return rows.map((r) => [...r].map((c) => (chars.includes(c) ? '.' : c)).join(''));
+  return rows.map((r) => [...r].map((c) => (chars.includes(c) ? (FLATTEN[c] ?? '.') : c)).join(''));
+}
+
+function setCell(rows: Board, x: number, y: number, ch: string): Board {
+  return rows.map((row, yy) => (yy === y ? row.slice(0, x) + ch + row.slice(x + 1) : row));
 }
 
 function moveText(world: WorldSpec, m: { sheep: number; dir: Dir }): string {
@@ -438,11 +662,21 @@ function moveText(world: WorldSpec, m: { sheep: number; dir: Dir }): string {
   return world.sheep > 1 ? `${m.sheep}${d}` : d;
 }
 
-/** Hand-made feel: high coverage, rocks that each matter, traps along the par route, few par routes. */
+/**
+ * Hand-made feel: high coverage, components that each matter, traps along the par route, few par routes.
+ * Boards without tall grass score exactly as in World 1. With tall grass, the tall cells that matter
+ * and the moves their second passes cost carry the component weight, and rocks only a small one
+ * (a rockless board is fine there).
+ */
 function scoreOf(c: Omit<Candidate, 'score' | 'id'>): number {
   const rockShare = c.rocks ? c.rocksThatMatter / c.rocks : 0;
+  // Tall grass: the share of single G cells that matter, plus how many moves the second passes cost in all.
+  const tallGap = c.parWithout === null ? 3 : Math.min(3, c.par - c.parWithout);
+  const component = c.tallCells
+    ? (c.tallThatMatter / c.tallCells) * 3 + tallGap * 0.5 + (c.rocks ? rockShare : 1)
+    : rockShare * 3;
   return (
-    c.coverage * 4 + rockShare * 3 + c.trapRate * 4 + c.deadRatio * 2 - Math.log10(Math.max(1, c.parSolutions)) * 0.8
+    c.coverage * 4 + component + c.trapRate * 4 + c.deadRatio * 2 - Math.log10(Math.max(1, c.parSolutions)) * 0.8
   );
 }
 
@@ -461,10 +695,6 @@ function evaluate(
   const coverage = grassCells / open;
   if (coverage < band.minCoverage) return { reason: 'coverage' };
 
-  const a = analyse(lvl, stateCap);
-  if (a.capped) return { reason: 'state cap hit (raise --cap)' };
-  if (a.par !== res.par) throw new Error(`analysis par ${a.par} != solver par ${res.par} for ${rows.join('/')}`);
-
   const without = solve(toLevel('no-comp', stripChars(rows, world.mustMatter)), { maxDepth: 80 });
   const parWithout = without ? without.par : null;
   if (parWithout === res.par) return { reason: 'component does not matter' };
@@ -473,13 +703,31 @@ function evaluate(
   rows.forEach((r, y) =>
     [...r].forEach((ch, x) => {
       if (ch !== '#') return;
-      const one = rows.map((row, yy) => (yy === y ? row.slice(0, x) + '.' + row.slice(x + 1) : row));
-      const s = solve(toLevel('one', one), { maxDepth: 80 });
+      const s = solve(toLevel('one', setCell(rows, x, y, '.')), { maxDepth: 80 });
       if (!s || s.par !== res.par) rocksThatMatter++;
     }),
   );
   const rocks = count(rows, '#');
   if (rocks && rocksThatMatter / rocks < band.minRockShare) return { reason: 'rocks that do nothing' };
+
+  // Flattening one tall cell can only keep or lower par (every old solution still clears it).
+  let tallThatMatter = 0;
+  rows.forEach((r, y) =>
+    [...r].forEach((ch, x) => {
+      if (ch !== 'G') return;
+      const s = solve(toLevel('one', setCell(rows, x, y, 'g')), { maxDepth: res.par });
+      if (!s || s.par !== res.par) tallThatMatter++;
+    }),
+  );
+  const tallCells = count(rows, 'G');
+  if (tallCells && tallThatMatter / tallCells < (band.minTallShare ?? 0)) {
+    return { reason: 'tall grass that does nothing' };
+  }
+
+  // The full state-space walk is the expensive part, so it runs only on boards that passed every cheap check.
+  const a = analyse(lvl, stateCap);
+  if (a.capped) return { reason: 'state cap hit (raise --cap)' };
+  if (a.par !== res.par) throw new Error(`analysis par ${a.par} != solver par ${res.par} for ${rows.join('/')}`);
 
   const base = {
     width: rows[0].length,
@@ -498,6 +746,8 @@ function evaluate(
     rocks,
     parWithout,
     rocksThatMatter,
+    tallCells,
+    tallThatMatter,
   };
   return { cand: { ...base, score: round(scoreOf({ ...base, band: band.name, seed: 0, bandIndex: 0, attempt: 0 })) } };
 }
@@ -529,7 +779,12 @@ function generate(world: WorldSpec, stateCap: number): Candidate[] {
     const reasons = new Map<string, number>();
     let attempt = 0;
     const accepted: Candidate[] = [];
+    const t0 = Date.now();
     for (; attempt < band.maxAttempts && accepted.length < band.pool; attempt++) {
+      if (attempt && attempt % 500 === 0) {
+        const secs = Math.round((Date.now() - t0) / 1000);
+        console.error(`band ${band.name}: ${accepted.length} accepted / ${attempt} tried, ${secs}s`);
+      }
       const R = rng(attemptSeed(world.seed, bi, attempt));
       const rows = generateBoard(world, band, R);
       const tally = (r: string) => reasons.set(r, (reasons.get(r) ?? 0) + 1);
@@ -598,8 +853,10 @@ function renderShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSlot[],
     `Generated by \`npm run levelgen\` from ${source} (seed ${world.seed}). ${cands.length} candidates in total.`,
     'Solutions use prototype sheep order (scan order). Par solutions are counted exactly unless marked ">=".',
     'Dead ends: reachable states from which the field can no longer be cleared. Traps: share of moves from',
-    'states on a par route that lead into a dead end. Rocks: par with all rocks turned to soil, and how many',
-    'single rocks change par when removed.',
+    'states on a par route that lead into a dead end.',
+    world.mustMatter.includes('G')
+      ? 'Tall grass: par with every G flattened to g, and how many single G cells change par when flattened alone. Rocks: how many single rocks change par when removed.'
+      : 'Rocks: par with all rocks turned to soil, and how many single rocks change par when removed.',
     '',
     '| Slot | Options |',
     '|---|---|',
@@ -626,7 +883,9 @@ function renderShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSlot[],
         '',
         `- par ${c.par}; distinct par solutions ${c.parSolutionsCapped ? '>=' : ''}${c.parSolutions}`,
         `- dead ends ${c.deadStates}/${c.states} states (${pct(c.deadRatio)}); traps on par routes ${pct(c.trapRate)}`,
-        `- coverage ${pct(c.coverage)} (${c.grassCells} grass); rocks ${c.rocks}, without rocks par ${c.parWithout ?? 'unsolvable'}, single rocks that matter ${c.rocksThatMatter}/${c.rocks}`,
+        world.mustMatter.includes('G')
+          ? `- coverage ${pct(c.coverage)} (${c.grassCells} grass); tall grass ${c.tallCells}, par with tall grass flattened ${c.parWithout ?? 'unsolvable'}, single G cells that matter ${c.tallThatMatter}/${c.tallCells}; rocks that matter ${c.rocksThatMatter}/${c.rocks}`
+          : `- coverage ${pct(c.coverage)} (${c.grassCells} grass); rocks ${c.rocks}, without rocks par ${c.parWithout ?? 'unsolvable'}, single rocks that matter ${c.rocksThatMatter}/${c.rocks}`,
         `- solution: ${c.solution.join(' ')}`,
         `- rows: \`${JSON.stringify(c.rows)}\``,
         `- reproduce: seed ${c.seed}, band ${c.band} (index ${c.bandIndex}), attempt ${c.attempt}`,

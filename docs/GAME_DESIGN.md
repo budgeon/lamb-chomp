@@ -71,11 +71,12 @@ About 100 fields in five worlds of 20, each introducing one component: W1 slidin
 | World | Fields | Components | Par | Status |
 |---|---|---|---|---|
 | 1 | field-01, field-02, w1-03 … w1-20 | grass, soil, rock, one sheep | 5 → 14 | Built (2 Dec 2026) |
-| 2–5 | field-03 … field-08 open them | tall grass, mud, flowerbeds, two sheep | | Not built yet; the six prototype fields sit after World 1 until then |
+| 2 | field-03, w2-02 … w2-20 | adds tall grass | 9, then 6 → 16 | Built (4 Dec 2026) |
+| 3–5 | field-04 … field-08 open them | mud, flowerbeds, two sheep | | Not built yet; these five prototype fields sit after World 2 until then |
 
 ## How the generator works
 
-`scripts/levelgen.ts` is the level generator. It uses the production rules and solver in `src/game/` (no copy of the rules), and it is seeded, so the same seed and spec give byte-identical candidates.
+`scripts/levelgen.ts` is the level generator. It uses the production rules and solver in `src/game/` (no copy of the rules), and it is seeded, so its output is reproducible for the same seed, spec and `src/game/levels/levels.json`. The last matters because candidates that duplicate or nearly duplicate a shipped level are dropped, so shipping new levels changes which boards survive.
 
 ```
 npm run levelgen -- --world=w1 --out=.delivery/candidates/world1.json        # generate and score
@@ -86,9 +87,9 @@ npm run levelgen -- --from=.delivery/candidates/world1.json \
 Other flags: `--seed=N`, `--spec=file.json` (a world spec instead of a built-in one), `--cap=N` (state cap for the full state-space walk; a capped candidate is rejected, never accepted half-analysed). Without `--plan`, the shortlist takes the best-scored candidates per band.
 
 1. A world spec has bands (board sizes, rock count, random-walk length, par range, coverage floor, how many to keep). Each attempt is seeded by (seed, band, attempt), so every candidate can be reproduced on its own.
-2. Place rocks and the sheep, do a random walk of legal slides, and mark every crossed cell as grass. Then greedily turn leftover soil into grass while the field stays clearable within a par ceiling drawn from the band.
+2. Place rocks and the sheep, do a random walk of legal slides, and mark every crossed cell as grass. Then greedily turn leftover soil into grass while the field stays clearable within a par ceiling drawn from the band. Bands with tall grass (`tall`, `tallChance`) may also turn cells the walk crossed twice into tall grass, try tall grass first during the fill, and upgrade grass to tall grass in a last pass, all under the same par ceiling.
 3. Score each board by walking its whole reachable state graph with the production `slide`: BFS par (cross-checked against `solve()`), the number of distinct par-length solutions, dead-end states (states from which the field can no longer be cleared, flowerbed failures included), the trap rate (share of moves from states on a par route that lead into a dead end), and grass coverage.
-4. Component check: turning every rock to soil must change par or make the field unsolvable, and at least half the rocks must each change par when removed on their own.
+4. Component check: flattening the world's component (rocks to soil, tall grass to grass) must change par or make the field unsolvable. At least half the rocks must each change par when removed on their own, and in W2 at least half the tall-grass cells must each change par when flattened on their own (reported as k/n).
 5. Drop duplicates and mirrors of existing levels (all 8 symmetries) and near-duplicates (86% or more of cells equal). Keep the best-scored boards per band, spread across its par range.
 6. A person picks from the shortlist (`/new-levels`); the picks go into `levels.json` with their par, and `npm run gate:levels` checks them.
 

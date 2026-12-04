@@ -1,7 +1,7 @@
 # Journey: clear field 8 (the last field: two sheep, every obstacle) at par,
 # choosing the sheep by swipe start where it changes. Covers two-sheep
 # selection AC19 and the AC21 field 8 screenshot (two-sheep-field8-start).
-# Field 26 (field-08) is opened with the hidden `startField` launch argument. field-08
+# Field 45 (field-08) is opened with the hidden `startField` launch argument. field-08
 # (6 x 7, par 13). Sheep 1 (`sheep-0`) at column 5, row 3; sheep 2 (`sheep-1`)
 # at column 5, row 4. `cell-X-Y` is zero-based (column X+1, row Y+1).
 #   gggg#g
@@ -24,11 +24,11 @@ tags:
 - launchApp:
     clearState: true
     arguments:
-      startField: 26
+      startField: 45
 - extendedWaitUntil:
     visible: {id: "app-root"}
     timeout: 20000
-- assertVisible: {id: "field-title", text: "Field 26"}
+- assertVisible: {id: "field-title", text: "Field 45"}
 - assertVisible: {id: "par-value", text: "13"}
 - assertVisible:
     id: "star-targets"

@@ -258,6 +258,235 @@
     ]
   },
   {
+    "id": "w2-02",
+    "par": 6,
+    "hint": "Tall grass takes two passes. Run over it, then run back.",
+    "rows": [
+      "gGgGG",
+      "ggggS",
+      "g...g",
+      "g...g",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w2-03",
+    "par": 7,
+    "hint": "A run from fence to fence can be run back the other way.",
+    "rows": [
+      "g#...",
+      "GGGGG",
+      "gg..g",
+      "g...g",
+      "gSggg"
+    ]
+  },
+  {
+    "id": "w2-04",
+    "par": 8,
+    "hint": "Cross tall grass on your way somewhere else. The second pass comes free.",
+    "rows": [
+      "ggggg",
+      "G...g",
+      "G...g",
+      "GGGgS",
+      "gGggg"
+    ]
+  },
+  {
+    "id": "w2-05",
+    "par": 8,
+    "hint": "Stop at a rock to line up the second pass.",
+    "rows": [
+      ".#GgG",
+      "..#.g",
+      "gSGGG",
+      "g...g",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w2-06",
+    "par": 9,
+    "rows": [
+      ".g#GGG",
+      ".g...g",
+      "#gggSg",
+      ".g#..g",
+      "#Ggggg"
+    ]
+  },
+  {
+    "id": "w2-07",
+    "par": 8,
+    "rows": [
+      "ggGgg",
+      "g.G.g",
+      "g.G.g",
+      "g.G#g",
+      "GgSgg",
+      "Ggg.#"
+    ]
+  },
+  {
+    "id": "w2-08",
+    "par": 10,
+    "rows": [
+      "#gggGg",
+      "gGg.gG",
+      "g...gg",
+      "gGggSg",
+      "...#gg"
+    ]
+  },
+  {
+    "id": "w2-09",
+    "par": 10,
+    "rows": [
+      "gGggg",
+      ".g..g",
+      "#ggSg",
+      "gGggg",
+      "g#..G",
+      "g.g.g"
+    ]
+  },
+  {
+    "id": "w2-10",
+    "par": 11,
+    "rows": [
+      "GSggg",
+      "#...g",
+      "ggggg",
+      "g...#",
+      "gG.#.",
+      "GGgg#"
+    ]
+  },
+  {
+    "id": "w2-11",
+    "par": 11,
+    "rows": [
+      "#GgGGgg",
+      ".g.G..#",
+      "#g.g.##",
+      "gg.S..#",
+      "ggg.ggg",
+      ".ggg.gg"
+    ]
+  },
+  {
+    "id": "w2-12",
+    "par": 11,
+    "rows": [
+      "gggGg#",
+      "g.#Sg.",
+      "GggG.g",
+      "g.gg.#",
+      "g.Ggg.",
+      "g#gg#."
+    ]
+  },
+  {
+    "id": "w2-13",
+    "par": 12,
+    "rows": [
+      ".G.g#g",
+      "#ggGGg",
+      "ggggGg",
+      "g#.gS.",
+      "g..gg.",
+      "ggggg."
+    ]
+  },
+  {
+    "id": "w2-14",
+    "par": 12,
+    "rows": [
+      "#.Gg#.",
+      ".#SGg#",
+      "ggGgg.",
+      "g..g.g",
+      "g..ggg",
+      "g#.#.g"
+    ]
+  },
+  {
+    "id": "w2-15",
+    "par": 12,
+    "rows": [
+      "gg.GgSg",
+      "g.gG#gg",
+      "#..#.gg",
+      "ggggggg",
+      "g....gG",
+      "gggggGg"
+    ]
+  },
+  {
+    "id": "w2-16",
+    "par": 13,
+    "rows": [
+      "gggGGg",
+      "g.g..G",
+      "G.g.#g",
+      "g.G..g",
+      "g#gSgG",
+      "GGggGg"
+    ]
+  },
+  {
+    "id": "w2-17",
+    "par": 14,
+    "rows": [
+      "ggGg##.",
+      "g#.S#.G",
+      "g.g.gg.",
+      "g#.gg.g",
+      "g.Ggg..",
+      "ggggG#g"
+    ]
+  },
+  {
+    "id": "w2-18",
+    "par": 14,
+    "rows": [
+      "GG#..#",
+      "GGgggg",
+      "gg.#.g",
+      "gg...G",
+      "GS.gG.",
+      "Gg#..G",
+      "ggggGg"
+    ]
+  },
+  {
+    "id": "w2-19",
+    "par": 15,
+    "rows": [
+      "Gggggg",
+      "ggSGgg",
+      "G...Gg",
+      "G....g",
+      "g.##gG",
+      "g...G#",
+      "gGgGGg"
+    ]
+  },
+  {
+    "id": "w2-20",
+    "par": 16,
+    "rows": [
+      "ggGGgg#",
+      "G.g.gg.",
+      "G.g.Gg#",
+      "g#G#ggg",
+      "G.SggGg",
+      "g#G.g#g",
+      "ggGgggg"
+    ]
+  },
+  {
     "id": "field-04",
     "par": 9,
     "hint": "Mud stops a sheep the moment it steps in.",

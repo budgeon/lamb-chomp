@@ -29,18 +29,43 @@ const WORLD1_SOLUTIONS: [string, string][] = [
   ['w1-20', 'U R U D L D R U L U R D U R'],
 ];
 
-/** Every shipped level with a stored par solution: the prototype fields (tools/check.js) and World 1. */
+/** World 2 par solutions, from scripts/levelgen.ts (.delivery/candidates/world2.json). */
+const WORLD2_SOLUTIONS: [string, string][] = [
+  ['w2-02', 'L D R U L R'],
+  ['w2-03', 'U R L U D R U'],
+  ['w2-04', 'L R U L D R L U'],
+  ['w2-05', 'R L D R U L R L'],
+  ['w2-06', 'L D U D R U L R L'],
+  ['w2-07', 'U D L U R D L D'],
+  ['w2-08', 'L U R U D L U R L D'],
+  ['w2-09', 'L D U L R D L U R D'],
+  ['w2-10', 'D U L R L R D L D R L'],
+  ['w2-11', 'U D U L R L D R U L U'],
+  ['w2-12', 'U D L U R L D U R D L'],
+  ['w2-13', 'U D U L U L R D L U R U'],
+  ['w2-14', 'R L U D U R D R D U L D'],
+  ['w2-15', 'D R L U R D U L D R U D'],
+  ['w2-16', 'R L U D U R D U L D R L U'],
+  ['w2-17', 'L D U D R L U R D R U R U D'],
+  ['w2-18', 'R L U D R U L R D L U R D U'],
+  ['w2-19', 'R L U D U R D U D L D U D L R'],
+  ['w2-20', 'U D U R D R L U D R U L U D U L'],
+];
+
+/** Every shipped level with a stored par solution: the prototype fields (tools/check.js), World 1 and World 2. */
 const GOLDEN: [string, string][] = [
   ...PROTOTYPE_IDS.map((id, i) => [id, CHECK_SOLUTIONS[i]] as [string, string]),
   ...WORLD1_SOLUTIONS,
+  ...WORLD2_SOLUTIONS,
 ];
 
-/** Play order (brief, 2 Dec 2026): World 1, then the prototype fields that open later worlds. */
+/** Play order (briefs, 2 and 4 Dec 2026): World 1, World 2 (opened by field-03), then the prototype fields that open later worlds. */
 const PLAY_ORDER = [
   'field-01',
   'field-02',
   ...WORLD1_SOLUTIONS.map(([id]) => id),
   'field-03',
+  ...WORLD2_SOLUTIONS.map(([id]) => id),
   'field-04',
   'field-05',
   'field-06',
@@ -73,8 +98,8 @@ describe('golden replay of tools/check.js solutions', () => {
     });
   });
 
-  it('has 26 levels in the planned play order, each with a golden solution', () => {
-    expect(LEVELS).toHaveLength(26);
+  it('has 45 levels in the planned play order, each with a golden solution', () => {
+    expect(LEVELS).toHaveLength(45);
     expect(LEVELS.map((l) => l.id)).toEqual(PLAY_ORDER);
     expect(GOLDEN.map(([id]) => id).sort()).toEqual(LEVELS.map((l) => l.id).sort());
   });
