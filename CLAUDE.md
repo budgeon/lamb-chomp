@@ -10,7 +10,7 @@ This file carries the context from the planning session (10–13 Nov 2026) in wh
 - Name: **Lamb Chomp** (decided 13 Nov 2026). Checked 25 Nov 2026; Lamb Chop trademark risk accepted by the owner. See D5.
 - Playable prototype: `prototype/index.html`, a single self-contained HTML file with 8 fields.
 - Level generator and scorer: `scripts/levelgen.ts` (`npm run levelgen`), built on the production solver. Legacy: `tools/gen.js`, `tools/check.js`.
-- Levels: World 1 (20 fields) done; the six other prototype fields follow it until worlds 2–5 are built (D8).
+- Levels: World 1 and World 2 (20 fields each) done; the remaining prototype fields (field-04 … field-08) follow them until worlds 3–5 are built (D8).
 - Tech stack for the real build: **React Native + Expo (TypeScript)**. See D4 in `docs/DECISIONS.md`.
 - Monetization: free, ad-light (rewarded hint ads only), coins earned by play and spent on cosmetics, optional coin packs and remove-ads. See D6.
 

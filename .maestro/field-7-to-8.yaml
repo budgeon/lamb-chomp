@@ -1,7 +1,7 @@
 # Journey: clear field 7 (7 rows, the tallest board) at par, then Next opens
 # field 8 fresh. Covers progression-stars AC23 (7-row layout with the targets
 # line and the cleared card) and AC7 on device.
-# Field 25 (field-07) is opened with the hidden `startField` launch argument (it is locked
+# Field 44 (field-07) is opened with the hidden `startField` launch argument (it is locked
 # on a clean install). field-07 (6 x 7, par 12, single sheep at column 3, row 1):
 #   .mSfgG
 #   gggGgG
@@ -20,12 +20,12 @@ tags:
 - launchApp:
     clearState: true
     arguments:
-      startField: 25
+      startField: 44
 - extendedWaitUntil:
     visible:
       id: "app-root"
     timeout: 20000
-- assertVisible: {id: "field-title", text: "Field 25"}
+- assertVisible: {id: "field-title", text: "Field 44"}
 - assertVisible: {id: "par-value", text: "12"}
 - assertVisible:
     id: "star-targets"
@@ -90,7 +90,7 @@ tags:
 # 3. Next opens field 8 fresh: moves 0, the starting layout, targets for par 13.
 - tapOn: {id: "next-field-button"}
 - extendedWaitUntil:
-    visible: {id: "field-title", text: "Field 26"}
+    visible: {id: "field-title", text: "Field 45"}
     timeout: 3000
 - assertNotVisible: {id: "cleared-card"}
 - assertVisible: {id: "moves-count", text: "0"}

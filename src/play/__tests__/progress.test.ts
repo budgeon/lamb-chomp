@@ -30,7 +30,7 @@ describe('config assumptions (AC13 uses base 10, star bonus 0/5/10, badge 5)', (
     expect(EARN.starBonus).toEqual({ 1: 0, 2: 5, 3: 10 });
     expect(EARN.shepherdsBestBonus).toBe(5);
     expect(FIELD1).toMatchObject({ id: 'field-01', par: 5 });
-    expect(LEVELS).toHaveLength(26);
+    expect(LEVELS).toHaveLength(45);
   });
 });
 

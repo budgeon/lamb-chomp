@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 /**
- * The field list scrolls (26 fields, seven rows, overflow an iPhone SE): the
+ * The field list scrolls (45 fields, twelve rows, overflow an iPhone SE): the
  * grid is inside a ScrollView under the fixed header, every tile renders, the
  * bottom safe-area padding is on the scroll content, and on open the list
  * scrolls just far enough to show the row of the last open field.
@@ -8,7 +8,7 @@
  * What this models: FieldList alone with the RN jest ScrollView mock (its
  * `scrollTo` is a jest.fn on the prototype) and layout events sent by hand.
  * What it cannot model: real layout or a real scroll. Maestro covers those
- * (`field-list.yaml` scrolls to tile 26 on the SE).
+ * (`field-list.yaml` scrolls to tile 45 on the SE).
  */
 import { act } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
@@ -97,8 +97,8 @@ afterEach(() => {
 });
 
 describe('FieldList scrolling', () => {
-  it('has 26 fields, all rendered inside the scroll view, with the header outside it', () => {
-    expect(LEVELS.length).toBe(26);
+  it('has 45 fields, all rendered inside the scroll view, with the header outside it', () => {
+    expect(LEVELS.length).toBe(45);
     render(defaultProgress());
     const scroll = scrollHost();
     // A native scroll view (the RN mock renders RCTScrollView), not a plain View.
@@ -107,7 +107,7 @@ describe('FieldList scrolling', () => {
       expect(isInside(byTestID(`field-tile-${n}`), scroll)).toBe(true);
     }
     expect(query(`field-tile-${LEVELS.length + 1}`)).toHaveLength(0);
-    expect(byTestID('field-tile-26').props.accessibilityLabel).toBe('Field 26, locked');
+    expect(byTestID('field-tile-45').props.accessibilityLabel).toBe('Field 45, locked');
     // The header stays fixed: Back and the coins are not in the scroll view.
     expect(isInside(byTestID('field-list-back'), scroll)).toBe(false);
     expect(isInside(byTestID('coin-balance'), scroll)).toBe(false);

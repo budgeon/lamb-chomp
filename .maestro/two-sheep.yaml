@@ -2,7 +2,7 @@
 # then clear field 6 at par. Covers two-sheep selection AC2, AC3, AC5, AC6,
 # AC7, AC14, AC15, AC18 and the AC21 screenshots (two-sheep-start,
 # two-sheep-selected-1).
-# Field 24 (field-06) is opened with the hidden `startField` launch argument (it is locked
+# Field 43 (field-06) is opened with the hidden `startField` launch argument (it is locked
 # on a clean install). field-06 (6 x 6, par 10). Sheep are numbered in scan
 # order: sheep 1 (`sheep-0`) at column 2, row 5; sheep 2 (`sheep-1`) at
 # column 3, row 6. `cell-X-Y` is zero-based (column X+1, row Y+1).
@@ -23,11 +23,11 @@ tags:
 - launchApp:
     clearState: true
     arguments:
-      startField: 24
+      startField: 43
 - extendedWaitUntil:
     visible: {id: "app-root"}
     timeout: 20000
-- assertVisible: {id: "field-title", text: "Field 24"}
+- assertVisible: {id: "field-title", text: "Field 43"}
 - assertVisible: {id: "par-value", text: "10"}
 - assertVisible:
     id: "star-targets"
@@ -229,19 +229,19 @@ tags:
 - extendedWaitUntil:
     visible: {id: "field-list"}
     timeout: 3000
-# The list scrolls (26 fields overflow the SE); bring tiles 24-26 on screen first.
+# The list scrolls (45 fields overflow the SE); bring tiles 43-45 on screen first.
 - scrollUntilVisible:
-    element: {id: "field-tile-24"}
+    element: {id: "field-tile-43"}
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - scrollUntilVisible:
-    element: {id: "field-tile-26"}
+    element: {id: "field-tile-45"}
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - assertVisible:
-    id: "field-tile-24"
-    text: "Field 24, 3 of 3 stars, shepherd's best"
-- assertVisible: {id: "field-tile-25", text: "Field 25, not cleared", enabled: true}
-- assertVisible: {id: "field-tile-26", text: "Field 26, locked", enabled: false}
+    id: "field-tile-43"
+    text: "Field 43, 3 of 3 stars, shepherd's best"
+- assertVisible: {id: "field-tile-44", text: "Field 44, not cleared", enabled: true}
+- assertVisible: {id: "field-tile-45", text: "Field 45, locked", enabled: false}
 - assertVisible: {id: "coin-balance", text: "25 coins"}
 - takeScreenshot: two-sheep-field-list
