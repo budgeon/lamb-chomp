@@ -73,12 +73,14 @@ tags:
 - assertVisible: {id: "moves-count", text: "0"}
 - takeScreenshot: persists-relaunch
 
-# 4. The field list shows the saved result: tile 1 with 3 stars and the badge,
-#    tile 2 open, tile 3 locked, and the 25 coins earned.
+# 4. The field list shows the saved result: World 1's header with 3 of 60
+#    stars (issue #18 AC15), tile 1 with 3 stars and the badge, tile 2 open,
+#    tile 3 locked, and the 25 coins earned.
 - tapOn: {id: "fields-button"}
 - extendedWaitUntil:
     visible: {id: "field-list"}
     timeout: 3000
+- assertVisible: {id: "world-header-1", text: "World 1, Rocks, 3 of 60 stars"}
 - assertVisible:
     id: "field-tile-1"
     text: "Field 1, 3 of 3 stars, shepherd's best"

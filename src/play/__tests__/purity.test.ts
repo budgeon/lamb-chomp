@@ -62,7 +62,7 @@ describe('purity (AC17, AC20)', () => {
 
   it('the scans read the files they are meant to', () => {
     expect(play.map(base)).toEqual(
-      expect.arrayContaining(['session', 'boardView', 'layout', 'startField', 'progress']),
+      expect.arrayContaining(['session', 'boardView', 'layout', 'startField', 'progress', 'worlds']),
     );
     expect(play.some((f) => f.includes(`${path.sep}__tests__${path.sep}`))).toBe(false);
     expect(game.map(base)).toEqual(expect.arrayContaining(['rules', 'solver', 'rating']));

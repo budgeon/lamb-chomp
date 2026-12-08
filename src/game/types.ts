@@ -22,6 +22,8 @@ export interface Level {
   par: number;
   /** One-line tutorial hint shown when the field opens (prototype `hint`). */
   hint?: string;
+  /** World this level belongs to (1-5). Absent: not yet in a built world (shown under "More fields"). */
+  world?: number;
 }
 
 /** Static terrain of a cell. Grass amount lives separately in `State.grass`. */

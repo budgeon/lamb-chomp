@@ -1,6 +1,7 @@
 [
   {
     "id": "field-01",
+    "world": 1,
     "par": 5,
     "hint": "Swipe to send the sheep running. It eats every grass tile it crosses and stops at the fence.",
     "rows": [
@@ -13,6 +14,7 @@
   },
   {
     "id": "field-02",
+    "world": 1,
     "par": 8,
     "hint": "Rocks stop a run. Use them to line up the next one.",
     "rows": [
@@ -26,6 +28,7 @@
   },
   {
     "id": "w1-03",
+    "world": 1,
     "par": 5,
     "rows": [
       "ggggg",
@@ -37,6 +40,7 @@
   },
   {
     "id": "w1-04",
+    "world": 1,
     "par": 6,
     "hint": "The fence stops a run too. Run edge to edge.",
     "rows": [
@@ -50,6 +54,7 @@
   },
   {
     "id": "w1-05",
+    "world": 1,
     "par": 6,
     "hint": "Some grass can only be reached from one spot. Find where to stop.",
     "rows": [
@@ -63,6 +68,7 @@
   },
   {
     "id": "w1-06",
+    "world": 1,
     "par": 7,
     "hint": "Order matters. Some runs leave grass you can't get back to.",
     "rows": [
@@ -75,6 +81,7 @@
   },
   {
     "id": "w1-07",
+    "world": 1,
     "par": 7,
     "rows": [
       "ggggg",
@@ -86,6 +93,7 @@
   },
   {
     "id": "w1-08",
+    "world": 1,
     "par": 7,
     "rows": [
       "gggg.g",
@@ -98,6 +106,7 @@
   },
   {
     "id": "w1-09",
+    "world": 1,
     "par": 8,
     "rows": [
       "gggggg",
@@ -109,6 +118,7 @@
   },
   {
     "id": "w1-10",
+    "world": 1,
     "par": 8,
     "hint": "A run that eats nothing can still line up the next one.",
     "rows": [
@@ -122,6 +132,7 @@
   },
   {
     "id": "w1-11",
+    "world": 1,
     "par": 9,
     "rows": [
       "g#gggg",
@@ -134,6 +145,7 @@
   },
   {
     "id": "w1-12",
+    "world": 1,
     "par": 9,
     "rows": [
       "ggggggg",
@@ -146,6 +158,7 @@
   },
   {
     "id": "w1-13",
+    "world": 1,
     "par": 10,
     "rows": [
       "ggggggg",
@@ -158,6 +171,7 @@
   },
   {
     "id": "w1-14",
+    "world": 1,
     "par": 10,
     "rows": [
       "ggggggg",
@@ -170,6 +184,7 @@
   },
   {
     "id": "w1-15",
+    "world": 1,
     "par": 11,
     "rows": [
       "g#ggggg",
@@ -182,6 +197,7 @@
   },
   {
     "id": "w1-16",
+    "world": 1,
     "par": 12,
     "rows": [
       "..#ggg",
@@ -195,6 +211,7 @@
   },
   {
     "id": "w1-17",
+    "world": 1,
     "par": 12,
     "rows": [
       "ggggggg",
@@ -207,6 +224,7 @@
   },
   {
     "id": "w1-18",
+    "world": 1,
     "par": 13,
     "rows": [
       "#ggg.#",
@@ -220,6 +238,7 @@
   },
   {
     "id": "w1-19",
+    "world": 1,
     "par": 13,
     "rows": [
       "gggggg",
@@ -233,6 +252,7 @@
   },
   {
     "id": "w1-20",
+    "world": 1,
     "par": 14,
     "rows": [
       "#gg#g.",
@@ -246,6 +266,7 @@
   },
   {
     "id": "field-03",
+    "world": 2,
     "par": 9,
     "hint": "Dark, tall grass takes two passes to clear.",
     "rows": [
@@ -259,6 +280,7 @@
   },
   {
     "id": "w2-02",
+    "world": 2,
     "par": 6,
     "hint": "Run over the tall grass, then run back.",
     "rows": [
@@ -271,6 +293,7 @@
   },
   {
     "id": "w2-03",
+    "world": 2,
     "par": 7,
     "hint": "A run from fence to fence can be run back the other way.",
     "rows": [
@@ -283,6 +306,7 @@
   },
   {
     "id": "w2-04",
+    "world": 2,
     "par": 8,
     "hint": "Cross tall grass on your way somewhere else. The second pass comes free.",
     "rows": [
@@ -295,6 +319,7 @@
   },
   {
     "id": "w2-05",
+    "world": 2,
     "par": 8,
     "hint": "Stop at a rock to line up the second pass.",
     "rows": [
@@ -307,6 +332,7 @@
   },
   {
     "id": "w2-06",
+    "world": 2,
     "par": 9,
     "rows": [
       ".g#GGG",
@@ -318,6 +344,7 @@
   },
   {
     "id": "w2-07",
+    "world": 2,
     "par": 9,
     "rows": [
       "ggGgg",
@@ -330,6 +357,7 @@
   },
   {
     "id": "w2-08",
+    "world": 2,
     "par": 10,
     "rows": [
       "#gggGg",
@@ -341,6 +369,7 @@
   },
   {
     "id": "w2-09",
+    "world": 2,
     "par": 10,
     "rows": [
       "gGggg",
@@ -353,6 +382,7 @@
   },
   {
     "id": "w2-10",
+    "world": 2,
     "par": 11,
     "rows": [
       "GSggg",
@@ -365,6 +395,7 @@
   },
   {
     "id": "w2-11",
+    "world": 2,
     "par": 11,
     "rows": [
       "#GgGGgg",
@@ -377,6 +408,7 @@
   },
   {
     "id": "w2-12",
+    "world": 2,
     "par": 11,
     "rows": [
       "gggGg#",
@@ -389,6 +421,7 @@
   },
   {
     "id": "w2-13",
+    "world": 2,
     "par": 12,
     "rows": [
       ".G.g#g",
@@ -401,6 +434,7 @@
   },
   {
     "id": "w2-14",
+    "world": 2,
     "par": 12,
     "rows": [
       "#.Gg#.",
@@ -413,6 +447,7 @@
   },
   {
     "id": "w2-15",
+    "world": 2,
     "par": 12,
     "rows": [
       "gg.GgSg",
@@ -425,6 +460,7 @@
   },
   {
     "id": "w2-16",
+    "world": 2,
     "par": 13,
     "rows": [
       "gggGGg",
@@ -437,6 +473,7 @@
   },
   {
     "id": "w2-17",
+    "world": 2,
     "par": 14,
     "rows": [
       "ggGg##.",
@@ -449,6 +486,7 @@
   },
   {
     "id": "w2-18",
+    "world": 2,
     "par": 14,
     "rows": [
       "GG#..#",
@@ -462,6 +500,7 @@
   },
   {
     "id": "w2-19",
+    "world": 2,
     "par": 15,
     "rows": [
       "Gggggg",
@@ -475,6 +514,7 @@
   },
   {
     "id": "w2-20",
+    "world": 2,
     "par": 16,
     "rows": [
       "ggGGgg#",

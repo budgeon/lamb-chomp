@@ -29,7 +29,7 @@ As `/deliver-feature` Setup, with branch `feature/levels-<slug>` in `~/Projects/
 
 Turn the request into `.delivery/brief.md` and confirm it with the owner:
 
-- World number and the one component it introduces (D2: worlds of 15–20 levels, one new component each). Earlier components may appear; later ones may not.
+- World number and the one component it introduces (D2: worlds of 15–20 levels, one new component each). Earlier components may appear; later ones may not. Name the `world` value the new levels will carry (1–5) and any prototype field that moves into this world.
 - Level count, board sizes, sheep count, and a par range rising across the world. First levels teach the new component in isolation.
 - Which existing levels the new ones sit between, and any ids that must not change (shipped levels carry players' stars).
 
@@ -49,11 +49,11 @@ If fewer viable candidates than the count survive, regenerate with adjusted spec
 
 ### 6. Write levels (`level-designer`)
 
-It writes the picked levels into `src/game/levels/` in the existing format, with stored par, then runs `npm run gate:levels` and `npm run gate`. Commit on the branch.
+It writes the picked levels into `src/game/levels/` in the existing format, with stored par. Every new level gets `"world": N`. A prototype field moved into this world (for example `field-04` into World 3) gets `"world": N` added and no other change. Then it runs `npm run gate:levels` and `npm run gate`. Commit on the branch.
 
 ### 7. Verify (`feature-verifier`) and Review (`feature-reviewer`)
 
-Same rules as `/deliver-feature`: the subagents do this, never you, and the PR hook checks their `Overall: PASS` / `Verdict: APPROVE` / `Commit:` lines. Acceptance source is `brief.md` plus the owner's picks in `state.md`. The verifier also screenshots the first new level and the world's last level on both simulators. The reviewer checks that shipped levels were not changed, every par is the true minimum, and order matches the picks.
+Same rules as `/deliver-feature`: the subagents do this, never you, and the PR hook checks their `Overall: PASS` / `Verdict: APPROVE` / `Commit:` lines. Acceptance source is `brief.md` plus the owner's picks in `state.md`. The verifier also screenshots the first new level and the world's last level on both simulators. The reviewer checks that shipped levels were not changed (apart from a `world` added to a prototype field the brief moves), every par is the true minimum, order matches the picks, and every `world` value is right.
 
 ### 8. PR
 
