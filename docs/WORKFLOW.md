@@ -66,6 +66,13 @@ Set at spec time; each adds required checks. Full list in `.claude/skills/delive
 
 The verifier runs `npm run gate`, builds a Release build with `npx expo run:ios --configuration Release`, installs it on two simulators the run creates for itself (iPhone SE and a Pro Max), runs every flow in `.maestro/`, and saves screenshots to `.delivery/evidence/`. Details: `.claude/skills/deliver-feature/references/native-verification.md`.
 
+Maestro's XCTest driver used to hang for hours in some runs (#26). Four rules keep a hang down to minutes:
+
+- **Time limits:** every Maestro run goes through `scripts/maestro-flow.sh` (one flow) or `scripts/maestro-suite.sh` (all flows). Each attempt has a hard limit. After a hang, the driver processes are killed and the flow is rerun once.
+- **Fresh simulators:** the run's simulators are deleted and recreated before every Verify.
+- **Reduce Motion:** the run's simulators have Reduce Motion on, so the selected sheep doesn't bob on every screen. One flow runs with the bob on.
+- **Stall watch:** while a subagent works on a simulator, the orchestrating Claude watches `.delivery/` and steps in after 15 quiet minutes.
+
 ## Still manual
 
 - **Install Maestro** (and Java 17+): `brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro`. Until it is installed, Verify reports `BLOCKED`. Homebrew's `openjdk@17` is keg-only. If you skip its `sudo ln` step, Claude runs Maestro with `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.

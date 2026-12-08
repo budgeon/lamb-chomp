@@ -53,7 +53,7 @@ It writes the picked levels into `src/game/levels/` in the existing format, with
 
 ### 7. Verify (`feature-verifier`) and Review (`feature-reviewer`)
 
-Same rules as `/deliver-feature`: the subagents do this, never you, and the PR hook checks their `Overall: PASS` / `Verdict: APPROVE` / `Commit:` lines. Acceptance source is `brief.md` plus the owner's picks in `state.md`. The verifier also screenshots the first new level and the world's last level on both simulators. The reviewer checks that shipped levels were not changed (apart from a `world` added to a prototype field the brief moves), every par is the true minimum, order matches the picks, and every `world` value is right.
+Same rules as `/deliver-feature`: the subagents do this, never you, and the PR hook checks their `Overall: PASS` / `Verdict: APPROVE` / `Commit:` lines. That includes fresh simulators with Reduce Motion before every Verify, Maestro only through `scripts/maestro-flow.sh` / `scripts/maestro-suite.sh`, and the stall watch while the verifier runs. Acceptance source is `brief.md` plus the owner's picks in `state.md`. The verifier also screenshots the first new level and the world's last level on both simulators. The reviewer checks that shipped levels were not changed (apart from a `world` added to a prototype field the brief moves), every par is the true minimum, order matches the picks, and every `world` value is right.
 
 ### 8. PR
 

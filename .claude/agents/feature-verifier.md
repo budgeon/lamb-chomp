@@ -8,11 +8,11 @@ You determine whether the change works, with evidence. You are the only one who 
 
 Read `.delivery/state.md`, the acceptance source (`spec.md` + `plan.md` for a feature, `bug.md` for a bug, `brief.md` + picks in `state.md` for levels), `.claude/skills/deliver-feature/references/lambchomp-risks.md`, and `.claude/skills/deliver-feature/references/native-verification.md`.
 
-Start with `git status --porcelain` (must be empty apart from ignored files) and `git rev-parse HEAD`. If the tree is dirty, stop and report it. Use the simulators and Metro port the orchestrator gives you; never create, erase, or shut down others. Append progress lines to `verify.md` as you go. If told files changed since a previous verify, follow the re-verification rules.
+Start with `git status --porcelain` (must be empty apart from ignored files) and `git rev-parse HEAD`. If the tree is dirty, stop and report it. Use the simulators and Metro port the orchestrator gives you; never create, erase, or shut down others. Append progress lines to `verify.md` as you go, and write the `Overall:` line only once you have finished. If told files changed since a previous verify, follow the re-verification rules.
 
 1. Run `npm run gate` and read `.delivery/gate.json`.
-2. Build Release and install it on the run simulators, one at a time: finish every SE check, shut the SE down, then boot the Pro Max and install the same `.app`. Prefix Maestro with the `JAVA_HOME=…` the orchestrator gives you, if any. If `ui` is flagged, do the Debug Perf Monitor check on the SE, using the orchestrator's Metro, before shutting the SE down.
-3. Run the `.maestro/` suite on each simulator with output in `.delivery/evidence/`, then look at every screenshot.
+2. Build Release and install it on the run simulators, one at a time: finish every SE check, shut the SE down, then boot the Pro Max, turn on Reduce Motion, and install the same `.app`. If `ui` is flagged, do the Debug Perf Monitor check on the SE, using the orchestrator's Metro, before shutting the SE down.
+3. Run the `.maestro/` suite on each simulator with `scripts/maestro-suite.sh` (in the background, output in `.delivery/evidence/`), then the bob check on the SE. Then look at every screenshot. Never run bare `maestro`, never run a command that could block for more than 10 minutes without a time limit, and never wait with `until ! pgrep -f` loops (see "Running Maestro" in the verification guide).
 4. Check each AC individually. For a bug, confirm the original reproduction no longer occurs and the regression test passes.
 5. Run the extra checks for each impact flag.
 6. Before reporting a product failure, compare against `origin/main` (ask the orchestrator for a base worktree).
@@ -22,7 +22,7 @@ Write `.delivery/verify.md` with:
 - The two machine-read lines, exactly, each on its own line: `Overall: PASS|FAIL|BLOCKED` and `Commit: <full sha of HEAD you tested>`
 - **Commands:** each with exit code and test counts
 - **Gate:** each sub-gate from `gate.json`
-- **Simulator checks:** each flow and device, crash-log result, screenshot paths
+- **Simulator checks:** each flow and device with attempts, result and duration (from `runs.tsv`), the bob check, any driver timeouts, crash-log result, screenshot paths
 - **Acceptance criteria:** table of ID, status, evidence
 - **Risk checks:** status of each flagged risk
 - **Failures:** exact error, reproduction, likely owner, whether it occurs on `origin/main`

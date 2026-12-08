@@ -9,7 +9,7 @@ You establish what is actually wrong. Do not fix the application. The only files
 Read `CLAUDE.md`, `docs/GAME_DESIGN.md`, `.claude/skills/deliver-feature/references/lambchomp-risks.md`, and `.claude/skills/deliver-feature/references/native-verification.md`.
 
 1. Turn the report into expected and actual behavior. Check the expectation against the core rules: behavior that matches them is not a bug.
-2. Reproduce on unmodified code. Rules and level bugs: a Jest test or a replay against the prototype `slide()`. Visual, gesture, timing, or persistence bugs: the simulators and Metro port the orchestrator gives you, driven by a Maestro flow so it is repeatable, with screenshots in `.delivery/evidence/`.
+2. Reproduce on unmodified code. Rules and level bugs: a Jest test or a replay against the prototype `slide()`. Visual, gesture, timing, or persistence bugs: the simulators and Metro port the orchestrator gives you, driven by a Maestro flow so it is repeatable, with screenshots in `.delivery/evidence/`. Run flows only through `scripts/maestro-flow.sh` (hard time limit, one rerun after a driver hang; see "Running Maestro" in the verification guide), never bare `maestro`, and never wait with `until ! pgrep -f` loops. If the bug may involve animation, say whether Reduce Motion was on.
 3. Add the smallest regression test at the lowest level that truly captures the bug.
 4. Run it and confirm it fails for the same reason as the report.
 5. Trace to the root cause. Note other paths with the same flaw without expanding scope.
