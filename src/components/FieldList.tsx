@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Level } from '../game';
 import { isUnlocked } from '../play/progress';
 import type { FieldBest, Progress } from '../play/progress';
+import {
+  groupByWorld,
+  groupStars,
+  worldHeaderLabel,
+  worldHeaderTestID,
+  worldStarsText,
+  worldTitle,
+} from '../play/worlds';
 import { palette } from '../theme/palette';
 import { starGlyphs } from './ClearedCard';
 
@@ -29,12 +38,23 @@ export function tileLabel(n: number, best: FieldBest | undefined, unlocked: bool
 }
 
 /**
- * The field list (layout L1): a full-screen grid, four tiles per row, each with
- * the field number and its best stars, the shepherd's best pill, or a lock.
- * Unlocks come from the saved results (`isUnlocked`), never from stored flags.
- * The header stays put; the grid scrolls (react-native's ScrollView), so every
- * row is reachable on a short screen. On open it scrolls just far enough to show
- * the row of the last open field.
+ * The field list (layout L2): one ScrollView of world groups in play order. Each
+ * group starts with a world header (title, stars earned out of the group's
+ * total) and then its tiles, four per row; a group's last row is padded with
+ * gaps, so rows never mix two worlds. Levels with no `world` form a last group,
+ * "More fields" (`groupByWorld`). Tiles show the field number and its best
+ * stars, the shepherd's best pill, or a lock. Unlocks come from the saved
+ * results (`isUnlocked`), never from stored flags.
+ *
+ * The top bar stays put; the groups scroll. The headers pin under the top bar
+ * while their world is on screen (`stickyHeaderIndices`). That prop takes
+ * indices of the scroll content's direct children, so the content is one flat
+ * array `[header, row, row, ..., header, row, ...]` with no wrapper per group
+ * (a wrapper View or Fragment would pin the whole group or break the indices).
+ *
+ * On open it scrolls once so the header of the last open field's world is at
+ * the top, or, when that world is taller than the screen, just far enough to
+ * show the last open field's row; never past the end of the content.
  *
  * App draws it as an opaque absolute-fill sibling over the field screen, not
  * inside the paddock's GestureDetector, so native hit-testing gives every touch
@@ -45,7 +65,7 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + 16;
 
-  // The last open field: the list opens scrolled so its row is on screen.
+  // The last open field: the list opens on its world.
   let lastOpen = 0;
   for (let i = levels.length - 1; i > 0; i--) {
     if (isUnlocked(progress, levels, i)) {
@@ -53,26 +73,70 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
       break;
     }
   }
-  const targetRow = Math.floor(lastOpen / PER_ROW);
 
-  // Scroll once, after both the viewport and the target row have been laid out
-  // (their onLayout order is not guaranteed). The offset only brings the row's
-  // bottom (plus the bottom padding) into view, so it never passes the end.
+  // Scroll once, after the viewport, the content size, the target world's
+  // header and the target row have all been laid out (their order is not
+  // guaranteed). Target: the header at the top, unless the row would then fall
+  // below the bottom edge; clamped in JS to the end of the content, because
+  // iOS does not clamp a programmatic scrollTo past the end.
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const layout = useRef<{ viewport: number | null; rowBottom: number | null; done: boolean }>({
-    viewport: null,
-    rowBottom: null,
-    done: false,
-  });
+  // The open-time offset still to pass to the sticky headers, and how many
+  // commits have run since the scroll (see the effect below).
+  const [stickySync, setStickySync] = useState<{ y: number; commits: 0 | 1 } | null>(null);
+  const layout = useRef<{
+    viewport: number | null;
+    contentHeight: number | null;
+    headerTop: number | null;
+    rowBottom: number | null;
+    done: boolean;
+  }>({ viewport: null, contentHeight: null, headerTop: null, rowBottom: null, done: false });
   const maybeScroll = () => {
     const l = layout.current;
-    if (l.done || l.viewport === null || l.rowBottom === null) return;
+    if (
+      l.done ||
+      l.viewport === null ||
+      l.contentHeight === null ||
+      l.headerTop === null ||
+      l.rowBottom === null
+    ) {
+      return;
+    }
     l.done = true;
-    const y = l.rowBottom + bottomPad - l.viewport;
-    if (y > 0) scrollRef.current?.scrollTo({ y, animated: false });
+    const y = Math.min(
+      Math.max(l.headerTop, l.rowBottom + bottomPad - l.viewport),
+      l.contentHeight - l.viewport,
+    );
+    if (y > 0) {
+      scrollRef.current?.scrollTo({ y, animated: false });
+      setStickySync({ y, commits: 0 });
+    }
   };
+  // Then tell the sticky headers about that offset, after each of the next two
+  // commits (see syncStickyHeaders): the first, in which the headers store
+  // their layout and build their measured interpolation, and the second, in
+  // which they attach it. The second sync is the one that has to come after
+  // the attach.
+  useEffect(() => {
+    if (stickySync === null) return;
+    syncStickyHeaders(scrollRef.current, stickySync.y);
+    // One deliberate extra render, once per open: its commit is the one after
+    // the headers' attach commit, so its effect can sync again.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (stickySync.commits === 0) setStickySync({ y: stickySync.y, commits: 1 });
+  }, [stickySync]);
   const onViewportLayout = (e: LayoutChangeEvent) => {
     layout.current.viewport = e.nativeEvent.layout.height;
+    maybeScroll();
+  };
+  const onContentSizeChange = (_w: number, h: number) => {
+    layout.current.contentHeight = h;
+    maybeScroll();
+  };
+  // With stickyHeaderIndices, RN wraps each header in ScrollViewStickyHeader and
+  // calls the header's own onLayout with the wrapper's event (y in the scroll
+  // content). So this must sit on the direct child, never on a nested View.
+  const onTargetHeaderLayout = (e: LayoutChangeEvent) => {
+    layout.current.headerTop = e.nativeEvent.layout.y;
     maybeScroll();
   };
   const onTargetRowLayout = (e: LayoutChangeEvent) => {
@@ -81,9 +145,80 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
     maybeScroll();
   };
 
-  const rows: number[][] = [];
-  for (let i = 0; i < levels.length; i += PER_ROW) {
-    rows.push(levels.slice(i, i + PER_ROW).map((_, k) => i + k));
+  const renderTile = (i: number) => {
+    const level = levels[i];
+    const n = i + 1;
+    const best = Object.prototype.hasOwnProperty.call(progress.fields, level.id)
+      ? progress.fields[level.id]
+      : undefined;
+    const unlocked = isUnlocked(progress, levels, i);
+    return (
+      <Pressable
+        key={level.id}
+        testID={`field-tile-${n}`}
+        accessibilityRole="button"
+        accessibilityLabel={tileLabel(n, best, unlocked)}
+        accessibilityState={{ disabled: !unlocked }}
+        disabled={!unlocked}
+        onPress={() => onOpenField(i)}
+        style={[styles.tile, !unlocked && styles.tileLocked]}
+      >
+        <Text style={[styles.number, !unlocked && styles.dim]}>{String(n)}</Text>
+        {best ? (
+          <Text style={styles.stars}>{starGlyphs(best.stars)}</Text>
+        ) : (
+          <Text style={styles.status}>{unlocked ? 'Play' : 'Locked'}</Text>
+        )}
+        {best?.badge ? <Text style={styles.badge}>Best!</Text> : null}
+      </Pressable>
+    );
+  };
+
+  // One flat list of direct scroll children: each group's header, then its
+  // rows. headerIndices collects the headers' child indices for pinning.
+  const children: ReactElement[] = [];
+  const headerIndices: number[] = [];
+  for (const group of groupByWorld(levels)) {
+    const isTarget = group.indices.includes(lastOpen);
+    const { stars, total } = groupStars(progress, levels, group);
+    headerIndices.push(children.length);
+    children.push(
+      <View
+        key={`header-${group.world ?? 'more'}`}
+        testID={worldHeaderTestID(group.world)}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={worldHeaderLabel(group.world, stars, total)}
+        style={styles.worldHeader}
+        onLayout={isTarget ? onTargetHeaderLayout : undefined}
+      >
+        {/* The row layout lives on this inner View: RN's sticky-header wrapper
+            moves the header's own style onto the wrapper and gives the header
+            only `flex: 1`, so a row style on the header would be lost. */}
+        <View style={styles.worldHeaderRow}>
+          <Text style={styles.worldTitle} numberOfLines={1}>
+            {worldTitle(group.world)}
+          </Text>
+          <Text style={styles.worldStars}>{worldStarsText(stars, total)}</Text>
+        </View>
+      </View>,
+    );
+    for (let k = 0; k < group.indices.length; k += PER_ROW) {
+      const row = group.indices.slice(k, k + PER_ROW);
+      children.push(
+        <View
+          key={`row-${row[0]}`}
+          style={styles.row}
+          onLayout={row.includes(lastOpen) ? onTargetRowLayout : undefined}
+        >
+          {row.map(renderTile)}
+          {/* Keep the group's last row's tiles the same size as the others. */}
+          {Array.from({ length: PER_ROW - row.length }, (_, g) => (
+            <View key={`gap-${g}`} style={styles.tileGap} />
+          ))}
+        </View>,
+      );
+    }
   }
 
   return (
@@ -124,51 +259,45 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
         testID="field-list-scroll"
         style={styles.scroll}
         contentContainerStyle={[styles.grid, { paddingBottom: bottomPad }]}
+        stickyHeaderIndices={headerIndices}
         onLayout={onViewportLayout}
+        onContentSizeChange={onContentSizeChange}
       >
-        {rows.map((row, r) => (
-          <View
-            key={row[0]}
-            style={styles.row}
-            onLayout={r === targetRow ? onTargetRowLayout : undefined}
-          >
-            {row.map((i) => {
-              const level = levels[i];
-              const n = i + 1;
-              const best = Object.prototype.hasOwnProperty.call(progress.fields, level.id)
-                ? progress.fields[level.id]
-                : undefined;
-              const unlocked = isUnlocked(progress, levels, i);
-              return (
-                <Pressable
-                  key={level.id}
-                  testID={`field-tile-${n}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={tileLabel(n, best, unlocked)}
-                  accessibilityState={{ disabled: !unlocked }}
-                  disabled={!unlocked}
-                  onPress={() => onOpenField(i)}
-                  style={[styles.tile, !unlocked && styles.tileLocked]}
-                >
-                  <Text style={[styles.number, !unlocked && styles.dim]}>{String(n)}</Text>
-                  {best ? (
-                    <Text style={styles.stars}>{starGlyphs(best.stars)}</Text>
-                  ) : (
-                    <Text style={styles.status}>{unlocked ? 'Play' : 'Locked'}</Text>
-                  )}
-                  {best?.badge ? <Text style={styles.badge}>Best!</Text> : null}
-                </Pressable>
-              );
-            })}
-            {/* Keep the last row's tiles the same size as the others. */}
-            {Array.from({ length: PER_ROW - row.length }, (_, k) => (
-              <View key={`gap-${k}`} style={styles.tileGap} />
-            ))}
-          </View>
-        ))}
+        {children}
       </ScrollView>
     </View>
   );
+}
+
+/**
+ * Tells RN's sticky headers about the open-time scroll, so the right world
+ * header is pinned at once rather than on the player's first scroll (RN
+ * 0.88.1 ScrollView.js and ScrollViewStickyHeader.js; checked on the SE).
+ *
+ * The sticky headers move by an Animated value (`_scrollAnimatedValue`) that
+ * the ScrollView's scroll events drive natively. The open-time scrollTo runs
+ * in the layout pass that measures the headers, so its one scroll event
+ * arrives before each header has built and attached its measured
+ * interpolation. On iOS, attaching a node does not evaluate it, and the
+ * scrollTo command and the animated ops travel on different queues, so no
+ * timing of scrollTo fixes this. The headers keep translateY 0 until the next
+ * scroll event: at the end of the list World 2's header is missing from the top.
+ *
+ * `setValue` with the same offset fixes it. Its JS value feeds the headers'
+ * next render, and it is a flushed native op on the same queue as the
+ * headers' attach ops, so once it is issued after their attach commit it
+ * re-evaluates the new nodes (and RN's own listener then takes over, as after
+ * a real scroll). Later scrolls drive the value natively as before. The value
+ * is RN-internal, reached through `getScrollResponder()` (the ScrollView
+ * component) and guarded: if a future RN renames it, this does nothing and
+ * only the immediate pin is lost.
+ */
+function syncStickyHeaders(scroll: ScrollViewInstance | null, y: number): void {
+  const responder = scroll?.getScrollResponder() as
+    | { _scrollAnimatedValue?: { setValue?: (value: number) => void } }
+    | null
+    | undefined;
+  responder?._scrollAnimatedValue?.setValue?.(y);
 }
 
 /** Prototype `.controls .btn` background, as in FieldScreen. */
@@ -219,6 +348,33 @@ const styles = StyleSheet.create({
   },
   grid: {
     gap: 12,
+  },
+  // The sticky child. With stickyHeaderIndices RN applies this style to the
+  // sticky wrapper (ScrollViewStickyHeader), not to the header View itself.
+  worldHeader: {
+    minHeight: 44,
+    // Opaque, so a pinned header hides the tiles scrolling under it.
+    backgroundColor: palette.page,
+  },
+  worldHeaderRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  worldTitle: {
+    flexShrink: 1,
+    color: palette.butter,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  worldStars: {
+    flexShrink: 0,
+    color: palette.wool,
+    fontSize: 15,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   row: {
     flexDirection: 'row',

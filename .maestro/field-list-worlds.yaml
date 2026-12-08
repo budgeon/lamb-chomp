@@ -1,0 +1,79 @@
+# Journey: auto-scroll lands on the world being played. Clear field 21 (the
+# first World 2 field) at par, open the field list from the cleared card, and
+# the list opens on World 2 with its header at the top, WITHOUT any scroll
+# step. Covers issue #18 AC13 and the AC16 screenshot (on the SE all 20 World 2
+# tiles fit on screen under the header).
+# Field 21 (field-03) is opened with the hidden `startField` launch argument
+# (it is locked on a clean install). field-03 (6 x 6, par 9, one sheep at
+# column 5, row 2):
+#   ggggGg
+#   g.g#Sg
+#   g.g.Gg
+#   g#g.gg
+#   ggggGg
+#   ggg###
+# The par solution D U L D R U R D L ends at column 1, row 5.
+# Note: no scrollUntilVisible anywhere in this flow; it is the auto-scroll that
+# brings World 2 on screen. World 1's header is pushed out of the pinned slot
+# by World 2's and sits above the viewport under the fixed top bar.
+appId: com.lambchomp.app
+name: Field list lands on the world being played
+tags:
+  - journey
+---
+# 1. Field 21 opens.
+- launchApp:
+    clearState: true
+    arguments:
+      startField: 21
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 21"}
+- assertVisible: {id: "par-value", text: "9"}
+- assertVisible: {id: "moves-count", text: "0"}
+
+# 2. Play the par solution D U L D R U R D L.
+- swipe: {from: {id: "paddock"}, direction: DOWN}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "1"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: UP}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "2"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: LEFT}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "3"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: DOWN}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "4"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: RIGHT}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "5"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: UP}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "6"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: RIGHT}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "7"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: DOWN}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "8"}, timeout: 3000}
+- swipe: {from: {id: "paddock"}, direction: LEFT}
+- extendedWaitUntil: {visible: {id: "moves-count", text: "9"}, timeout: 3000}
+- extendedWaitUntil:
+    visible: {id: "cleared-card"}
+    timeout: 3000
+- assertVisible: {id: "clear-stars", text: "3 of 3 stars"}
+- assertVisible: {id: "clear-badge"}
+
+# 3. Fields: the list opens on World 2, with no scroll step.
+- tapOn: {id: "clear-fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "world-header-2", text: "World 2, Tall grass, 3 of 60 stars"}
+- assertVisible:
+    id: "field-tile-21"
+    text: "Field 21, 3 of 3 stars, shepherd's best"
+- assertVisible: {id: "field-tile-22", text: "Field 22, not cleared", enabled: true}
+# AC16: all 20 World 2 tiles are on screen under the header (SE).
+- assertVisible: {id: "field-tile-40"}
+# World 1 is scrolled away. Only tile 1 is checked: Maestro counts clipped
+# frames as visible, and once World 2's header is pinned it pushes World 1's
+# header up to just above the viewport, behind the fixed top bar, so an
+# assertNotVisible on world-header-1 would fail falsely (plan T4 fallback).
+- assertNotVisible: {id: "field-tile-1"}
+- takeScreenshot: field-list-lands-world-2

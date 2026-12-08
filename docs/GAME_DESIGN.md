@@ -41,11 +41,13 @@ The board edge is a fence and stops a run like a rock.
 
 ## Level format
 
-A level is an array of equal-length strings using the characters above, plus its par:
+A level is an array of equal-length strings using the characters above, plus its par. In `src/game/levels/levels.json` each level also has a permanent `id`, an optional `hint`, and an optional `world`:
 
 ```json
-{ "par": 9, "rows": ["ggggGg","g.g#Sg","g.g.Gg","g#g.gg","ggggGg","ggg###"] }
+{ "id": "field-03", "world": 2, "par": 9, "rows": ["ggggGg","g.g#Sg","g.g.Gg","g#g.gg","ggggGg","ggg###"] }
 ```
+
+`world` is an integer from 1 to 5. A level without it is not yet in a built world and is listed under "More fields" at the end of the field list. Worlds are contiguous and ascending in play order, each holds 15–20 levels, and world-less levels come last. `npm run gate:levels` enforces this, and the field list groups its tiles by `world`.
 
 Sheep are indexed in scan order (left to right, top to bottom) in the prototype. `tools/gen.js` numbers sheep in the order it placed them, so its printed two-sheep solutions can have the indices swapped relative to the prototype. `tools/check.js` uses prototype order.
 
@@ -67,6 +69,8 @@ All eight came from the generator, not hand design. They are solvable at par but
 ## Worlds
 
 About 100 fields in five worlds of 20, each introducing one component: W1 sliding and rocks, W2 tall grass, W3 mud, W4 flowerbeds, W5 two sheep. The prototype fields open their worlds. Level ids are permanent save keys (`field-01`, `w1-03`, ...); the play order is the order of `src/game/levels/levels.json`. See D8 in `docs/DECISIONS.md`.
+
+The field list groups fields by their `world` value (see Level format), not by position. When a prototype field moves into its world (for example `field-04` into World 3), it gets `"world": N` set at that time.
 
 | World | Fields | Components | Par | Status |
 |---|---|---|---|---|

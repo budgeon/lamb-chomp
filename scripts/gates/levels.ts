@@ -4,10 +4,15 @@
  *
  * Covers LEVELS (src/game/levels/levels.json) plus any other *.json files under
  * src/game/levels/ (each either a Level or an array of Levels).
+ *
+ * LEVELS is also checked for its world layout (worldProblems: valid, contiguous,
+ * ascending worlds of 15-20 levels, world-less levels last). Other files have
+ * no play order, so the world check runs on LEVELS only.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { LEVELS, solve, validateLevel, type Level } from '../../src/game';
+import { groupByWorld, worldProblems } from '../../src/play/worlds';
 
 const ROOT = resolve(__dirname, '../..');
 const LEVELS_DIR = join(ROOT, 'src/game/levels');
@@ -78,6 +83,8 @@ entries.forEach(({ source, level }, i) => {
   rows.push({ id: lvl.id, stored: String(lvl.par), solver: result ? String(result.par) : '-', ms, status });
 });
 
+for (const p of worldProblems(LEVELS)) errors.push(`levels.json: ${p}`);
+
 const w = Math.max(2, ...rows.map((r) => r.id.length));
 console.log(`${'id'.padEnd(w)}  par  solver  ms       status`);
 for (const r of rows) {
@@ -89,4 +96,8 @@ if (errors.length) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log(`\nlevels gate: PASS (${entries.length} level(s))`);
+const worlds = groupByWorld(LEVELS)
+  .map((g) => `${g.world ?? 'none'} (${g.indices.length})`)
+  .join(', ');
+console.log(`\nworlds: ${worlds}`);
+console.log(`levels gate: PASS (${entries.length} level(s))`);

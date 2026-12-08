@@ -1,16 +1,19 @@
 /// <reference types="jest" />
 /**
- * The field list scrolls (45 fields, twelve rows, overflow an iPhone SE): the
- * grid is inside a ScrollView under the fixed header, every tile renders, the
- * bottom safe-area padding is on the scroll content, and on open the list
- * scrolls just far enough to show the row of the last open field.
+ * The field list scrolls (45 fields in three world groups, overflow an iPhone
+ * SE): the groups are inside a ScrollView under the fixed header, every tile
+ * renders, the bottom safe-area padding is on the scroll content, and on open
+ * the list scrolls once so the header of the last open field's world is at the
+ * top (issue #18), falling back to just showing that field's row when the world
+ * is taller than the viewport, and never past the end of the content.
  *
  * What this models: FieldList alone with the RN jest ScrollView mock (its
  * `scrollTo` is a jest.fn on the prototype) and layout events sent by hand.
- * What it cannot model: real layout or a real scroll. Maestro covers those
- * (`field-list.yaml` scrolls to tile 45 on the SE).
+ * What it cannot model: real layout, a real scroll or RN's sticky-header
+ * wrapper (the mock does not wrap children, so a header gets its onLayout
+ * directly). Maestro covers those (`field-list.yaml`, `field-list-worlds.yaml`).
  */
-import { act } from 'react';
+import { Profiler, act } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
@@ -121,31 +124,218 @@ describe('FieldList scrolling', () => {
     expect(rootStyle.paddingBottom).toBeUndefined();
   });
 
-  it('on open scrolls so the row of the last open field is on screen', () => {
-    // Fields 1..24 cleared: field 25 is the last open one, in row 7 (index 6).
-    render(cleared(24));
-    expect(byTestID('field-tile-25').props.accessibilityLabel).toBe('Field 25, not cleared');
-    const row = rowOf(25);
-    expect(typeof row.props.onLayout).toBe('function');
-    // Rows of 100 pt with 12 pt gaps: row 7 spans 672..772. Viewport 500 pt.
-    act(() => row.props.onLayout(layoutEvent(672, 100)));
-    expect(scrollTo).not.toHaveBeenCalled();
-    act(() => scrollHost().props.onLayout(layoutEvent(0, 500)));
-    expect(scrollTo).toHaveBeenCalledTimes(1);
-    // Row bottom 772 + bottom padding 16 - viewport 500.
-    expect(scrollTo).toHaveBeenCalledWith({ y: 288, animated: false });
-    // Only once per open: a later layout does not scroll again.
-    act(() => scrollHost().props.onLayout(layoutEvent(0, 400)));
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+  // Rewritten for issue #18 (approved spec, AC9-AC11): the open-time target is
+  // the world header, no longer the row bottom, so the expected offsets change.
+  // The old guarantees are kept: no call until every input has arrived (now
+  // checked after each event, in every order), exactly one call with an exact
+  // offset, no second call on a later layout, no call when already in place,
+  // and only the target row (and now the target header) reports layout. The old
+  // row rule lives on in the AC10 test.
+
+  /** Layout events by name. Rows of 100 pt with 12 pt gaps, headers of 44 pt. */
+  type Ev = 'viewport' | 'content' | 'header' | 'row';
+  interface Scene {
+    viewport: number;
+    content: number;
+    header: { id: string; y: number };
+    row: { tile: number; y: number; height: number };
+  }
+
+  function send(ev: Ev, scene: Scene) {
+    act(() => {
+      if (ev === 'viewport') scrollHost().props.onLayout(layoutEvent(0, scene.viewport));
+      else if (ev === 'content') scrollHost().props.onContentSizeChange(358, scene.content);
+      else if (ev === 'header') byTestID(scene.header.id).props.onLayout(layoutEvent(scene.header.y, 44));
+      else rowOf(scene.row.tile).props.onLayout(layoutEvent(scene.row.y, scene.row.height));
+    });
+  }
+
+  /** Sends the four events in `order`, checking scrollTo is not called before the last one. */
+  function sendLayouts(order: readonly Ev[], scene: Scene) {
+    order.forEach((ev, k) => {
+      send(ev, scene);
+      if (k < order.length - 1) expect(scrollTo).not.toHaveBeenCalled();
+    });
+  }
+
+  function permutations<T>(xs: readonly T[]): T[][] {
+    if (xs.length <= 1) return [xs.slice()];
+    return xs.flatMap((x, i) =>
+      permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest]),
+    );
+  }
+  const ORDERS = permutations<Ev>(['viewport', 'content', 'header', 'row']);
+
+  // Fields 1..20 cleared: field 21 (World 2's first) is the last open one.
+  // Viewport 500, content 1700, World 2's header at 600, field 21's row 656..756.
+  const world2: Scene = {
+    viewport: 500,
+    content: 1700,
+    header: { id: 'world-header-2', y: 600 },
+    row: { tile: 21, y: 656, height: 100 },
+  };
+
+  it('tries all 24 orders of the four layout events', () => {
+    expect(ORDERS).toHaveLength(24);
+    expect(new Set(ORDERS.map((o) => o.join())).size).toBe(24);
   });
 
-  it('does not scroll when the last open field is already on screen', () => {
+  it.each(ORDERS.map((o) => [o.join(' > '), o] as const))(
+    "on open scrolls once to the header of the last open field's world (AC9), order %s",
+    (_name, order) => {
+      render(cleared(20));
+      expect(byTestID('field-tile-21').props.accessibilityLabel).toBe('Field 21, not cleared');
+      expect(typeof byTestID('world-header-2').props.onLayout).toBe('function');
+      expect(typeof rowOf(21).props.onLayout).toBe('function');
+      // Not called until all four have arrived (checked after each of the first three).
+      sendLayouts(order, world2);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      // The header at the top, not just the row in view (the row rule would give 272).
+      expect(scrollTo).toHaveBeenCalledWith({ y: 600, animated: false });
+      // Only once per open: later layouts do not scroll again.
+      act(() => scrollHost().props.onLayout(layoutEvent(0, 400)));
+      act(() => scrollHost().props.onContentSizeChange(358, 1800));
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('targets the world, not the row: with field 25 open it still lands on the World 2 header', () => {
+    // The old scenario: fields 1..24 cleared, field 25 in World 2's second row (768..868).
+    render(cleared(24));
+    expect(byTestID('field-tile-25').props.accessibilityLabel).toBe('Field 25, not cleared');
+    expect(rowOf(21).props.onLayout).toBeUndefined();
+    sendLayouts(['row', 'viewport', 'header', 'content'], {
+      ...world2,
+      row: { tile: 25, y: 768, height: 100 },
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 600, animated: false });
+  });
+
+  it('when the world is taller than the viewport, scrolls just far enough to show the row (AC10)', () => {
+    render(cleared(20));
+    sendLayouts(['viewport', 'content', 'header', 'row'], {
+      viewport: 500,
+      content: 3000,
+      header: { id: 'world-header-2', y: 600 },
+      row: { tile: 21, y: 1200, height: 100 },
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    // Row bottom 1300 + bottom padding 16 - viewport 500.
+    expect(scrollTo).toHaveBeenCalledWith({ y: 816, animated: false });
+  });
+
+  it.each([
+    ['content last', ['header', 'row', 'viewport', 'content']],
+    ['content first', ['content', 'viewport', 'row', 'header']],
+  ] as const)('never scrolls past the end of the content (AC11), %s', (_name, order) => {
+    // Fields 1..40 cleared: field 41 (More fields) is the last open one.
+    render(cleared(40));
+    expect(byTestID('field-tile-41').props.accessibilityLabel).toBe('Field 41, not cleared');
+    sendLayouts(order, {
+      viewport: 500,
+      content: 1700,
+      header: { id: 'world-header-more', y: 1400 },
+      row: { tile: 41, y: 1456, height: 100 },
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    // Clamped to content 1700 - viewport 500, not the header's 1400.
+    expect(scrollTo).toHaveBeenCalledWith({ y: 1200, animated: false });
+  });
+
+  it.each([
+    ['viewport first', ['viewport', 'content', 'header', 'row']],
+    ['row first', ['row', 'header', 'content', 'viewport']],
+  ] as const)('with default progress never scrolls (AC11), %s', (_name, order) => {
     render(defaultProgress());
-    const row = rowOf(1);
-    act(() => scrollHost().props.onLayout(layoutEvent(0, 500)));
-    act(() => row.props.onLayout(layoutEvent(0, 100)));
+    sendLayouts(order, {
+      viewport: 500,
+      content: 1700,
+      header: { id: 'world-header-1', y: 0 },
+      row: { tile: 1, y: 56, height: 100 },
+    });
     expect(scrollTo).not.toHaveBeenCalled();
-    // Only the target row reports layout.
+    // Only the target row and the target header report layout.
     expect(rowOf(5).props.onLayout).toBeUndefined();
+    expect(byTestID('world-header-2').props.onLayout).toBeUndefined();
+  });
+
+  // On device the open-time scrollTo runs before RN's sticky headers have
+  // attached their measured interpolations, so without this the header that
+  // should be pinned (World 2's at the end of the list) is missing until the
+  // player scrolls. FieldList sets the sticky headers' scroll value
+  // (RN-internal, reached through getScrollResponder) to the same offset after
+  // each of the next two commits; the second one comes after the headers'
+  // attach commit. The mock cannot show the pin itself; the Maestro
+  // two-sheep.yaml screenshot does.
+  describe('sticky header sync after the open-time scroll', () => {
+    let setValue: jest.Mock;
+    let responder: jest.SpyInstance;
+
+    beforeEach(() => {
+      setValue = jest.fn();
+      responder = jest
+        .spyOn(ScrollView.prototype as unknown as { getScrollResponder: () => unknown }, 'getScrollResponder')
+        .mockReturnValue({ _scrollAnimatedValue: { setValue } });
+    });
+
+    afterEach(() => {
+      responder.mockRestore();
+    });
+
+    it.each([
+      ['content last', ['header', 'row', 'viewport', 'content']],
+      ['header last', ['content', 'viewport', 'row', 'header']],
+    ] as const)('sets the sticky headers to the clamped offset after scrollTo, in two commits, %s', (_name, order) => {
+      // Count FieldList commits, and note the count at each sync.
+      let commits = 0;
+      const commitAtSync: number[] = [];
+      setValue.mockImplementation(() => commitAtSync.push(commits));
+      act(() => {
+        root = createRoot();
+        root.render(
+          <Profiler id="list" onRender={() => (commits += 1)}>
+            <FieldList levels={LEVELS} progress={cleared(40)} onOpenField={() => {}} onBack={() => {}} />
+          </Profiler>,
+        );
+      });
+      sendLayouts(order, {
+        viewport: 500,
+        content: 1700,
+        header: { id: 'world-header-more', y: 1400 },
+        row: { tile: 41, y: 1456, height: 100 },
+      });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 1200, animated: false });
+      // Once after the scroll's commit and once after the next one.
+      expect(setValue.mock.calls).toEqual([[1200], [1200]]);
+      expect(setValue.mock.invocationCallOrder[0]).toBeGreaterThan(scrollTo.mock.invocationCallOrder[0]);
+      // The second sync runs after a later commit than the first.
+      expect(commitAtSync[1]).toBeGreaterThan(commitAtSync[0]);
+      // Later layouts neither scroll nor sync again.
+      act(() => scrollHost().props.onLayout(layoutEvent(0, 400)));
+      act(() => scrollHost().props.onContentSizeChange(358, 1800));
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(setValue).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not touch the sticky headers when it does not scroll', () => {
+      render(defaultProgress());
+      sendLayouts(['viewport', 'content', 'header', 'row'], {
+        viewport: 500,
+        content: 1700,
+        header: { id: 'world-header-1', y: 0 },
+        row: { tile: 1, y: 56, height: 100 },
+      });
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(setValue).not.toHaveBeenCalled();
+    });
+
+    it('still scrolls when the RN internal is missing', () => {
+      responder.mockReturnValue({});
+      render(cleared(20));
+      sendLayouts(['viewport', 'content', 'header', 'row'], world2);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 600, animated: false });
+    });
   });
 });

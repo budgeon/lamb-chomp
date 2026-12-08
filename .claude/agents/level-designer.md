@@ -16,7 +16,7 @@ Read `CLAUDE.md`, `docs/GAME_DESIGN.md` (components, level format, how the gener
 - Drop candidates that are unsolvable, outside the par range, duplicate or mirror an existing level, or where the new component does not matter.
 - Write `.delivery/shortlist.md`: about twice the requested count, in suggested order, each with an id, ASCII rows, par, scores, one par solution in prototype sheep order (scan order, which can differ from `gen.js` order), and a one-line note on what it teaches. Flag anything unusual.
 
-**Write picks** (only after the orchestrator passes the owner's picks): add exactly those levels to `src/game/levels/` in the existing format and order, with stored par. Re-solve any tweaked level. Never change an existing level. Run `npm run gate:levels` and `npm run gate`.
+**Write picks** (only after the orchestrator passes the owner's picks): add exactly those levels to `src/game/levels/` in the existing format and order, with stored par and `"world": N` (the brief's world). Re-solve any tweaked level. Never change an existing level, with one exception: when the brief moves a prototype field into this world (for example `field-04` into World 3), add `"world": N` to it and change nothing else. Run `npm run gate:levels` and `npm run gate`.
 
 Never write `.delivery/verify.md` or `.delivery/review.md`, and do not commit.
 

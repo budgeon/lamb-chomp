@@ -223,21 +223,16 @@ tags:
 - assertVisible: {id: "sheep-0", text: "Sheep 1, column 6, row 1"}
 - takeScreenshot: two-sheep-cleared
 
-# 11. The field list: field 6 saved with 3 stars and the badge, field 7 open,
-#     field 8 still locked, 25 coins (AC18).
+# 11. The field list: the More fields header with 3 of 15 stars, field 6 saved
+#     with 3 stars and the badge, field 7 open, field 8 still locked, 25 coins
+#     (AC18).
 - tapOn: {id: "clear-fields-button"}
 - extendedWaitUntil:
     visible: {id: "field-list"}
     timeout: 3000
-# The list scrolls (45 fields overflow the SE); bring tiles 43-45 on screen first.
-- scrollUntilVisible:
-    element: {id: "field-tile-43"}
-    direction: DOWN
-    timeout: 20000
-- scrollUntilVisible:
-    element: {id: "field-tile-45"}
-    direction: DOWN
-    timeout: 20000
+# The list opens scrolled to its end, on the More fields group that holds the
+# last open field (issue #18 AC14). No scroll steps: this checks the auto-scroll.
+- assertVisible: {id: "world-header-more", text: "More fields, 3 of 15 stars"}
 - assertVisible:
     id: "field-tile-43"
     text: "Field 43, 3 of 3 stars, shepherd's best"
