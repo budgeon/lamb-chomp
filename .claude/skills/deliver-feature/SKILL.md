@@ -75,17 +75,23 @@ One implementer per task in dependency order. Run tasks in parallel only when th
 
 ### 5. Verify (`feature-verifier`)
 
-Before it starts, have a stable Release build of the committed sha installed on the SE (see `references/native-verification.md`). Give the verifier:
+Before it starts:
+1. Delete and recreate the run's two simulators, then boot the new SE with Reduce Motion on and `RCT_jsLocation` set ("Fresh simulators for every Verify" in `references/native-verification.md`). Do this before every Verify and re-Verify, and record the new UDIDs in `state.md`.
+2. Have a stable Release build of the committed sha installed on the new SE.
+
+Give the verifier:
 - the sha and the `.app` path
 - both simulator UDIDs and the one-simulator-at-a-time order
-- the Maestro `JAVA_HOME=…` prefix, if one is recorded
 - the Metro port and PID
 - after a fix loop, the files changed since the last verify
+- the rule that every Maestro run goes through `scripts/maestro-flow.sh` or `scripts/maestro-suite.sh`
 
 If `ui` is flagged, keep Metro running through Verify: the verifier needs it for the Debug Perf Monitor check.
 
+While the verifier runs, keep the stall watch from `references/native-verification.md` armed (re-arm it every 30 minutes). Do the same while an implementer or investigator works on a simulator.
+
 - `Overall: PASS`: go to Review.
-- `Overall: FAIL`: send the failures to an implementer, commit, verify again.
+- `Overall: FAIL`: send the failures to an implementer, commit, verify again. A flow that is only `FAIL (driver timeout)` is not a code failure: recreate that simulator and have the verifier rerun the flow once before starting a fix loop.
 - Only `PRE-EXISTING` failures: add them to Known issues and go to Review. Ask the user only if fixing one is needed for the feature to work.
 - `Overall: BLOCKED`: stop and ask the user. A missing tool or broken environment is not a code problem.
 

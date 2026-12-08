@@ -62,6 +62,8 @@ npm run gate:economy    # coin balance simulation; ads must be rewarded hints on
 npm run levelgen        # level generator + scorer (scripts/levelgen.ts); see docs/GAME_DESIGN.md
 npm test                # jest (rules, parity, properties, economy)
 npx expo run:ios        # build and run on the iOS Simulator
+scripts/maestro-flow.sh <udid> <flow> <out>   # one Maestro flow, hard time limit + one rerun on a driver hang
+scripts/maestro-suite.sh <udid> <out>         # every flow that way (run in the background)
 node tools/check.js     # legacy: replays stored solutions against the prototype
 node tools/gen.js       # legacy generator; takes about 30 seconds
 ```

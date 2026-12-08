@@ -65,6 +65,8 @@ Smallest correct change to the root cause; the regression test passes. It proves
 
 Tell it this is a bug run, so `bug.md` is the acceptance source. It confirms the original reproduction no longer occurs, the regression test passes, and the checks in `native-verification.md` pass. Give it the sha, simulator UDIDs, and after a loop, the changed files.
 
+As in `/deliver-feature`: recreate the run's simulators before every Verify (Reduce Motion on), make every Maestro run go through `scripts/maestro-flow.sh` or `scripts/maestro-suite.sh`, and keep the stall watch armed while the verifier or the investigator works on a simulator. A flow that is only `FAIL (driver timeout)` gets one rerun on a recreated simulator before any fix loop.
+
 - `Overall: PASS`: Review.
 - `Overall: FAIL`: back to Fix.
 - Only `PRE-EXISTING`: add to Known issues, go to Review.

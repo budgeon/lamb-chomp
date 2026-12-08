@@ -14,11 +14,19 @@ End-to-end flows that drive the iOS Simulator build of Lamb Chomp (`appId: com.l
 ## Run
 
 ```bash
-maestro test .maestro/                       # all flows on the booted simulator
-maestro test .maestro/smoke.yaml             # one flow
-maestro --device <udid> test .maestro/ --test-output-dir .delivery/evidence/maestro-se
+scripts/maestro-flow.sh <udid> .maestro/smoke.yaml .delivery/evidence/maestro-se   # one flow
+scripts/maestro-suite.sh <udid> .delivery/evidence/maestro-se                     # all flows, one at a time
 maestro studio                               # inspect the view hierarchy and build selectors
 ```
+
+Workflow runs (Verify, bug reproduction, implementers trying flows) always use the two scripts rather than bare `maestro test`:
+- **Time limit:** each attempt has a hard limit (`timeout -k`, 240 s by default).
+- **Hang recovery:** after a driver hang, the script kills the leftover driver processes and reruns the flow once.
+- **Log:** every attempt is logged to `<out-dir>/runs.tsv`.
+- **Java:** the scripts find Homebrew's Java 17 themselves.
+- **Reduce Motion:** run simulators have it on, so the selected sheep doesn't bob. See `native-verification.md` ("Running Maestro") for why.
+
+For quick manual checks, plain `maestro test .maestro/<flow>.yaml` still works.
 
 Against a **Debug** build, point `--test-output-dir` at `.delivery/evidence/` or outside the repo. Metro watches the repo, and a new screenshot file anywhere else in it can reload the app and reset the field mid-flow. `metro.config.js` blocks `.delivery/` from Metro. Release builds don't use Metro, so this doesn't affect them. A Debug build on a non-default Metro port also needs `RCT_jsLocation` set on the simulator; see `native-verification.md`, preflight step 5.
 
