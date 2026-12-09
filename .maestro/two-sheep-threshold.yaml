@@ -43,7 +43,7 @@ tags:
 - launchApp:
     clearState: true
     arguments:
-      startField: 43
+      startField: 62
 - extendedWaitUntil:
     visible: {id: "app-root"}
     timeout: 20000

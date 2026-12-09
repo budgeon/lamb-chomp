@@ -528,6 +528,7 @@
   },
   {
     "id": "field-04",
+    "world": 3,
     "par": 9,
     "hint": "Mud stops a sheep the moment it steps in.",
     "rows": [
@@ -537,6 +538,256 @@
       "Sggggg",
       ".gg.gg",
       "#ggggg"
+    ]
+  },
+  {
+    "id": "w3-02",
+    "world": 3,
+    "par": 6,
+    "hint": "Mud stops a sheep on the spot. Here it is the only place to stop away from the fence.",
+    "rows": [
+      "ggg.g",
+      "gggmg",
+      "g..gg",
+      "g..Sg",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w3-03",
+    "world": 3,
+    "par": 6,
+    "hint": "A rock stops a run in front of it. Mud stops it on the mud.",
+    "rows": [
+      "ggggg",
+      "gggmg",
+      "g..gg",
+      "ggggg",
+      "#..S#"
+    ]
+  },
+  {
+    "id": "w3-04",
+    "world": 3,
+    "par": 7,
+    "hint": "Use the mud to stop before the fence.",
+    "rows": [
+      "ggggg",
+      "g..gg",
+      "Sgggg",
+      "g..gg",
+      "gg.mg"
+    ]
+  },
+  {
+    "id": "w3-05",
+    "world": 3,
+    "par": 7,
+    "hint": "One rock, one mud. Both are brakes; find where each one helps.",
+    "rows": [
+      "gggggg",
+      "ggggmg",
+      "gggggg",
+      "g...g#",
+      "g...S."
+    ]
+  },
+  {
+    "id": "w3-06",
+    "world": 3,
+    "par": 8,
+    "rows": [
+      "ggggg",
+      "g.Smg",
+      "...gg",
+      "ggggm",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w3-07",
+    "world": 3,
+    "par": 8,
+    "rows": [
+      "..#...",
+      "ggggg#",
+      "gggggg",
+      "g.mggS",
+      "gggggg"
+    ]
+  },
+  {
+    "id": "w3-08",
+    "world": 3,
+    "par": 9,
+    "rows": [
+      "ggggggg",
+      "g.S...g",
+      "..g....",
+      "..g#..g",
+      "ggGg...",
+      "gGgmggg"
+    ]
+  },
+  {
+    "id": "w3-09",
+    "world": 3,
+    "par": 9,
+    "rows": [
+      "..g...",
+      "#GGgS.",
+      ".gg.##",
+      ".gmggg",
+      "#g...g",
+      "gGgGgg"
+    ]
+  },
+  {
+    "id": "w3-10",
+    "world": 3,
+    "par": 10,
+    "rows": [
+      "gggmgg",
+      ".....g",
+      "g.#..g",
+      "G.gggg",
+      "m.Gggg",
+      "ggSggg"
+    ]
+  },
+  {
+    "id": "w3-11",
+    "world": 3,
+    "par": 10,
+    "rows": [
+      "g#gggg",
+      "g.gg..",
+      "g.gg.g",
+      "Sg.m.g",
+      "ggGgGg",
+      "#.g..#",
+      "..m.m."
+    ]
+  },
+  {
+    "id": "w3-12",
+    "world": 3,
+    "par": 11,
+    "rows": [
+      "g.#g.g",
+      "g...gg",
+      "G#gggm",
+      "gggggS",
+      "g....g",
+      "G....g",
+      "mggggg"
+    ]
+  },
+  {
+    "id": "w3-13",
+    "world": 3,
+    "par": 12,
+    "rows": [
+      ".#gggg",
+      ".GSg#m",
+      "G#g..g",
+      "mggggg",
+      ".mg..G",
+      ".mg.#g"
+    ]
+  },
+  {
+    "id": "w3-14",
+    "world": 3,
+    "par": 13,
+    "rows": [
+      "GGmm.g",
+      ".#..mg",
+      ".....g",
+      "#ggSmg",
+      "ggggGg",
+      "ggggGg"
+    ]
+  },
+  {
+    "id": "w3-15",
+    "world": 3,
+    "par": 14,
+    "rows": [
+      "..g.mG",
+      ".#g#gG",
+      "gGgmgm",
+      "gmGgGg",
+      "g.g.#g",
+      "ggg##S"
+    ]
+  },
+  {
+    "id": "w3-16",
+    "world": 3,
+    "par": 15,
+    "rows": [
+      "gm.gggm",
+      "gg.G..g",
+      "gG#g..g",
+      "gggSGgg",
+      "g#.G..G",
+      "g..g..g",
+      "GgGggGg"
+    ]
+  },
+  {
+    "id": "w3-17",
+    "world": 3,
+    "par": 16,
+    "rows": [
+      "gGSggG",
+      "g.gm.m",
+      "g....G",
+      "G.g..g",
+      "m#G..g",
+      "GggGGg",
+      "gg#m.g"
+    ]
+  },
+  {
+    "id": "w3-18",
+    "world": 3,
+    "par": 16,
+    "rows": [
+      "ggggggg",
+      "gGggmSg",
+      "g...gmG",
+      "GGgggg.",
+      "G#..#.g",
+      "gg.#..G",
+      "gm.GggG"
+    ]
+  },
+  {
+    "id": "w3-19",
+    "world": 3,
+    "par": 17,
+    "rows": [
+      "g.Gg###",
+      "gg.#Ggg",
+      "mgGgG.g",
+      "Gm..g.g",
+      "gm....g",
+      "GSGgGgg"
+    ]
+  },
+  {
+    "id": "w3-20",
+    "world": 3,
+    "par": 17,
+    "rows": [
+      ".gmGggg",
+      "g.Ggg.g",
+      "gGgGGgG",
+      "G.#gSgg",
+      "g..G#mg",
+      "g..mggg"
     ]
   },
   {
