@@ -74,9 +74,12 @@ cleanup_driver() {
 }
 
 # Signatures of the XCTest driver failing rather than the app.
-# "Timed out while synthesizing event" and "CommandFailed: null" are what a
-# driver left hung across a Mac sleep printed in the World 3 run (#29).
-DRIVER_ERRORS='DeviceUnreachable|Timed out while requesting screenshot|Timed out while synthesizing event|CommandFailed: null|Failed to connect to 127\.0\.0\.1|became unreachable'
+# "CommandFailed: null" is what Maestro printed after a driver hung across a
+# Mac sleep in the World 3 run (#29); it follows an XCTestDriver 500 error,
+# while a real assertion prints "CommandFailed: <message>". The runner log's
+# "Timed out while synthesizing event" is left out on purpose: XCTest reports
+# the same when the app's main thread freezes, which must stay a FAIL.
+DRIVER_ERRORS='DeviceUnreachable|Timed out while requesting screenshot|CommandFailed: null|Failed to connect to 127\.0\.0\.1|became unreachable'
 
 # An attempt that took this much longer than LIMIT + GRACE was not stopped by
 # `timeout`, which only happens when the Mac slept during it.

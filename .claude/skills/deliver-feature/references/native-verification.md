@@ -81,7 +81,7 @@ Never run bare `maestro`, and never wait on Maestro with `until ! pgrep -f …` 
   - Each attempt runs under `timeout -k 15 <limit>`, 240 s by default. The `-k` matters: in the #18 run, plain `timeout` sent SIGTERM and the Maestro JVM ran on for another 216 s.
   - Each attempt also runs under `caffeinate -i -s`, so the Mac cannot idle-sleep during a flow. macOS `timeout` counts only awake time: in the World 3 run the Mac slept mid-flow, the limit never fired, and one flow ran 1808 s (#29).
   - An attempt that still took more than its limit + 45 s (the Mac slept anyway, for example with the lid closed) is recorded as `SLEPT` and handled like a timeout.
-  - After a timeout, `SLEPT` or a driver error (`DeviceUnreachable`, `Timed out while requesting screenshot`, `Timed out while synthesizing event`, `CommandFailed: null`, and the like), the wrapper kills this simulator's leftover Maestro JVM, `xcodebuild test-without-building` process and on-device driver, then reruns the flow once. An assertion failure is not rerun.
+  - After a timeout, `SLEPT` or a driver error (`DeviceUnreachable`, `Timed out while requesting screenshot`, `CommandFailed: null`, and the like), the wrapper kills this simulator's leftover Maestro JVM, `xcodebuild test-without-building` process and on-device driver, then reruns the flow once. An assertion failure is not rerun.
   - Exit codes: `0` pass, `1` flow failed, `2` driver timeout or error on both attempts.
   - It appends one line per attempt to `<out-dir>/runs.tsv` (time, device, flow, attempt, result, seconds). The result is `PASS`, `FAIL`, `TIMEOUT`, `SLEPT` or `DRIVER`. Each attempt's Maestro output, `console.log` and `report.xml` go to `<out-dir>/<flow>/attempt<N>/`.
   - Its worst case is under 10 minutes, so it fits in one foreground Bash call.
@@ -102,6 +102,8 @@ Simulators that have been booted for many hours, or have run many Debug sessions
 ```bash
 caffeinate -i -s -t 14400   # no idle or system sleep for up to 4 hours
 ```
+
+Verify runs have taken longer than 4 hours. Check that it is still running each time you re-arm the stall watch, and start it again if it has exited before the subagent reports.
 
 `caffeinate` cannot stop a sleep the user asks for (closing the lid, Apple menu > Sleep). Tell the owner at the start of a long Verify to leave the lid open; `-s` only holds while the Mac is on mains power.
 
