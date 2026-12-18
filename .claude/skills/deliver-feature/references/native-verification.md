@@ -79,9 +79,11 @@ Never run bare `maestro`, and never wait on Maestro with `until ! pgrep -f …` 
 
 - **One flow:** `scripts/maestro-flow.sh <udid> <flow.yaml> <out-dir> [limit-seconds]`
   - Each attempt runs under `timeout -k 15 <limit>`, 240 s by default. The `-k` matters: in the #18 run, plain `timeout` sent SIGTERM and the Maestro JVM ran on for another 216 s.
-  - After a timeout or a driver error (`DeviceUnreachable`, `Timed out while requesting screenshot`, and the like), the wrapper kills this simulator's leftover Maestro JVM, `xcodebuild test-without-building` process and on-device driver, then reruns the flow once. An assertion failure is not rerun.
+  - Each attempt also runs under `caffeinate -i -s`, so the Mac cannot idle-sleep during a flow. macOS `timeout` counts only awake time: in the World 3 run the Mac slept mid-flow, the limit never fired, and one flow ran 1808 s (#29).
+  - An attempt that still took more than its limit + 45 s (the Mac slept anyway, for example with the lid closed) is recorded as `SLEPT` and handled like a timeout.
+  - After a timeout, `SLEPT` or a driver error (`DeviceUnreachable`, `Timed out while requesting screenshot`, and the like), the wrapper kills this simulator's leftover Maestro JVM, `xcodebuild test-without-building` process and on-device driver, then reruns the flow once. An assertion failure is not rerun.
   - Exit codes: `0` pass, `1` flow failed, `2` driver timeout or error on both attempts.
-  - It appends one line per attempt to `<out-dir>/runs.tsv` (time, device, flow, attempt, result, seconds). Each attempt's Maestro output, `console.log` and `report.xml` go to `<out-dir>/<flow>/attempt<N>/`.
+  - It appends one line per attempt to `<out-dir>/runs.tsv` (time, device, flow, attempt, result, seconds). The result is `PASS`, `FAIL`, `TIMEOUT`, `SLEPT` or `DRIVER`. Each attempt's Maestro output, `console.log` and `report.xml` go to `<out-dir>/<flow>/attempt<N>/`.
   - Its worst case is under 10 minutes, so it fits in one foreground Bash call.
 - **The whole suite:** `scripts/maestro-suite.sh <udid> <out-dir> [limit-seconds]`
   - Runs the uncounted warm-up, then every `.maestro/*.yaml` through `maestro-flow.sh`, one at a time, and prints a summary.
@@ -92,6 +94,18 @@ Never run bare `maestro`, and never wait on Maestro with `until ! pgrep -f …` 
 ## Fresh simulators for every Verify
 
 Simulators that have been booted for many hours, or have run many Debug sessions, hang more often. Before installing the Release build for Verify, and again before every re-Verify, the orchestrator deletes the run's two simulators and creates new ones with the commands in preflight step 3. It then boots only the new SE, turns on Reduce Motion, sets `RCT_jsLocation` (step 5), and records the new UDIDs in `state.md`. Set Reduce Motion and `RCT_jsLocation` on the new Pro Max when it is first booted.
+
+## Keep the Mac awake (orchestrator)
+
+`maestro-flow.sh` keeps the Mac awake only while a flow runs. A Verify also has builds, installs, boots and screenshot steps between flows, and a Mac that sleeps between them resumes with stale simulators and drivers. Before handing simulator work to a subagent (Verify, on-device implementing, bug reproduction), start this in the background and stop it when the subagent reports:
+
+```bash
+caffeinate -i -s -t 14400   # no idle or system sleep for up to 4 hours
+```
+
+Verify runs have taken longer than 4 hours. Check that it is still running each time you re-arm the stall watch, and start it again if it has exited before the subagent reports.
+
+`caffeinate` cannot stop a sleep the user asks for (closing the lid, Apple menu > Sleep). Tell the owner at the start of a long Verify to leave the lid open; `-s` only holds while the Mac is on mains power.
 
 ## Stall watch (orchestrator)
 

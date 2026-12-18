@@ -66,12 +66,13 @@ Set at spec time; each adds required checks. Full list in `.claude/skills/delive
 
 The verifier runs `npm run gate`, builds a Release build with `npx expo run:ios --configuration Release`, installs it on two simulators the run creates for itself (iPhone SE and a Pro Max), runs every flow in `.maestro/`, and saves screenshots to `.delivery/evidence/`. Details: `.claude/skills/deliver-feature/references/native-verification.md`.
 
-Maestro's XCTest driver used to hang for hours in some runs (#26). Four rules keep a hang down to minutes:
+Maestro's XCTest driver used to hang for hours in some runs (#26). Five rules keep a hang down to minutes:
 
 - **Time limits:** every Maestro run goes through `scripts/maestro-flow.sh` (one flow) or `scripts/maestro-suite.sh` (all flows). Each attempt has a hard limit. After a hang, the driver processes are killed and the flow is rerun once.
 - **Fresh simulators:** the run's simulators are deleted and recreated before every Verify.
 - **Reduce Motion:** the run's simulators have Reduce Motion on, so the selected sheep doesn't bob on every screen. One flow runs with the bob on.
 - **Stall watch:** while a subagent works on a simulator, the orchestrating Claude watches `.delivery/` and steps in after 15 quiet minutes.
+- **No sleep:** the Mac is kept awake (`caffeinate`) during simulator work, because macOS `timeout` stops counting while the Mac sleeps (#29). Leave the lid open during a long Verify.
 
 ## Still manual
 
