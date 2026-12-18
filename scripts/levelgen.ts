@@ -14,7 +14,9 @@
  *   --shortlist=FILE markdown shortlist to write (optional).
  *   --plan=FILE      JSON shortlist plan: [{ slot, options: [{ id, note, hint? }] }].
  *                    Without a plan the shortlist takes the best-scored
- *                    candidates per band.
+ *                    candidates per band. Worlds with flowerbeds also accept
+ *                    { flags: string[], slots: [...] } and render a summary
+ *                    table, the flags, then the boards.
  *   --cap=N          state cap for the full state-space analysis (default 3,000,000).
  *                    Capped candidates are rejected, never accepted half-analysed.
  *
@@ -69,11 +71,36 @@ export interface BandSpec {
   /** Minimum share of `m` cells that each change par (or solvability) when turned to soil on their own. */
   minMudShare?: number;
   /**
+   * Flowerbeds: inclusive range for the number of `f` cells, placed after the rocks and mud. Omit in worlds
+   * without flowerbeds. Turning a flowerbed into soil can only keep or lower par, so a flowerbed matters when
+   * par drops without it.
+   */
+  flowers?: [number, number];
+  /** Minimum share of `f` cells that each lower par when turned to soil on their own. */
+  minFlowerShare?: number;
+  /**
+   * Place flowerbeds after the grass fill instead of before the walk: the fill stops this many moves (inclusive
+   * range) short of its ceiling, and a flowerbed pass then puts beds on soil cells where each one raises par while
+   * the field stays clearable within the fill's full ceiling. Omit to place beds at random before the walk.
+   */
+  flowerSlack?: [number, number];
+  /**
+   * With flowerSlack: when the par-raising beds run out before the drawn count, a second pass over the same cells
+   * may add beds that keep par (never lower it). The evaluation still requires all beds together to lower par
+   * and `minFlowerShare` of them to matter on their own.
+   */
+  neutralBeds?: boolean;
+  /**
    * Per-band RNG seed and band index, overriding the world seed and the band's position. Lets one world
    * spec reproduce boards that came from separate runs (World 3). Omit both to use the defaults.
    */
   seed?: number;
   seedIndex?: number;
+  /**
+   * Near-duplicate share for this band, overriding the world's. World 4's later bands use just above 0.8, so no
+   * board agrees with a shipped level (or an earlier board) on more than 80% of its cells.
+   */
+  nearDuplicate?: number;
   /** Candidates to keep for this band: the best-scored `count` out of `pool` accepted boards. */
   count: number;
   pool: number;
@@ -418,6 +445,177 @@ const WORLDS: Record<string, WorldSpec> = {
         maxAttempts: 6000,
       },
     ],
+  },  /**
+   * World 4 (flowerbeds). Bands E and A (seed 20261218, indices 0, 1; 18 Dec 2026, regeneration 0) hold the
+   * w4-02..05 options and run first, in that order, so they reproduce exactly. Bands B, N (seed 20261221, indices
+   * 0, 1), U (seed 20261222, index 0) and D (seed 20261223, index 0) come from regeneration 1 (three separate runs):
+   * 2-4 flowerbeds per board (`neutralBeds`) and no board over 80% like a shipped level (band `nearDuplicate`).
+   * Every band places its flowerbeds after the grass (`flowerSlack`).
+   */
+  w4: {
+    world: 'w4',
+    seed: 20261218,
+    sheep: 1,
+    mustMatter: ['f'],
+    nearDuplicate: 0.86,
+    routePenalty: 1.5,
+    bands: [
+      {
+        name: 'E',
+        seed: 20261218,
+        seedIndex: 0,
+        sizes: [
+          [5, 5],
+          [5, 5],
+          [5, 6],
+          [6, 5],
+        ],
+        rocks: [0, 3],
+        flowers: [1, 3],
+        flowerSlack: [1, 2],
+        walk: [5, 8],
+        par: [6, 8],
+        fill: 0.85,
+        minCoverage: 0.65,
+        minRockShare: 0.5,
+        minFlowerShare: 0.5,
+        count: 16,
+        pool: 50,
+        maxAttempts: 20000,
+      },
+      {
+        name: 'A',
+        seed: 20261218,
+        seedIndex: 1,
+        sizes: [
+          [5, 6],
+          [6, 5],
+          [6, 6],
+        ],
+        rocks: [1, 4],
+        flowers: [1, 3],
+        flowerSlack: [1, 3],
+        walk: [6, 9],
+        par: [8, 10],
+        fill: 0.85,
+        minCoverage: 0.65,
+        minRockShare: 0.5,
+        minFlowerShare: 0.5,
+        count: 10,
+        pool: 40,
+        maxAttempts: 20000,
+      },
+      {
+        name: 'B',
+        seed: 20261221,
+        seedIndex: 0,
+        sizes: [
+          [5, 6],
+          [6, 5],
+          [6, 6],
+        ],
+        rocks: [1, 4],
+        flowers: [2, 2],
+        flowerSlack: [2, 3],
+        neutralBeds: true,
+        walk: [6, 9],
+        par: [9, 10],
+        fill: 0.85,
+        minCoverage: 0.6,
+        minRockShare: 0.5,
+        minFlowerShare: 0.5,
+        nearDuplicate: 0.800001,
+        count: 8,
+        pool: 30,
+        maxAttempts: 30000,
+      },
+      {
+        name: 'N',
+        seed: 20261221,
+        seedIndex: 1,
+        sizes: [
+          [6, 6],
+          [6, 7],
+          [7, 6],
+        ],
+        rocks: [1, 4],
+        mud: [1, 2],
+        flowers: [2, 3],
+        flowerSlack: [2, 4],
+        neutralBeds: true,
+        walk: [6, 10],
+        par: [10, 12],
+        fill: 0.85,
+        minCoverage: 0.58,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        minFlowerShare: 0.5,
+        nearDuplicate: 0.800001,
+        count: 10,
+        pool: 36,
+        maxAttempts: 30000,
+      },
+      {
+        name: 'U',
+        seed: 20261222,
+        seedIndex: 0,
+        sizes: [
+          [6, 6],
+          [6, 7],
+          [7, 6],
+        ],
+        rocks: [1, 4],
+        mud: [1, 3],
+        flowers: [2, 3],
+        flowerSlack: [2, 4],
+        neutralBeds: true,
+        walk: [5, 9],
+        par: [11, 14],
+        fill: 0.85,
+        minCoverage: 0.55,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        minFlowerShare: 0.5,
+        tall: [2, 5],
+        tallChance: 0.7,
+        tallSlack: [1, 3],
+        minTallShare: 0.5,
+        nearDuplicate: 0.800001,
+        count: 12,
+        pool: 40,
+        maxAttempts: 30000,
+      },
+      {
+        name: 'D',
+        seed: 20261223,
+        seedIndex: 0,
+        sizes: [
+          [6, 7],
+          [7, 6],
+          [7, 7],
+        ],
+        rocks: [2, 6],
+        mud: [1, 3],
+        flowers: [3, 4],
+        flowerSlack: [2, 4],
+        neutralBeds: true,
+        walk: [4, 7],
+        par: [14, 18],
+        fill: 0.85,
+        minCoverage: 0.55,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        minFlowerShare: 0.5,
+        tall: [3, 8],
+        tallChance: 0.7,
+        tallSlack: [2, 3],
+        minTallShare: 0.5,
+        nearDuplicate: 0.800001,
+        count: 16,
+        pool: 44,
+        maxAttempts: 40000,
+      },
+    ],
   },
 };
 
@@ -555,12 +753,17 @@ function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board
     const mud = between(R, band.mud);
     for (let i = 0; i < mud; i++) cells[free()] = 'm';
   }
+  // Flowerbeds likewise draw random numbers only in bands that set them.
+  if (band.flowers && !band.flowerSlack) {
+    const flowers = between(R, band.flowers);
+    for (let i = 0; i < flowers; i++) cells[free()] = 'f';
+  }
   const sheep: number[] = [];
   for (let i = 0; i < world.sheep; i++) sheep.push(free());
   for (const p of sheep) cells[p] = 'S';
 
   // Random walk over an empty-grass board using the production runPath.
-  const terrain = cells.map((c) => (c === '#' || c === 'm' ? c : '.')) as State['cells'];
+  const terrain = cells.map((c) => (c === '#' || c === 'm' || c === 'f' ? c : '.')) as State['cells'];
   let walker: State = {
     width: w,
     height: h,
@@ -598,14 +801,20 @@ function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board
   const ceiling = between(R, band.par);
   // With tall grass, the grass fill stops short of the ceiling; the upgrade pass spends the held-back moves.
   const fillCeiling = tall ? Math.max(1, ceiling - between(R, band.tallSlack ?? [0, 0])) : ceiling;
-  if (!fits(fillCeiling)) return null;
+  // Flowerbeds after the fill: the grass fill and the tall-grass pass both stop `flowerSlack` moves short, and a
+  // last flowerbed pass spends those moves, so every bed is judged on the finished grass.
+  const flowersAfter = band.flowers && band.flowerSlack ? band.flowers : null;
+  const flowerSlack = flowersAfter ? between(R, band.flowerSlack ?? [0, 0]) : 0;
+  const grassCeiling = Math.max(1, fillCeiling - flowerSlack);
+  const tallCeiling = flowersAfter ? Math.max(1, ceiling - flowerSlack) : ceiling;
+  if (!fits(grassCeiling)) return null;
 
   // Greedy fill: more grass wherever the field stays clearable within the par ceiling.
   const order = [...Array(n).keys()].map((p) => [p, R()] as const).sort((a, b) => a[1] - b[1]);
   for (const [p, roll] of order) {
     if (cells[p] !== '.' || roll > band.fill) continue;
     cells[p] = 'g';
-    if (!fits(fillCeiling)) cells[p] = '.';
+    if (!fits(grassCeiling)) cells[p] = '.';
   }
   if (tall) {
     // Upgrade pass: grass to tall grass, in a fresh random order, within the full ceiling.
@@ -613,10 +822,48 @@ function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board
     for (const [p] of grassOrder) {
       if (cells[p] !== 'g' || tallCount >= tall[1] || R() >= tallChance) continue;
       cells[p] = 'G';
-      if (fits(ceiling)) tallCount++;
+      if (fits(tallCeiling)) tallCount++;
       else cells[p] = 'g';
     }
     if (tallCount < tall[0]) return null;
+  }
+  if (flowersAfter) {
+    // Flowerbed pass: soil cells first, then grass cells, in a random order. Keep a bed only when it raises par
+    // and the field still clears within the full ceiling (a bed on grass also removes that grass).
+    const want = between(R, flowersAfter);
+    let par = 1;
+    while (!fits(par)) par++;
+    let placed = 0;
+    const bedOrder = [...Array(n).keys()]
+      .map((p) => [p, R() + (cells[p] === '.' ? 0 : 1)] as const)
+      .sort((a, b) => a[1] - b[1]);
+    for (const [p] of bedOrder) {
+      if (placed >= want) break;
+      const was = cells[p];
+      if (was !== '.' && was !== 'g') continue;
+      cells[p] = 'f';
+      if (fits(par) || !fits(ceiling)) {
+        cells[p] = was;
+        continue;
+      }
+      placed++;
+      while (!fits(par)) par++;
+    }
+    if (band.neutralBeds) {
+      for (const [p] of bedOrder) {
+        if (placed >= want) break;
+        const was = cells[p];
+        if (was !== '.' && was !== 'g') continue;
+        cells[p] = 'f';
+        if (fits(par - 1) || !fits(ceiling)) {
+          cells[p] = was;
+          continue;
+        }
+        placed++;
+        while (!fits(par)) par++;
+      }
+    }
+    if (placed < flowersAfter[0]) return null;
   }
   return rowsOf();
 }
@@ -810,6 +1057,9 @@ export interface Candidate {
   /** Mud cells, and how many change par (or solvability) when turned to soil on their own. Mud bands only. */
   mudCells?: number;
   mudThatMatter?: number;
+  /** Flowerbed cells, and how many lower par when turned to soil on their own. Flowerbed bands only. */
+  flowerCells?: number;
+  flowersThatMatter?: number;
   score: number;
 }
 
@@ -845,7 +1095,15 @@ function scoreOf(c: Omit<Candidate, 'score' | 'id'>, routePenalty = 0.8): number
   const tallGap = c.parWithout === null ? 3 : Math.min(3, c.par - c.parWithout);
   // Mud: the share of single mud cells that matter, how far par moves without any mud, then tall grass and rocks.
   const mudGap = c.parWithout === null ? 3 : Math.min(3, Math.abs(c.par - c.parWithout));
-  const component = c.mudCells
+  // Flowerbeds: the share of single beds that matter, how far par drops without any, then mud, tall grass, rocks.
+  const flowerGap = c.parWithout === null ? 3 : Math.min(3, c.par - c.parWithout);
+  const component = c.flowerCells
+    ? ((c.flowersThatMatter ?? 0) / c.flowerCells) * 2 +
+      flowerGap * 0.5 +
+      (c.mudCells ? ((c.mudThatMatter ?? 0) / c.mudCells) * 1 : 0) +
+      (c.tallCells ? (c.tallThatMatter / c.tallCells) * 1 : 0) +
+      (c.rocks ? rockShare * 0.5 : 0.5)
+    : c.mudCells
     ? ((c.mudThatMatter ?? 0) / c.mudCells) * 2 +
       mudGap * 0.5 +
       (c.tallCells ? (c.tallThatMatter / c.tallCells) * 1 : 0) +
@@ -886,13 +1144,17 @@ function evaluate(
   // (cleared within par but not within par - 1 means par is unchanged); parWithout is searched to
   // par + MUD_WITHOUT_SLACK and null means unsolvable or longer than that.
   evalStep = 'without';
-  const bounded = Boolean(band.mud);
+  const bounded = Boolean(band.mud || band.flowers);
   const changesPar = (b: Board): boolean => !(fitsWithin(b, res.par) && !fitsWithin(b, res.par - 1));
   const without = solve(toLevel('no-comp', stripChars(rows, world.mustMatter)), {
     maxDepth: bounded ? res.par + MUD_WITHOUT_SLACK : 80,
   });
   const parWithout = without ? without.par : null;
   if (parWithout === res.par) return { reason: 'component does not matter' };
+  // Without flowerbeds a field can only get easier, so par must drop (checked exactly, not assumed).
+  if (band.flowers && (parWithout === null || parWithout > res.par)) {
+    throw new Error(`removing flowerbeds made ${rows.join('/')} harder`);
+  }
 
   evalStep = 'rocks';
   let rocksThatMatter = 0;
@@ -940,6 +1202,23 @@ function evaluate(
     if (mudCells && mudThatMatter / mudCells < (band.minMudShare ?? 0)) return { reason: 'mud that does nothing' };
   }
 
+  // Flowerbeds: each bed turned to soil on its own can only keep or lower par, so it matters when the field
+  // clears within par - 1 without it.
+  evalStep = 'flowers';
+  let flowersThatMatter = 0;
+  const flowerCells = count(rows, 'f');
+  if (band.flowers) {
+    rows.forEach((r, y) =>
+      [...r].forEach((ch, x) => {
+        if (ch !== 'f') return;
+        if (fitsWithin(setCell(rows, x, y, '.'), res.par - 1)) flowersThatMatter++;
+      }),
+    );
+    if (flowerCells && flowersThatMatter / flowerCells < (band.minFlowerShare ?? 0)) {
+      return { reason: 'flowerbeds that do nothing' };
+    }
+  }
+
   // The full state-space walk is the expensive part, so it runs only on boards that passed every cheap check.
   // The accepted W1 set is the same as before this reorder, but the rejection-reason tallies can differ:
   // a board that fails a cheap check and would also hit the state cap is now counted under the cheap reason.
@@ -968,6 +1247,7 @@ function evaluate(
     tallCells,
     tallThatMatter,
     ...(band.mud ? { mudCells, mudThatMatter } : {}),
+    ...(band.flowers ? { flowerCells, flowersThatMatter } : {}),
   };
   const meta = { band: band.name, seed: 0, bandIndex: 0, attempt: 0 };
   return { cand: { ...base, score: round(scoreOf({ ...base, ...meta }, world.routePenalty)) } };
@@ -1025,7 +1305,7 @@ function generate(world: WorldSpec, stateCap: number): Candidate[] {
         tally('duplicate or mirror');
         continue;
       }
-      if ([...reference, ...accepted.map((k) => k.rows)].some((b) => similarity(rows, b) >= world.nearDuplicate)) {
+      if ([...reference, ...accepted.map((k) => k.rows)].some((b) => similarity(rows, b) >= (band.nearDuplicate ?? world.nearDuplicate))) {
         tally('near-duplicate');
         continue;
       }
@@ -1134,6 +1414,113 @@ function renderShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSlot[],
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 
+/** Replays a one-sheep solution with the production slide(); returns the moves used, or throws. */
+function replay(c: Candidate): number {
+  const dirs: Record<string, Dir> = { U: 'up', D: 'down', L: 'left', R: 'right' };
+  let s = parseLevel(toLevel(c.id, c.rows));
+  for (const m of c.solution) {
+    const sheep = m.length > 1 ? Number(m[0]) : 0;
+    const r = slide(s, sheep, dirs[m[m.length - 1]]);
+    if (!r.moved || r.failed) throw new Error(`${c.id}: move ${m} is blocked or fails`);
+    s = r.state;
+  }
+  if (!isCleared(s) || s.moves !== c.par) throw new Error(`${c.id}: solution does not clear the field in ${c.par}`);
+  return s.moves;
+}
+
+/** Most similar shipped level (all symmetries), as [share, id]. */
+function nearestShipped(rows: Board): [number, string] {
+  let best: [number, string] = [0, '-'];
+  for (const l of LEVELS) {
+    const sim = similarity(rows, l.rows);
+    if (sim > best[0]) best = [sim, l.id];
+  }
+  return best;
+}
+
+/**
+ * Shortlist for worlds with flowerbeds (World 4): a summary table, then flags for the owner, then the boards.
+ * Each option is replayed with the production slide() and compared with the shipped levels and the other options.
+ */
+function renderFlowerShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSlot[], flags: string[], source: string): string {
+  const byId = new Map(cands.map((c) => [c.id, c]));
+  const get = (id: string): Candidate => {
+    const c = byId.get(id);
+    if (!c) throw new Error(`plan refers to unknown candidate ${id}`);
+    return c;
+  };
+  const options = plan.flatMap((slot) => slot.options.map((o) => get(o.id)));
+  const nearestOption = (c: Candidate): [number, string] => {
+    let best: [number, string] = [0, '-'];
+    for (const o of options) {
+      if (o.id === c.id) continue;
+      const sim = similarity(c.rows, o.rows);
+      if (sim > best[0]) best = [sim, o.id];
+    }
+    return best;
+  };
+  const mudText = (c: Candidate): string => (c.mudCells ? `${c.mudThatMatter ?? 0}/${c.mudCells}` : '-');
+  const tallText = (c: Candidate): string => (c.tallCells ? `${c.tallThatMatter}/${c.tallCells}` : '-');
+  const routes = (c: Candidate): string => `${c.parSolutionsCapped ? '>=' : ''}${c.parSolutions}`;
+  const lines: string[] = [
+    `# Shortlist: ${world.world}`,
+    '',
+    `Generated by \`npm run levelgen\` from ${source}. ${cands.length} candidates in total; ${options.length} options for ${plan.length} slots.`,
+    'Every option was solved by BFS (par cross-checked against solve()), its whole state space was walked (no state cap hit),',
+    'and its par solution was replayed with the production slide(). One sheep, so solutions are plain directions (U D L R).',
+    '',
+    '- **Routes:** distinct move sequences of length par that clear the field.',
+    '- **Dead:** share of reachable states from which the field can no longer be cleared, flowerbed failures included.',
+    '- **Beds:** number of flowerbeds. **No beds:** par with every flowerbed turned into soil. It must be lower than par.',
+    '- **Single beds / Mud / Tall / Rocks:** how many single cells of that kind change par when removed on their own (beds and mud to soil, tall grass to grass).',
+    '- **Nearest shipped / option:** best cell-for-cell agreement over all 8 symmetries with any shipped level / any other option (the generator drops 86% and up).',
+    '',
+    '## Summary',
+    '',
+    '| Slot | Opt | Id | Size | Par | Routes | Dead | Cover | Beds | No beds | Single beds | Mud | Tall | Rocks | Nearest shipped | Nearest option |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  ];
+  for (const slot of plan) {
+    slot.options.forEach((o, i) => {
+      const c = get(o.id);
+      const [ss, sid] = nearestShipped(c.rows);
+      const [os, oid] = nearestOption(c);
+      lines.push(
+        `| ${i ? '' : slot.slot} | ${String.fromCharCode(65 + i)} | ${c.id} | ${c.width}x${c.height} | ${c.par} | ${routes(c)} | ${pct(c.deadRatio)} | ${pct(c.coverage)} | ${c.flowerCells ?? 0} | ${c.parWithout ?? 'none'} | ${c.flowersThatMatter ?? 0}/${c.flowerCells ?? 0} | ${mudText(c)} | ${tallText(c)} | ${c.rocksThatMatter}/${c.rocks} | ${pct(ss)} ${sid} | ${pct(os)} ${oid} |`,
+      );
+    });
+  }
+  lines.push('', '## Flags for the owner', '', ...(flags.length ? flags.map((f) => `- ${f}`) : ['- None.']), '', '## Boards', '');
+  for (const slot of plan) {
+    lines.push(`### ${slot.slot}`, '');
+    slot.options.forEach((o, i) => {
+      const c = get(o.id);
+      const used = replay(c);
+      const [ss, sid] = nearestShipped(c.rows);
+      const [os, oid] = nearestOption(c);
+      lines.push(
+        `#### ${String.fromCharCode(65 + i)}: ${c.id} (par ${c.par}, ${c.width}x${c.height})`,
+        '',
+        '```',
+        ...c.rows,
+        '```',
+        '',
+        `- par ${c.par}; distinct par solutions ${routes(c)}; dead ends ${c.deadStates}/${c.states} states (${pct(c.deadRatio)}); traps on par routes ${pct(c.trapRate)}`,
+        `- coverage ${pct(c.coverage)} (${c.grassCells} grass cells); par with every flowerbed turned to soil ${c.parWithout ?? 'none'} (${c.parWithout !== null && c.parWithout < c.par ? 'lower: flowerbeds matter' : 'NOT LOWER'})`,
+        `- single flowerbeds that change par ${c.flowersThatMatter ?? 0}/${c.flowerCells ?? 0}; single mud cells that change par ${c.mudCells ? `${c.mudThatMatter ?? 0}/${c.mudCells}` : 'none (no mud)'}; tall grass ${c.tallCells ? `single G that matter ${c.tallThatMatter}/${c.tallCells}` : 'none'}; rocks that matter ${c.rocksThatMatter}/${c.rocks}`,
+        `- solution (replayed with slide(): cleared in ${used}): ${c.solution.join(' ')}`,
+        `- nearest shipped level ${sid} (${pct(ss)} of cells agree); nearest other option ${oid} (${pct(os)})`,
+        `- rows: \`${JSON.stringify(c.rows)}\``,
+        `- reproduce: seed ${c.seed}, band ${c.band} (index ${c.bandIndex}), attempt ${c.attempt}`,
+      );
+      if (o.note) lines.push(`- teaches: ${o.note}`);
+      if (o.hint) lines.push(`- suggested hint: "${o.hint}"`);
+      lines.push('');
+    });
+  }
+  return lines.join('\n');
+}
+
 // ---------------------------------------------------------------- cli
 
 function flag(name: string): string | undefined {
@@ -1181,10 +1568,16 @@ function main(): void {
   const shortlist = flag('shortlist');
   if (shortlist) {
     const planFile = flag('plan');
-    const plan = planFile ? (JSON.parse(readFileSync(planFile, 'utf8')) as PlanSlot[]) : autoPlan(world, cands);
+    // A plan is a list of slots, or (flowerbed worlds) { flags, slots } with flags for the owner.
+    const raw = planFile ? (JSON.parse(readFileSync(planFile, 'utf8')) as PlanSlot[] | { flags?: string[]; slots: PlanSlot[] }) : null;
+    const plan = raw ? (Array.isArray(raw) ? raw : raw.slots) : autoPlan(world, cands);
+    const flags = raw && !Array.isArray(raw) ? (raw.flags ?? []) : [];
     const file = resolve(shortlist);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, renderShortlist(world, cands, plan, source) + '\n');
+    const text = world.mustMatter.includes('f')
+      ? renderFlowerShortlist(world, cands, plan, flags, source)
+      : renderShortlist(world, cands, plan, source);
+    writeFileSync(file, text + '\n');
     console.log(`shortlist -> ${shortlist}`);
   }
 }

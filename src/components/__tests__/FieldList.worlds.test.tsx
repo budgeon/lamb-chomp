@@ -138,7 +138,8 @@ describe('FieldList world groups', () => {
       ['world-header-1', 'World 1, Rocks, 0 of 60 stars'],
       ['world-header-2', 'World 2, Tall grass, 0 of 60 stars'],
       ['world-header-3', 'World 3, Mud, 0 of 60 stars'],
-      ['world-header-more', 'More fields, 0 of 12 stars'],
+      ['world-header-4', 'World 4, Flowerbeds, 0 of 60 stars'],
+      ['world-header-more', 'More fields, 0 of 6 stars'],
     ];
     for (const [id, label] of expected) {
       const header = hostByTestID(id);
@@ -149,9 +150,15 @@ describe('FieldList world groups', () => {
     }
     const texts = visibleTexts();
     expect(texts).toEqual(
-      expect.arrayContaining(['World 1 · Rocks', 'World 2 · Tall grass', 'World 3 · Mud', 'More fields']),
+      expect.arrayContaining([
+        'World 1 · Rocks',
+        'World 2 · Tall grass',
+        'World 3 · Mud',
+        'World 4 · Flowerbeds',
+        'More fields',
+      ]),
     );
-    expect(texts).toEqual(expect.arrayContaining(['★ 0 / 60', '★ 0 / 12']));
+    expect(texts).toEqual(expect.arrayContaining(['★ 0 / 60', '★ 0 / 6']));
   });
 
   it('puts every tile under its own header, in play order (AC5)', () => {
@@ -167,13 +174,15 @@ describe('FieldList world groups', () => {
       ...tiles(21, 40),
       'world-header-3',
       ...tiles(41, 60),
+      'world-header-4',
+      ...tiles(61, 80),
       'world-header-more',
-      ...tiles(61, 64),
+      ...tiles(81, 82),
     ]);
     // Tiles keep their testIDs and labels.
     expect(hostByTestID('field-tile-1').props.accessibilityLabel).toBe(tileLabel(1, undefined, true));
     expect(hostByTestID('field-tile-2').props.accessibilityLabel).toBe('Field 2, locked');
-    expect(hostByTestID('field-tile-64').props.accessibilityLabel).toBe('Field 64, locked');
+    expect(hostByTestID('field-tile-82').props.accessibilityLabel).toBe('Field 82, locked');
   });
 
   it('never mixes two groups in a row (AC5, synthetic 18 / 15 / 3 levels)', () => {
@@ -206,19 +215,23 @@ describe('FieldList world groups', () => {
     p.fields[LEVELS[20].id] = { stars: 1, badge: false, bestMoves: 99 };
     p.fields[LEVELS[42].id] = { stars: 3, badge: true, bestMoves: LEVELS[42].par };
     p.fields[LEVELS[62].id] = { stars: 2, badge: false, bestMoves: 99 };
+    p.fields[LEVELS[81].id] = { stars: 1, badge: false, bestMoves: 99 };
     p.fields['ghost-id'] = { stars: 3, badge: true, bestMoves: 1 };
     render(p);
     expect(hostByTestID('world-header-1').props.accessibilityLabel).toBe('World 1, Rocks, 5 of 60 stars');
     expect(hostByTestID('world-header-2').props.accessibilityLabel).toBe('World 2, Tall grass, 1 of 60 stars');
     expect(hostByTestID('world-header-3').props.accessibilityLabel).toBe('World 3, Mud, 3 of 60 stars');
-    expect(hostByTestID('world-header-more').props.accessibilityLabel).toBe('More fields, 2 of 12 stars');
-    expect(visibleTexts()).toEqual(expect.arrayContaining(['★ 5 / 60', '★ 1 / 60', '★ 3 / 60', '★ 2 / 12']));
+    expect(hostByTestID('world-header-4').props.accessibilityLabel).toBe('World 4, Flowerbeds, 2 of 60 stars');
+    expect(hostByTestID('world-header-more').props.accessibilityLabel).toBe('More fields, 1 of 6 stars');
+    expect(visibleTexts()).toEqual(
+      expect.arrayContaining(['★ 5 / 60', '★ 1 / 60', '★ 3 / 60', '★ 2 / 60', '★ 1 / 6']),
+    );
   });
 
   it('pins exactly the header children of the scroll view (AC7)', () => {
     render(defaultProgress());
     const scroll = hostByTestID('field-list-scroll');
-    expect(scroll.props.stickyHeaderIndices).toEqual([0, 6, 12, 18]);
+    expect(scroll.props.stickyHeaderIndices).toEqual([0, 6, 12, 18, 24]);
     const children = scrollChildren();
     const childID = (k: number): unknown => {
       const c = children[k];
@@ -227,12 +240,13 @@ describe('FieldList world groups', () => {
     expect(childID(0)).toBe('world-header-1');
     expect(childID(6)).toBe('world-header-2');
     expect(childID(12)).toBe('world-header-3');
-    expect(childID(18)).toBe('world-header-more');
-    // Header + 5 rows for each of worlds 1-3, then header + 1 row (4 fields): 20 direct
+    expect(childID(18)).toBe('world-header-4');
+    expect(childID(24)).toBe('world-header-more');
+    // Header + 5 rows for each of worlds 1-4, then header + 1 row (2 fields): 26 direct
     // children, none of them a Fragment, and no other one is a header.
-    expect(children).toHaveLength(20);
+    expect(children).toHaveLength(26);
     children.forEach((_, k) => {
-      if (![0, 6, 12, 18].includes(k)) expect(String(childID(k) ?? '')).not.toMatch(/^world-header-/);
+      if (![0, 6, 12, 18, 24].includes(k)) expect(String(childID(k) ?? '')).not.toMatch(/^world-header-/);
     });
   });
 
@@ -251,7 +265,7 @@ describe('FieldList world groups', () => {
       (c): c is ReactElement<{ testID?: string }> =>
         isValidElement<{ testID?: string }>(c) && String(c.props.testID ?? '').startsWith('world-header-'),
     );
-    expect(headers).toHaveLength(4);
+    expect(headers).toHaveLength(5);
     act(() => root.unmount());
     const scrollValue = new Animated.Value(0);
     act(() => {
@@ -277,7 +291,8 @@ describe('FieldList world groups', () => {
       ['world-header-1', 'World 1 · Rocks', '★ 0 / 60'],
       ['world-header-2', 'World 2 · Tall grass', '★ 0 / 60'],
       ['world-header-3', 'World 3 · Mud', '★ 0 / 60'],
-      ['world-header-more', 'More fields', '★ 0 / 12'],
+      ['world-header-4', 'World 4 · Flowerbeds', '★ 0 / 60'],
+      ['world-header-more', 'More fields', '★ 0 / 6'],
     ]) {
       const header = hostByTestID(id);
       // The wrapper took the header's style; the header itself keeps its role and label.

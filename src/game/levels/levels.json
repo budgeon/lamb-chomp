@@ -792,6 +792,7 @@
   },
   {
     "id": "field-05",
+    "world": 4,
     "par": 10,
     "hint": "Never run into a flowerbed. Plan around it.",
     "rows": [
@@ -801,6 +802,256 @@
       "gggggg",
       "g.g#gf",
       "ggg#Sg"
+    ]
+  },
+  {
+    "id": "w4-02",
+    "world": 4,
+    "par": 7,
+    "hint": "The top row ends in a flowerbed. Eat it running left, never right.",
+    "rows": [
+      "ggggf",
+      "ggSg#",
+      "g..g.",
+      "g..g.",
+      "gggg."
+    ]
+  },
+  {
+    "id": "w4-03",
+    "world": 4,
+    "par": 7,
+    "hint": "The flowerbed splits the bottom row. Reach the corner from above.",
+    "rows": [
+      "g.gggg",
+      "g.g..g",
+      "g.g..g",
+      "g#.ggS",
+      "gfgggg"
+    ]
+  },
+  {
+    "id": "w4-04",
+    "world": 4,
+    "par": 8,
+    "hint": "Look before you swipe: the obvious first run ends in the flowers.",
+    "rows": [
+      "ggggg",
+      "#.g.g",
+      "g.g.g",
+      "g.S.f",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w4-05",
+    "world": 4,
+    "par": 8,
+    "hint": "The corner flowerbed closes both the bottom row and the right column.",
+    "rows": [
+      "ggggg#",
+      "g.##.g",
+      "g...gg",
+      "gggSgg",
+      "gggggf"
+    ]
+  },
+  {
+    "id": "w4-06",
+    "world": 4,
+    "par": 9,
+    "rows": [
+      "gggggg",
+      "f#...g",
+      "gS.#.g",
+      "fg...g",
+      "gggggg"
+    ]
+  },
+  {
+    "id": "w4-07",
+    "world": 4,
+    "par": 9,
+    "rows": [
+      "g#gSgg",
+      "g.gg.g",
+      "g.ggfg",
+      "g..g.g",
+      "ggggfg"
+    ]
+  },
+  {
+    "id": "w4-08",
+    "world": 4,
+    "par": 10,
+    "rows": [
+      "gSggg.",
+      "gg.#.g",
+      "gggg.g",
+      "gg.g#.",
+      "ggfg.g",
+      "gm.g.g",
+      "fg#ggg"
+    ]
+  },
+  {
+    "id": "w4-09",
+    "world": 4,
+    "par": 10,
+    "rows": [
+      "gggfgg",
+      "g.g#gS",
+      "g.g.gg",
+      "g.g..g",
+      "gfg.g.",
+      "ggmggg"
+    ]
+  },
+  {
+    "id": "w4-10",
+    "world": 4,
+    "par": 11,
+    "rows": [
+      ".#gggg",
+      "#mg.#g",
+      "gggggg",
+      "g.g.ff",
+      "Sgggmg",
+      "gfgggg"
+    ]
+  },
+  {
+    "id": "w4-11",
+    "world": 4,
+    "par": 11,
+    "rows": [
+      "g#gmfg",
+      "g.g..g",
+      "g.g..g",
+      "SGgggG",
+      "g.gm.m",
+      "ggg..f"
+    ]
+  },
+  {
+    "id": "w4-12",
+    "world": 4,
+    "par": 12,
+    "rows": [
+      "fggggg",
+      "#Sgggg",
+      "gggggG",
+      "g....G",
+      "g.m.#g",
+      "gfmggm"
+    ]
+  },
+  {
+    "id": "w4-13",
+    "world": 4,
+    "par": 13,
+    "rows": [
+      "f.#.mg",
+      "...#fg",
+      "..f.gg",
+      "GggSmg",
+      "ggGGG.",
+      "ggggg#"
+    ]
+  },
+  {
+    "id": "w4-14",
+    "world": 4,
+    "par": 14,
+    "rows": [
+      "ggmggfg",
+      "ggggggG",
+      "#f.#G.g",
+      ".##GSfG",
+      "m..gg..",
+      "..#gg.."
+    ]
+  },
+  {
+    "id": "field-07",
+    "world": 4,
+    "par": 12,
+    "hint": "Mud, flowers and tall grass in one field.",
+    "rows": [
+      ".mSfgG",
+      "gggGgG",
+      "gg..g#",
+      "gg..g#",
+      "ggfmg.",
+      "ggggg#",
+      "g#.#.."
+    ]
+  },
+  {
+    "id": "w4-16",
+    "world": 4,
+    "par": 14,
+    "rows": [
+      "GfSgm.",
+      "g.g.g.",
+      "g.g.g#",
+      "gGgGgg",
+      "g.G.gG",
+      "gfg.#f"
+    ]
+  },
+  {
+    "id": "w4-17",
+    "world": 4,
+    "par": 15,
+    "rows": [
+      "#G.Gfm",
+      "gggGgS",
+      "fggGgg",
+      "##f.#m",
+      "gggm.g",
+      "g....g",
+      "ggggg."
+    ]
+  },
+  {
+    "id": "w4-18",
+    "world": 4,
+    "par": 16,
+    "rows": [
+      "....ggg",
+      "mgggGgg",
+      "g...ff#",
+      "g.ggGgg",
+      "GSggmgG",
+      "g...f..",
+      "Ggggg#f"
+    ]
+  },
+  {
+    "id": "w4-19",
+    "world": 4,
+    "par": 17,
+    "rows": [
+      "Gggg#.g",
+      "GgmmgSf",
+      "f#.ggg#",
+      "..ggggf",
+      ".#gGgg#",
+      ".f.gg#."
+    ]
+  },
+  {
+    "id": "w4-20",
+    "world": 4,
+    "par": 18,
+    "rows": [
+      "Gg##...",
+      "GggG.ff",
+      "GggggGS",
+      "mGgg#gm",
+      ".g.ff.g",
+      ".gggggg"
     ]
   },
   {
@@ -814,20 +1065,6 @@
       "g#g.gg",
       "gSgggg",
       "ggSgg#"
-    ]
-  },
-  {
-    "id": "field-07",
-    "par": 12,
-    "hint": "Mud, flowers and tall grass in one field.",
-    "rows": [
-      ".mSfgG",
-      "gggGgG",
-      "gg..g#",
-      "gg..g#",
-      "ggfmg.",
-      "ggggg#",
-      "g#.#.."
     ]
   },
   {

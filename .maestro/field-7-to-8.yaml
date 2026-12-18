@@ -1,7 +1,9 @@
 # Journey: clear field 7 (7 rows, the tallest board) at par, then Next opens
-# field 8 fresh. Covers progression-stars AC23 (7-row layout with the targets
-# line and the cleared card) and AC7 on device.
-# Field 63 (field-07) is opened with the hidden `startField` launch argument (it is locked
+# the field that follows it fresh. Covers progression-stars AC23 (7-row layout
+# with the targets line and the cleared card) and AC7 on device.
+# The file keeps its name: since World 4 (D8) field-07 sits at slot 15 of World 4
+# (field 75), and the field after it is w4-16 (field 76), not field-08.
+# Field 75 (field-07) is opened with the hidden `startField` launch argument (it is locked
 # on a clean install). field-07 (6 x 7, par 12, single sheep at column 3, row 1):
 #   .mSfgG
 #   gggGgG
@@ -12,7 +14,7 @@
 #   g#.#..
 # The par solution L D R U R D L R U D L D ends at column 1, row 7.
 appId: com.lambchomp.app
-name: Field 7 cleared at par, Next opens field 8
+name: Field 7 cleared at par, Next opens the following field (w4-16)
 tags:
   - journey
 ---
@@ -20,12 +22,12 @@ tags:
 - launchApp:
     clearState: true
     arguments:
-      startField: 63
+      startField: 75
 - extendedWaitUntil:
     visible:
       id: "app-root"
     timeout: 20000
-- assertVisible: {id: "field-title", text: "Field 63"}
+- assertVisible: {id: "field-title", text: "Field 75"}
 - assertVisible: {id: "par-value", text: "12"}
 - assertVisible:
     id: "star-targets"
@@ -87,23 +89,32 @@ tags:
 - assertVisible: {id: "controls"}
 - takeScreenshot: field7-cleared
 
-# 3. Next opens field 8 fresh: moves 0, the starting layout, targets for par 13.
+# 3. Next opens field 76 (w4-16) fresh: moves 0, the starting layout, targets
+#    for par 14. w4-16 (6 x 6, one sheep at column 3, row 1):
+#      GfSgm.
+#      g.g.g.
+#      g.g.g#
+#      gGgGgg
+#      g.G.gG
+#      gfg.#f
 - tapOn: {id: "next-field-button"}
 - extendedWaitUntil:
-    visible: {id: "field-title", text: "Field 64"}
+    visible: {id: "field-title", text: "Field 76"}
     timeout: 3000
 - assertNotVisible: {id: "cleared-card"}
 - assertVisible: {id: "moves-count", text: "0"}
-- assertVisible: {id: "par-value", text: "13"}
+- assertVisible: {id: "par-value", text: "14"}
 - assertVisible:
     id: "star-targets"
-    text: "Three stars in 15 moves or fewer, two stars in 19 or fewer"
-- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 3"}
-- assertVisible: {id: "sheep-1", text: "Sheep 2, column 5, row 4"}
+    text: "Three stars in 17 moves or fewer, two stars in 20 or fewer"
+# The starting sheep position (one sheep, so no number and no selection), and
+# no second sheep on this field.
+- assertVisible: {id: "sheep-0", text: "Sheep, column 3, row 1"}
+- assertNotVisible: {id: "sheep-1"}
 - assertVisible: {id: "cell-0-0"}
 - assertVisible: {id: "cell-5-0"}
-- assertVisible: {id: "cell-0-6"}
-- assertVisible: {id: "cell-5-6"}
+- assertVisible: {id: "cell-0-5"}
+- assertVisible: {id: "cell-5-5"}
 - assertVisible: {id: "undo-button", enabled: false}
 - assertVisible: {id: "controls"}
-- takeScreenshot: field8-start
+- takeScreenshot: field76-start
