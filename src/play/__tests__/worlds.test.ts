@@ -51,18 +51,14 @@ function layout(...spec: [unknown, number][]): { id: string; world?: unknown }[]
 }
 
 describe('shipped world data (AC1)', () => {
-  it('fields 1-20 are world 1, 21-40 world 2, and 41-45 (field-04..08) have no world', () => {
-    expect(LEVELS).toHaveLength(45);
+  it('fields 1-20 are world 1, 21-40 world 2, 41-60 world 3 (field-04 first), and 61-64 (field-05..08) have no world', () => {
+    expect(LEVELS).toHaveLength(64);
     for (let i = 0; i < 20; i++) expect([i, LEVELS[i].world]).toEqual([i, 1]);
     for (let i = 20; i < 40; i++) expect([i, LEVELS[i].world]).toEqual([i, 2]);
-    expect(LEVELS.slice(40).map((l) => l.id)).toEqual([
-      'field-04',
-      'field-05',
-      'field-06',
-      'field-07',
-      'field-08',
-    ]);
-    for (const l of LEVELS.slice(40)) {
+    for (let i = 40; i < 60; i++) expect([i, LEVELS[i].world]).toEqual([i, 3]);
+    expect(LEVELS[40].id).toBe('field-04');
+    expect(LEVELS.slice(60).map((l) => l.id)).toEqual(['field-05', 'field-06', 'field-07', 'field-08']);
+    for (const l of LEVELS.slice(60)) {
       expect([l.id, Object.prototype.hasOwnProperty.call(l, 'world')]).toEqual([l.id, false]);
     }
   });
@@ -75,11 +71,12 @@ describe('shipped world data (AC1)', () => {
 });
 
 describe('groupByWorld (AC2)', () => {
-  it('groups the shipped levels into world 1, world 2 and the world-less rest', () => {
+  it('groups the shipped levels into worlds 1, 2, 3 and the world-less rest', () => {
     expect(groupByWorld(LEVELS)).toEqual([
       { world: 1, indices: range(0, 20) },
       { world: 2, indices: range(20, 40) },
-      { world: null, indices: range(40, 45) },
+      { world: 3, indices: range(40, 60) },
+      { world: null, indices: range(60, 64) },
     ]);
   });
 
@@ -183,6 +180,7 @@ describe('groupStars (AC6)', () => {
       [LEVELS[1].id]: { stars: 2, badge: false, bestMoves: LEVELS[1].par + 3 },
       [LEVELS[20].id]: { stars: 1, badge: false, bestMoves: 99 },
       [LEVELS[42].id]: { stars: 3, badge: true, bestMoves: LEVELS[42].par },
+      [LEVELS[62].id]: { stars: 2, badge: false, bestMoves: LEVELS[62].par + 2 },
       'ghost-id': { stars: 3, badge: true, bestMoves: 1 },
     },
   };
@@ -191,20 +189,22 @@ describe('groupStars (AC6)', () => {
     expect(groups.map((g) => groupStars(progress, LEVELS, g))).toEqual([
       { stars: 5, total: 60 },
       { stars: 1, total: 60 },
-      { stars: 3, total: 15 },
+      { stars: 3, total: 60 },
+      { stars: 2, total: 12 },
     ]);
   });
 
   it('a saved entry for an id not in the levels counts toward no group', () => {
     const ghostOnly: Progress = { ...defaultProgress(), fields: { 'ghost-id': progress.fields['ghost-id'] } };
-    expect(groups.map((g) => groupStars(ghostOnly, LEVELS, g).stars)).toEqual([0, 0, 0]);
+    expect(groups.map((g) => groupStars(ghostOnly, LEVELS, g).stars)).toEqual([0, 0, 0, 0]);
   });
 
   it('is zero with default progress', () => {
     expect(groups.map((g) => groupStars(defaultProgress(), LEVELS, g))).toEqual([
       { stars: 0, total: 60 },
       { stars: 0, total: 60 },
-      { stars: 0, total: 15 },
+      { stars: 0, total: 60 },
+      { stars: 0, total: 12 },
     ]);
   });
 });
@@ -213,6 +213,7 @@ describe('header copy', () => {
   it('titles', () => {
     expect(worldTitle(1)).toBe('World 1 · Rocks');
     expect(worldTitle(2)).toBe('World 2 · Tall grass');
+    expect(worldTitle(3)).toBe('World 3 · Mud');
     expect(worldTitle(5)).toBe('World 5 · Two sheep');
     expect(worldTitle(null)).toBe('More fields');
   });

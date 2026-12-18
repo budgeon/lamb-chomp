@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 /**
- * The field list scrolls (45 fields in three world groups, overflow an iPhone
+ * The field list scrolls (64 fields in four world groups, overflow an iPhone
  * SE): the groups are inside a ScrollView under the fixed header, every tile
  * renders, the bottom safe-area padding is on the scroll content, and on open
  * the list scrolls once so the header of the last open field's world is at the
@@ -100,8 +100,8 @@ afterEach(() => {
 });
 
 describe('FieldList scrolling', () => {
-  it('has 45 fields, all rendered inside the scroll view, with the header outside it', () => {
-    expect(LEVELS.length).toBe(45);
+  it('has 64 fields, all rendered inside the scroll view, with the header outside it', () => {
+    expect(LEVELS.length).toBe(64);
     render(defaultProgress());
     const scroll = scrollHost();
     // A native scroll view (the RN mock renders RCTScrollView), not a plain View.
@@ -110,7 +110,7 @@ describe('FieldList scrolling', () => {
       expect(isInside(byTestID(`field-tile-${n}`), scroll)).toBe(true);
     }
     expect(query(`field-tile-${LEVELS.length + 1}`)).toHaveLength(0);
-    expect(byTestID('field-tile-45').props.accessibilityLabel).toBe('Field 45, locked');
+    expect(byTestID('field-tile-64').props.accessibilityLabel).toBe('Field 64, locked');
     // The header stays fixed: Back and the coins are not in the scroll view.
     expect(isInside(byTestID('field-list-back'), scroll)).toBe(false);
     expect(isInside(byTestID('coin-balance'), scroll)).toBe(false);
@@ -229,14 +229,14 @@ describe('FieldList scrolling', () => {
     ['content last', ['header', 'row', 'viewport', 'content']],
     ['content first', ['content', 'viewport', 'row', 'header']],
   ] as const)('never scrolls past the end of the content (AC11), %s', (_name, order) => {
-    // Fields 1..40 cleared: field 41 (More fields) is the last open one.
-    render(cleared(40));
-    expect(byTestID('field-tile-41').props.accessibilityLabel).toBe('Field 41, not cleared');
+    // Fields 1..60 cleared: field 61 (More fields) is the last open one.
+    render(cleared(60));
+    expect(byTestID('field-tile-61').props.accessibilityLabel).toBe('Field 61, not cleared');
     sendLayouts(order, {
       viewport: 500,
       content: 1700,
       header: { id: 'world-header-more', y: 1400 },
-      row: { tile: 41, y: 1456, height: 100 },
+      row: { tile: 61, y: 1456, height: 100 },
     });
     expect(scrollTo).toHaveBeenCalledTimes(1);
     // Clamped to content 1700 - viewport 500, not the header's 1400.
@@ -295,7 +295,7 @@ describe('FieldList scrolling', () => {
         root = createRoot();
         root.render(
           <Profiler id="list" onRender={() => (commits += 1)}>
-            <FieldList levels={LEVELS} progress={cleared(40)} onOpenField={() => {}} onBack={() => {}} />
+            <FieldList levels={LEVELS} progress={cleared(60)} onOpenField={() => {}} onBack={() => {}} />
           </Profiler>,
         );
       });
@@ -303,7 +303,7 @@ describe('FieldList scrolling', () => {
         viewport: 500,
         content: 1700,
         header: { id: 'world-header-more', y: 1400 },
-        row: { tile: 41, y: 1456, height: 100 },
+        row: { tile: 61, y: 1456, height: 100 },
       });
       expect(scrollTo).toHaveBeenCalledWith({ y: 1200, animated: false });
       // Once after the scroll's commit and once after the next one.

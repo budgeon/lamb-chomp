@@ -52,14 +52,41 @@ const WORLD2_SOLUTIONS: [string, string][] = [
   ['w2-20', 'U D U R D R L U D R U L U D U L'],
 ];
 
-/** Every shipped level with a stored par solution: the prototype fields (tools/check.js), World 1 and World 2. */
+/** World 3 par solutions, from scripts/levelgen.ts (.delivery/candidates/w3-{early,mid,late}.json). */
+const WORLD3_SOLUTIONS: [string, string][] = [
+  ['w3-02', 'U L D R U L'],
+  ['w3-03', 'U L D R U L'],
+  ['w3-04', 'R D U L D R U'],
+  ['w3-05', 'U L U R D L D'],
+  ['w3-06', 'R D R L U R D L'],
+  ['w3-07', 'L U R L D R U L'],
+  ['w3-08', 'D L R U L U R D L'],
+  ['w3-09', 'L U D R L R U L U'],
+  ['w3-10', 'U L R U L L D R D L'],
+  ['w3-11', 'R U L D R U R D L U'],
+  ['w3-12', 'L D U D R U L U R U L'],
+  ['w3-13', 'L R L D U D R D U U L D'],
+  ['w3-14', 'L R D R L U R U L L L R L'],
+  ['w3-15', 'U U D U L D R L U R L D R U'],
+  ['w3-16', 'U D U L D R D L U D R U L D R'],
+  ['w3-17', 'D U D R L U U R D D U U L D D R'],
+  ['w3-18', 'L L R D L R U D L U D R U L D U'],
+  ['w3-19', 'U U U R L D D R U L D U D L U R L'],
+  ['w3-20', 'U D R U L D L D U R D L R D L U D'],
+];
+
+/** Every shipped level with a stored par solution: the prototype fields (tools/check.js), World 1, World 2 and World 3. */
 const GOLDEN: [string, string][] = [
   ...PROTOTYPE_IDS.map((id, i) => [id, CHECK_SOLUTIONS[i]] as [string, string]),
   ...WORLD1_SOLUTIONS,
   ...WORLD2_SOLUTIONS,
+  ...WORLD3_SOLUTIONS,
 ];
 
-/** Play order (briefs, 2 and 4 Dec 2026): World 1, World 2 (opened by field-03), then the prototype fields that open later worlds. */
+/**
+ * Play order (briefs, 2, 4 and 7 Dec 2026): World 1, World 2 (opened by field-03), World 3 (opened by field-04),
+ * then the prototype fields that open later worlds.
+ */
 const PLAY_ORDER = [
   'field-01',
   'field-02',
@@ -67,6 +94,7 @@ const PLAY_ORDER = [
   'field-03',
   ...WORLD2_SOLUTIONS.map(([id]) => id),
   'field-04',
+  ...WORLD3_SOLUTIONS.map(([id]) => id),
   'field-05',
   'field-06',
   'field-07',
@@ -98,8 +126,8 @@ describe('golden replay of tools/check.js solutions', () => {
     });
   });
 
-  it('has 45 levels in the planned play order, each with a golden solution', () => {
-    expect(LEVELS).toHaveLength(45);
+  it('has 64 levels in the planned play order, each with a golden solution', () => {
+    expect(LEVELS).toHaveLength(64);
     expect(LEVELS.map((l) => l.id)).toEqual(PLAY_ORDER);
     expect(GOLDEN.map(([id]) => id).sort()).toEqual(LEVELS.map((l) => l.id).sort());
   });

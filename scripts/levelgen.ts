@@ -7,7 +7,7 @@
  * Flags:
  *   --world=ID       built-in world spec (see WORLDS below). Default w1.
  *   --spec=FILE      JSON WorldSpec instead of a built-in world.
- *   --seed=N         overrides the spec seed.
+ *   --seed=N         overrides the spec seed (bands with their own `seed` keep it).
  *   --out=FILE       candidates JSON (required unless --from is given).
  *   --from=FILE      skip generation; re-render the shortlist from an existing
  *                    candidates JSON.
@@ -64,6 +64,16 @@ export interface BandSpec {
    * tall strips, where the cells matter only together (flattening all of them must still change par).
    */
   minTallShare?: number;
+  /** Mud: inclusive range for the number of `m` cells, placed after the rocks. Omit in worlds without mud. */
+  mud?: [number, number];
+  /** Minimum share of `m` cells that each change par (or solvability) when turned to soil on their own. */
+  minMudShare?: number;
+  /**
+   * Per-band RNG seed and band index, overriding the world seed and the band's position. Lets one world
+   * spec reproduce boards that came from separate runs (World 3). Omit both to use the defaults.
+   */
+  seed?: number;
+  seedIndex?: number;
   /** Candidates to keep for this band: the best-scored `count` out of `pool` accepted boards. */
   count: number;
   pool: number;
@@ -82,6 +92,8 @@ export interface WorldSpec {
   mustMatter: string[];
   /** Reject a board whose cells match an accepted one (under symmetry) at or above this share. */
   nearDuplicate: number;
+  /** Weight of log10(distinct par solutions) in the score (default 0.8). */
+  routePenalty?: number;
   bands: BandSpec[];
 }
 
@@ -256,6 +268,157 @@ const WORLDS: Record<string, WorldSpec> = {
       },
     ],
   },
+  /**
+   * World 3 (mud), from three runs on 7-8 Dec 2026: bands S, E, A (seed 20261207, indices 2, 0, 1),
+   * T, B (seed 20261208, indices 0, 1) and C (seed 20261209, index 0). Per-band seeds keep every board
+   * reproducible by (seed, index, attempt). Run before the World 3 levels shipped; now those boards are
+   * dropped as duplicates of shipped levels. Mud bands bound the par-without and single-cell searches
+   * (see evaluate).
+   */
+  w3: {
+    world: 'w3',
+    seed: 20261207,
+    sheep: 1,
+    mustMatter: ['m'],
+    nearDuplicate: 0.86,
+    routePenalty: 1.2,
+    bands: [
+      {
+        name: 'S',
+        seed: 20261207,
+        seedIndex: 2,
+        sizes: [[5, 5]],
+        rocks: [0, 2],
+        mud: [1, 2],
+        walk: [3, 6],
+        par: [5, 6],
+        fill: 0.9,
+        minCoverage: 0.7,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        count: 8,
+        pool: 30,
+        maxAttempts: 20000,
+      },
+      {
+        name: 'E',
+        seed: 20261207,
+        seedIndex: 0,
+        sizes: [
+          [5, 5],
+          [5, 6],
+          [6, 5],
+        ],
+        rocks: [0, 3],
+        mud: [1, 3],
+        walk: [4, 7],
+        par: [5, 8],
+        fill: 0.9,
+        minCoverage: 0.7,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        count: 16,
+        pool: 50,
+        maxAttempts: 20000,
+      },
+      {
+        name: 'A',
+        seed: 20261207,
+        seedIndex: 1,
+        sizes: [
+          [5, 6],
+          [6, 5],
+          [6, 6],
+        ],
+        rocks: [1, 4],
+        mud: [1, 3],
+        walk: [6, 9],
+        par: [8, 9],
+        fill: 0.85,
+        minCoverage: 0.7,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        count: 10,
+        pool: 30,
+        maxAttempts: 20000,
+      },
+      {
+        name: 'T',
+        seed: 20261208,
+        seedIndex: 0,
+        sizes: [
+          [6, 6],
+          [6, 7],
+          [7, 6],
+        ],
+        rocks: [1, 4],
+        mud: [1, 3],
+        walk: [5, 9],
+        par: [9, 11],
+        fill: 0.85,
+        minCoverage: 0.55,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        tall: [2, 5],
+        tallChance: 0.7,
+        tallSlack: [1, 3],
+        minTallShare: 0.5,
+        count: 12,
+        pool: 30,
+        maxAttempts: 8000,
+      },
+      {
+        name: 'B',
+        seed: 20261208,
+        seedIndex: 1,
+        sizes: [
+          [6, 6],
+          [6, 7],
+          [7, 6],
+        ],
+        rocks: [2, 5],
+        mud: [2, 4],
+        walk: [7, 11],
+        par: [11, 14],
+        fill: 0.85,
+        minCoverage: 0.55,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        tall: [3, 7],
+        tallChance: 0.7,
+        tallSlack: [2, 4],
+        minTallShare: 0.5,
+        count: 16,
+        pool: 32,
+        maxAttempts: 8000,
+      },
+      {
+        name: 'C',
+        seed: 20261209,
+        seedIndex: 0,
+        sizes: [
+          [6, 7],
+          [7, 6],
+          [7, 7],
+        ],
+        rocks: [2, 6],
+        mud: [2, 4],
+        walk: [9, 14],
+        par: [14, 17],
+        fill: 0.8,
+        minCoverage: 0.55,
+        minRockShare: 0.5,
+        minMudShare: 0.5,
+        tall: [3, 8],
+        tallChance: 0.7,
+        tallSlack: [2, 5],
+        minTallShare: 0.5,
+        count: 20,
+        pool: 36,
+        maxAttempts: 6000,
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------- rng
@@ -387,12 +550,17 @@ function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board
   };
   const rocks = between(R, band.rocks);
   for (let i = 0; i < rocks; i++) cells[free()] = '#';
+  // Mud draws random numbers only in bands that set it, so worlds without mud generate exactly as before.
+  if (band.mud) {
+    const mud = between(R, band.mud);
+    for (let i = 0; i < mud; i++) cells[free()] = 'm';
+  }
   const sheep: number[] = [];
   for (let i = 0; i < world.sheep; i++) sheep.push(free());
   for (const p of sheep) cells[p] = 'S';
 
   // Random walk over an empty-grass board using the production runPath.
-  const terrain = cells.map((c) => (c === '#' ? '#' : '.')) as State['cells'];
+  const terrain = cells.map((c) => (c === '#' || c === 'm' ? c : '.')) as State['cells'];
   let walker: State = {
     width: w,
     height: h,
@@ -639,6 +807,9 @@ export interface Candidate {
   /** Tall grass cells, and how many change par when flattened to grass on their own. */
   tallCells: number;
   tallThatMatter: number;
+  /** Mud cells, and how many change par (or solvability) when turned to soil on their own. Mud bands only. */
+  mudCells?: number;
+  mudThatMatter?: number;
   score: number;
 }
 
@@ -668,16 +839,30 @@ function moveText(world: WorldSpec, m: { sheep: number; dir: Dir }): string {
  * and the moves their second passes cost carry the component weight, and rocks only a small one
  * (a rockless board is fine there).
  */
-function scoreOf(c: Omit<Candidate, 'score' | 'id'>): number {
+function scoreOf(c: Omit<Candidate, 'score' | 'id'>, routePenalty = 0.8): number {
   const rockShare = c.rocks ? c.rocksThatMatter / c.rocks : 0;
   // Tall grass: the share of single G cells that matter, plus how many moves the second passes cost in all.
   const tallGap = c.parWithout === null ? 3 : Math.min(3, c.par - c.parWithout);
-  const component = c.tallCells
+  // Mud: the share of single mud cells that matter, how far par moves without any mud, then tall grass and rocks.
+  const mudGap = c.parWithout === null ? 3 : Math.min(3, Math.abs(c.par - c.parWithout));
+  const component = c.mudCells
+    ? ((c.mudThatMatter ?? 0) / c.mudCells) * 2 +
+      mudGap * 0.5 +
+      (c.tallCells ? (c.tallThatMatter / c.tallCells) * 1 : 0) +
+      (c.rocks ? rockShare * 0.5 : 0.5)
+    : c.tallCells
     ? (c.tallThatMatter / c.tallCells) * 3 + tallGap * 0.5 + (c.rocks ? rockShare : 1)
     : rockShare * 3;
   return (
-    c.coverage * 4 + component + c.trapRate * 4 + c.deadRatio * 2 - Math.log10(Math.max(1, c.parSolutions)) * 0.8
+    c.coverage * 4 + component + c.trapRate * 4 + c.deadRatio * 2 - Math.log10(Math.max(1, c.parSolutions)) * routePenalty
   );
+}
+
+/** Diagnostics only (stderr): attempts slower than 10 s are logged with the last evaluate() step reached. */
+let evalStep = '';
+function slowLog(what: string, t0: number): void {
+  const secs = (Date.now() - t0) / 1000;
+  if (secs >= 10) console.error(`slow: ${what} took ${secs.toFixed(1)} s`);
 }
 
 function evaluate(
@@ -687,6 +872,7 @@ function evaluate(
   stateCap: number,
 ): { cand?: Omit<Candidate, 'id' | 'seed' | 'bandIndex' | 'attempt' | 'band'>; reason?: string } {
   const lvl = toLevel('cand', rows);
+  evalStep = 'par';
   const res = solve(lvl, { maxDepth: band.par[1] });
   if (!res) return { reason: 'unsolvable within par ceiling' };
   if (res.par < Math.max(4, band.par[0])) return { reason: 'par below range' };
@@ -695,14 +881,28 @@ function evaluate(
   const coverage = grassCells / open;
   if (coverage < band.minCoverage) return { reason: 'coverage' };
 
-  const without = solve(toLevel('no-comp', stripChars(rows, world.mustMatter)), { maxDepth: 80 });
+  // Mud bands bound the searches below: a board that becomes unsolvable makes an unbounded solve() walk
+  // its whole state space, which dominated run time. "Changes par" is decided exactly with fitsWithin
+  // (cleared within par but not within par - 1 means par is unchanged); parWithout is searched to
+  // par + MUD_WITHOUT_SLACK and null means unsolvable or longer than that.
+  evalStep = 'without';
+  const bounded = Boolean(band.mud);
+  const changesPar = (b: Board): boolean => !(fitsWithin(b, res.par) && !fitsWithin(b, res.par - 1));
+  const without = solve(toLevel('no-comp', stripChars(rows, world.mustMatter)), {
+    maxDepth: bounded ? res.par + MUD_WITHOUT_SLACK : 80,
+  });
   const parWithout = without ? without.par : null;
   if (parWithout === res.par) return { reason: 'component does not matter' };
 
+  evalStep = 'rocks';
   let rocksThatMatter = 0;
   rows.forEach((r, y) =>
     [...r].forEach((ch, x) => {
       if (ch !== '#') return;
+      if (bounded) {
+        if (changesPar(setCell(rows, x, y, '.'))) rocksThatMatter++;
+        return;
+      }
       const s = solve(toLevel('one', setCell(rows, x, y, '.')), { maxDepth: 80 });
       if (!s || s.par !== res.par) rocksThatMatter++;
     }),
@@ -711,6 +911,7 @@ function evaluate(
   if (rocks && rocksThatMatter / rocks < band.minRockShare) return { reason: 'rocks that do nothing' };
 
   // Flattening one tall cell can only keep or lower par (every old solution still clears it).
+  evalStep = 'tall';
   let tallThatMatter = 0;
   rows.forEach((r, y) =>
     [...r].forEach((ch, x) => {
@@ -725,9 +926,24 @@ function evaluate(
     return { reason: 'tall grass that does nothing' };
   }
 
+  // Mud: each cell turned to soil on its own (null par = unsolvable counts as mattering).
+  evalStep = 'mud';
+  let mudThatMatter = 0;
+  const mudCells = count(rows, 'm');
+  if (band.mud) {
+    rows.forEach((r, y) =>
+      [...r].forEach((ch, x) => {
+        if (ch !== 'm') return;
+        if (changesPar(setCell(rows, x, y, '.'))) mudThatMatter++;
+      }),
+    );
+    if (mudCells && mudThatMatter / mudCells < (band.minMudShare ?? 0)) return { reason: 'mud that does nothing' };
+  }
+
   // The full state-space walk is the expensive part, so it runs only on boards that passed every cheap check.
   // The accepted W1 set is the same as before this reorder, but the rejection-reason tallies can differ:
   // a board that fails a cheap check and would also hit the state cap is now counted under the cheap reason.
+  evalStep = 'analyse';
   const a = analyse(lvl, stateCap);
   if (a.capped) return { reason: 'state cap hit (raise --cap)' };
   if (a.par !== res.par) throw new Error(`analysis par ${a.par} != solver par ${res.par} for ${rows.join('/')}`);
@@ -751,9 +967,14 @@ function evaluate(
     rocksThatMatter,
     tallCells,
     tallThatMatter,
+    ...(band.mud ? { mudCells, mudThatMatter } : {}),
   };
-  return { cand: { ...base, score: round(scoreOf({ ...base, band: band.name, seed: 0, bandIndex: 0, attempt: 0 })) } };
+  const meta = { band: band.name, seed: 0, bandIndex: 0, attempt: 0 };
+  return { cand: { ...base, score: round(scoreOf({ ...base, ...meta }, world.routePenalty)) } };
 }
+
+/** How far past par a mud band searches for the par without mud. */
+const MUD_WITHOUT_SLACK = 8;
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 
@@ -780,6 +1001,8 @@ function generate(world: WorldSpec, stateCap: number): Candidate[] {
   const reference: Board[] = LEVELS.map((l) => l.rows);
   world.bands.forEach((band, bi) => {
     const reasons = new Map<string, number>();
+    const bandSeed = band.seed ?? world.seed;
+    const bandIndex = band.seedIndex ?? bi;
     let attempt = 0;
     const accepted: Candidate[] = [];
     const t0 = Date.now();
@@ -788,8 +1011,10 @@ function generate(world: WorldSpec, stateCap: number): Candidate[] {
         const secs = Math.round((Date.now() - t0) / 1000);
         console.error(`band ${band.name}: ${accepted.length} accepted / ${attempt} tried, ${secs}s`);
       }
-      const R = rng(attemptSeed(world.seed, bi, attempt));
+      const R = rng(attemptSeed(bandSeed, bandIndex, attempt));
+      const tGen = Date.now();
       const rows = generateBoard(world, band, R);
+      slowLog(`band ${band.name} attempt ${attempt}: generateBoard`, tGen);
       const tally = (r: string) => reasons.set(r, (reasons.get(r) ?? 0) + 1);
       if (!rows) {
         tally('no board');
@@ -804,14 +1029,16 @@ function generate(world: WorldSpec, stateCap: number): Candidate[] {
         tally('near-duplicate');
         continue;
       }
+      const tEval = Date.now();
       const { cand, reason } = evaluate(world, band, rows, stateCap);
+      slowLog(`band ${band.name} attempt ${attempt}: evaluate (${reason ?? 'accepted'}, last step ${evalStep})`, tEval);
       if (!cand) {
         tally(reason ?? 'rejected');
         continue;
       }
       seen.add(canon);
       const id = `${world.world}${band.name.toLowerCase()}-${String(attempt).padStart(4, '0')}`;
-      accepted.push({ id, band: band.name, seed: world.seed, bandIndex: bi, attempt, ...cand });
+      accepted.push({ id, band: band.name, seed: bandSeed, bandIndex, attempt, ...cand });
     }
     const best = spreadByPar(accepted, band.count);
     const inBand = best.length;
@@ -857,7 +1084,9 @@ function renderShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSlot[],
     'Solutions use prototype sheep order (scan order). Par solutions are counted exactly unless marked ">=".',
     'Dead ends: reachable states from which the field can no longer be cleared. Traps: share of moves from',
     'states on a par route that lead into a dead end.',
-    world.mustMatter.includes('G')
+    world.mustMatter.includes('m')
+      ? 'Mud: par with every m turned to soil (must differ from par), and how many single m cells change par when turned to soil alone. Tall grass: single G cells that matter. Rocks: single rocks that matter.'
+      : world.mustMatter.includes('G')
       ? 'Tall grass: par with every G flattened to g, and how many single G cells change par when flattened alone. Rocks: how many single rocks change par when removed.'
       : 'Rocks: par with all rocks turned to soil, and how many single rocks change par when removed.',
     '',
@@ -886,7 +1115,9 @@ function renderShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSlot[],
         '',
         `- par ${c.par}; distinct par solutions ${c.parSolutionsCapped ? '>=' : ''}${c.parSolutions}`,
         `- dead ends ${c.deadStates}/${c.states} states (${pct(c.deadRatio)}); traps on par routes ${pct(c.trapRate)}`,
-        world.mustMatter.includes('G')
+        world.mustMatter.includes('m')
+          ? `- coverage ${pct(c.coverage)} (${c.grassCells} grass); mud ${c.mudCells ?? 0}, par with mud turned to soil ${c.parWithout ?? `unsolvable or over ${c.par + MUD_WITHOUT_SLACK}`} (mud matters: ${c.parWithout === c.par ? 'NO' : 'yes'}), single mud cells that matter ${c.mudThatMatter ?? 0}/${c.mudCells ?? 0}; tall grass ${c.tallCells ? `${c.tallCells} (single G that matter ${c.tallThatMatter}/${c.tallCells})` : 'none'}; rocks that matter ${c.rocksThatMatter}/${c.rocks}`
+          : world.mustMatter.includes('G')
           ? `- coverage ${pct(c.coverage)} (${c.grassCells} grass); tall grass ${c.tallCells}, par with tall grass flattened ${c.parWithout ?? 'unsolvable'}, single G cells that matter ${c.tallThatMatter}/${c.tallCells}; rocks that matter ${c.rocksThatMatter}/${c.rocks}`
           : `- coverage ${pct(c.coverage)} (${c.grassCells} grass); rocks ${c.rocks}, without rocks par ${c.parWithout ?? 'unsolvable'}, single rocks that matter ${c.rocksThatMatter}/${c.rocks}`,
         `- solution: ${c.solution.join(' ')}`,
