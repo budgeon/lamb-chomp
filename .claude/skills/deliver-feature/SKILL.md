@@ -88,7 +88,7 @@ Give the verifier:
 
 If `ui` is flagged, keep Metro running through Verify: the verifier needs it for the Debug Perf Monitor check.
 
-While the verifier runs, keep the stall watch from `references/native-verification.md` armed (re-arm it every 30 minutes). Do the same while an implementer or investigator works on a simulator.
+While the verifier runs, keep the stall watch from `references/native-verification.md` armed (re-arm it every 30 minutes), and keep the Mac awake with `caffeinate` ("Keep the Mac awake" in the same file). Do the same while an implementer or investigator works on a simulator.
 
 - `Overall: PASS`: go to Review.
 - `Overall: FAIL`: send the failures to an implementer, commit, verify again. A flow that is only `FAIL (driver timeout)` is not a code failure: recreate that simulator and have the verifier rerun the flow once before starting a fix loop.
