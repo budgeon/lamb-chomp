@@ -1,7 +1,8 @@
 /// <reference types="jest" />
 /**
  * The field list grouped by world (issue #18, AC4-AC7): one header per world
- * (and a "More fields" header for levels with no world), with the stars earned
+ * (and a "More fields" header for levels with no world; every shipped level now
+ * has a world, so that group is tested with a synthetic tail), with the stars earned
  * out of the group's total, the header accessibility role and label, tiles in
  * play order under their own header, rows that never mix two groups, and the
  * headers' child indices passed to the ScrollView for pinning.
@@ -130,6 +131,18 @@ afterEach(() => {
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => from + k);
 
+/**
+ * Every shipped level has a world (World 5 closed the list), so the world-less "More fields" group is covered with
+ * the shipped levels plus two synthetic levels without a world (real boards, unique ids), as tiles 101-102.
+ */
+const WITH_MORE: Level[] = [
+  ...LEVELS,
+  ...[0, 1].map((i): Level => {
+    const { world: _w, ...board } = LEVELS[i];
+    return { ...board, id: `syn-more-${i + 1}` };
+  }),
+];
+
 describe('FieldList world groups', () => {
   it('renders a header per world with role header and its label (AC4)', () => {
     render(defaultProgress());
@@ -139,7 +152,7 @@ describe('FieldList world groups', () => {
       ['world-header-2', 'World 2, Tall grass, 0 of 60 stars'],
       ['world-header-3', 'World 3, Mud, 0 of 60 stars'],
       ['world-header-4', 'World 4, Flowerbeds, 0 of 60 stars'],
-      ['world-header-more', 'More fields, 0 of 6 stars'],
+      ['world-header-5', 'World 5, Two sheep, 0 of 60 stars'],
     ];
     for (const [id, label] of expected) {
       const header = hostByTestID(id);
@@ -155,10 +168,24 @@ describe('FieldList world groups', () => {
         'World 2 · Tall grass',
         'World 3 · Mud',
         'World 4 · Flowerbeds',
-        'More fields',
+        'World 5 · Two sheep',
       ]),
     );
-    expect(texts).toEqual(expect.arrayContaining(['★ 0 / 60', '★ 0 / 6']));
+    expect(texts).toEqual(expect.arrayContaining(['★ 0 / 60']));
+    // Every shipped level has a world: no "More fields" group.
+    expect(query('world-header-more')).toEqual([]);
+    expect(texts).not.toContain('More fields');
+  });
+
+  it('renders a "More fields" header for levels with no world, after the worlds (AC4, synthetic tail)', () => {
+    render(defaultProgress(), WITH_MORE);
+    const header = hostByTestID('world-header-more');
+    expect(isInside(header, hostByTestID('field-list-scroll'))).toBe(true);
+    expect(header.props.accessibilityRole).toBe('header');
+    expect(header.props.accessible).toBe(true);
+    expect(header.props.accessibilityLabel).toBe('More fields, 0 of 6 stars');
+    expect(hostByTestID('world-header-5').props.accessibilityLabel).toBe('World 5, Two sheep, 0 of 60 stars');
+    expect(visibleTexts()).toEqual(expect.arrayContaining(['More fields', '★ 0 / 6']));
   });
 
   it('puts every tile under its own header, in play order (AC5)', () => {
@@ -176,13 +203,28 @@ describe('FieldList world groups', () => {
       ...tiles(41, 60),
       'world-header-4',
       ...tiles(61, 80),
-      'world-header-more',
-      ...tiles(81, 82),
+      'world-header-5',
+      ...tiles(81, 100),
     ]);
     // Tiles keep their testIDs and labels.
     expect(hostByTestID('field-tile-1').props.accessibilityLabel).toBe(tileLabel(1, undefined, true));
     expect(hostByTestID('field-tile-2').props.accessibilityLabel).toBe('Field 2, locked');
-    expect(hostByTestID('field-tile-82').props.accessibilityLabel).toBe('Field 82, locked');
+    expect(hostByTestID('field-tile-100').props.accessibilityLabel).toBe('Field 100, locked');
+  });
+
+  it('puts world-less tiles under "More fields" after the last world (AC5, synthetic tail)', () => {
+    render(defaultProgress(), WITH_MORE);
+    const ids = testIDsInOrder(hostByTestID('field-list-scroll')).filter(
+      (id) => id.startsWith('world-header-') || id.startsWith('field-tile-'),
+    );
+    expect(ids.slice(ids.indexOf('world-header-5'))).toEqual([
+      'world-header-5',
+      ...range(81, 100).map((n) => `field-tile-${n}`),
+      'world-header-more',
+      'field-tile-101',
+      'field-tile-102',
+    ]);
+    expect(rowContents(101)).toEqual([101, 102, 'gap', 'gap']);
   });
 
   it('never mixes two groups in a row (AC5, synthetic 18 / 15 / 3 levels)', () => {
@@ -216,16 +258,27 @@ describe('FieldList world groups', () => {
     p.fields[LEVELS[42].id] = { stars: 3, badge: true, bestMoves: LEVELS[42].par };
     p.fields[LEVELS[62].id] = { stars: 2, badge: false, bestMoves: 99 };
     p.fields[LEVELS[81].id] = { stars: 1, badge: false, bestMoves: 99 };
+    p.fields[LEVELS[99].id] = { stars: 3, badge: true, bestMoves: LEVELS[99].par };
     p.fields['ghost-id'] = { stars: 3, badge: true, bestMoves: 1 };
     render(p);
     expect(hostByTestID('world-header-1').props.accessibilityLabel).toBe('World 1, Rocks, 5 of 60 stars');
     expect(hostByTestID('world-header-2').props.accessibilityLabel).toBe('World 2, Tall grass, 1 of 60 stars');
     expect(hostByTestID('world-header-3').props.accessibilityLabel).toBe('World 3, Mud, 3 of 60 stars');
     expect(hostByTestID('world-header-4').props.accessibilityLabel).toBe('World 4, Flowerbeds, 2 of 60 stars');
-    expect(hostByTestID('world-header-more').props.accessibilityLabel).toBe('More fields, 1 of 6 stars');
+    expect(hostByTestID('world-header-5').props.accessibilityLabel).toBe('World 5, Two sheep, 4 of 60 stars');
     expect(visibleTexts()).toEqual(
-      expect.arrayContaining(['★ 5 / 60', '★ 1 / 60', '★ 3 / 60', '★ 2 / 60', '★ 1 / 6']),
+      expect.arrayContaining(['★ 5 / 60', '★ 1 / 60', '★ 3 / 60', '★ 2 / 60', '★ 4 / 60']),
     );
+  });
+
+  it('sums the saved stars of the "More fields" group (AC6, synthetic tail)', () => {
+    const p = defaultProgress();
+    p.fields[WITH_MORE[81].id] = { stars: 1, badge: false, bestMoves: 99 };
+    p.fields[WITH_MORE[101].id] = { stars: 2, badge: false, bestMoves: 99 };
+    render(p, WITH_MORE);
+    expect(hostByTestID('world-header-5').props.accessibilityLabel).toBe('World 5, Two sheep, 1 of 60 stars');
+    expect(hostByTestID('world-header-more').props.accessibilityLabel).toBe('More fields, 2 of 6 stars');
+    expect(visibleTexts()).toEqual(expect.arrayContaining(['★ 1 / 60', '★ 2 / 6']));
   });
 
   it('pins exactly the header children of the scroll view (AC7)', () => {
@@ -241,12 +294,28 @@ describe('FieldList world groups', () => {
     expect(childID(6)).toBe('world-header-2');
     expect(childID(12)).toBe('world-header-3');
     expect(childID(18)).toBe('world-header-4');
-    expect(childID(24)).toBe('world-header-more');
-    // Header + 5 rows for each of worlds 1-4, then header + 1 row (2 fields): 26 direct
-    // children, none of them a Fragment, and no other one is a header.
-    expect(children).toHaveLength(26);
+    expect(childID(24)).toBe('world-header-5');
+    // Header + 5 rows for each of worlds 1-5: 30 direct children, none of them a
+    // Fragment, and no other one is a header.
+    expect(children).toHaveLength(30);
     children.forEach((_, k) => {
       if (![0, 6, 12, 18, 24].includes(k)) expect(String(childID(k) ?? '')).not.toMatch(/^world-header-/);
+    });
+  });
+
+  it('pins the "More fields" header too (AC7, synthetic tail)', () => {
+    render(defaultProgress(), WITH_MORE);
+    expect(hostByTestID('field-list-scroll').props.stickyHeaderIndices).toEqual([0, 6, 12, 18, 24, 30]);
+    const children = scrollChildren();
+    const childID = (k: number): unknown => {
+      const c = children[k];
+      return isValidElement<{ testID?: string }>(c) ? c.props.testID : undefined;
+    };
+    expect(childID(30)).toBe('world-header-more');
+    // Worlds 1-5 (30 children), then header + 1 row (2 fields).
+    expect(children).toHaveLength(32);
+    children.forEach((_, k) => {
+      if (![0, 6, 12, 18, 24, 30].includes(k)) expect(String(childID(k) ?? '')).not.toMatch(/^world-header-/);
     });
   });
 
@@ -260,12 +329,13 @@ describe('FieldList world groups', () => {
     const StickyHeader = (require('react-native/Libraries/Components/ScrollView/ScrollViewStickyHeader') as {
       default: ComponentType<Record<string, unknown>>;
     }).default;
-    render(defaultProgress());
+    // Shipped levels plus the synthetic world-less tail, so all six header kinds are checked.
+    render(defaultProgress(), WITH_MORE);
     const headers = scrollChildren().filter(
       (c): c is ReactElement<{ testID?: string }> =>
         isValidElement<{ testID?: string }>(c) && String(c.props.testID ?? '').startsWith('world-header-'),
     );
-    expect(headers).toHaveLength(5);
+    expect(headers).toHaveLength(6);
     act(() => root.unmount());
     const scrollValue = new Animated.Value(0);
     act(() => {
@@ -292,6 +362,7 @@ describe('FieldList world groups', () => {
       ['world-header-2', 'World 2 · Tall grass', '★ 0 / 60'],
       ['world-header-3', 'World 3 · Mud', '★ 0 / 60'],
       ['world-header-4', 'World 4 · Flowerbeds', '★ 0 / 60'],
+      ['world-header-5', 'World 5 · Two sheep', '★ 0 / 60'],
       ['world-header-more', 'More fields', '★ 0 / 6'],
     ]) {
       const header = hostByTestID(id);

@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 /**
- * The field list scrolls (82 fields in five world groups, overflow an iPhone
+ * The field list scrolls (100 fields in five world groups, overflow an iPhone
  * SE): the groups are inside a ScrollView under the fixed header, every tile
  * renders, the bottom safe-area padding is on the scroll content, and on open
  * the list scrolls once so the header of the last open field's world is at the
@@ -100,8 +100,8 @@ afterEach(() => {
 });
 
 describe('FieldList scrolling', () => {
-  it('has 82 fields, all rendered inside the scroll view, with the header outside it', () => {
-    expect(LEVELS.length).toBe(82);
+  it('has 100 fields, all rendered inside the scroll view, with the header outside it', () => {
+    expect(LEVELS.length).toBe(100);
     render(defaultProgress());
     const scroll = scrollHost();
     // A native scroll view (the RN mock renders RCTScrollView), not a plain View.
@@ -110,7 +110,7 @@ describe('FieldList scrolling', () => {
       expect(isInside(byTestID(`field-tile-${n}`), scroll)).toBe(true);
     }
     expect(query(`field-tile-${LEVELS.length + 1}`)).toHaveLength(0);
-    expect(byTestID('field-tile-82').props.accessibilityLabel).toBe('Field 82, locked');
+    expect(byTestID('field-tile-100').props.accessibilityLabel).toBe('Field 100, locked');
     // The header stays fixed: Back and the coins are not in the scroll view.
     expect(isInside(byTestID('field-list-back'), scroll)).toBe(false);
     expect(isInside(byTestID('coin-balance'), scroll)).toBe(false);
@@ -229,13 +229,13 @@ describe('FieldList scrolling', () => {
     ['content last', ['header', 'row', 'viewport', 'content']],
     ['content first', ['content', 'viewport', 'row', 'header']],
   ] as const)('never scrolls past the end of the content (AC11), %s', (_name, order) => {
-    // Fields 1..80 cleared: field 81 (More fields) is the last open one.
+    // Fields 1..80 cleared: field 81 (field-06, first of World 5) is the last open one.
     render(cleared(80));
     expect(byTestID('field-tile-81').props.accessibilityLabel).toBe('Field 81, not cleared');
     sendLayouts(order, {
       viewport: 500,
       content: 1700,
-      header: { id: 'world-header-more', y: 1400 },
+      header: { id: 'world-header-5', y: 1400 },
       row: { tile: 81, y: 1456, height: 100 },
     });
     expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -302,7 +302,7 @@ describe('FieldList scrolling', () => {
       sendLayouts(order, {
         viewport: 500,
         content: 1700,
-        header: { id: 'world-header-more', y: 1400 },
+        header: { id: 'world-header-5', y: 1400 },
         row: { tile: 81, y: 1456, height: 100 },
       });
       expect(scrollTo).toHaveBeenCalledWith({ y: 1200, animated: false });

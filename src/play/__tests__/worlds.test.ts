@@ -51,19 +51,19 @@ function layout(...spec: [unknown, number][]): { id: string; world?: unknown }[]
 }
 
 describe('shipped world data (AC1)', () => {
-  it('fields 1-20 are world 1, 21-40 world 2, 41-60 world 3 (field-04 first), 61-80 world 4 (field-05 first, field-07 at 75), and 81-82 (field-06, field-08) have no world', () => {
-    expect(LEVELS).toHaveLength(82);
+  it('fields 1-20 are world 1, 21-40 world 2, 41-60 world 3 (field-04 first), 61-80 world 4 (field-05 first, field-07 at 75), 81-100 world 5 (field-06 first, field-08 at 95), and no field is without a world', () => {
+    expect(LEVELS).toHaveLength(100);
     for (let i = 0; i < 20; i++) expect([i, LEVELS[i].world]).toEqual([i, 1]);
     for (let i = 20; i < 40; i++) expect([i, LEVELS[i].world]).toEqual([i, 2]);
     for (let i = 40; i < 60; i++) expect([i, LEVELS[i].world]).toEqual([i, 3]);
     for (let i = 60; i < 80; i++) expect([i, LEVELS[i].world]).toEqual([i, 4]);
+    for (let i = 80; i < 100; i++) expect([i, LEVELS[i].world]).toEqual([i, 5]);
     expect(LEVELS[40].id).toBe('field-04');
     expect(LEVELS[60].id).toBe('field-05');
     expect(LEVELS[74].id).toBe('field-07');
-    expect(LEVELS.slice(80).map((l) => l.id)).toEqual(['field-06', 'field-08']);
-    for (const l of LEVELS.slice(80)) {
-      expect([l.id, Object.prototype.hasOwnProperty.call(l, 'world')]).toEqual([l.id, false]);
-    }
+    expect(LEVELS[80].id).toBe('field-06');
+    expect(LEVELS[94].id).toBe('field-08');
+    expect(LEVELS.filter((l) => !Object.prototype.hasOwnProperty.call(l, 'world')).map((l) => l.id)).toEqual([]);
   });
 
   it('every entry has only the keys id, par, hint, rows and world', () => {
@@ -74,14 +74,27 @@ describe('shipped world data (AC1)', () => {
 });
 
 describe('groupByWorld (AC2)', () => {
-  it('groups the shipped levels into worlds 1, 2, 3, 4 and the world-less rest', () => {
+  it('groups the shipped levels into worlds 1, 2, 3, 4 and 5, with no world-less group', () => {
     expect(groupByWorld(LEVELS)).toEqual([
       { world: 1, indices: range(0, 20) },
       { world: 2, indices: range(20, 40) },
       { world: 3, indices: range(40, 60) },
       { world: 4, indices: range(60, 80) },
-      { world: null, indices: range(80, 82) },
+      { world: 5, indices: range(80, 100) },
     ]);
+  });
+
+  it('puts world-less levels after the worlds in a last group (synthetic: 20 x 5 worlds, then 2 with no world)', () => {
+    const levels = runs([1, 20], [2, 20], [3, 20], [4, 20], [5, 20], [undefined, 2]);
+    expect(groupByWorld(levels)).toEqual([
+      { world: 1, indices: range(0, 20) },
+      { world: 2, indices: range(20, 40) },
+      { world: 3, indices: range(40, 60) },
+      { world: 4, indices: range(60, 80) },
+      { world: 5, indices: range(80, 100) },
+      { world: null, indices: range(100, 102) },
+    ]);
+    expect(worldProblems(levels)).toEqual([]);
   });
 
   it('groups by runs of world, not by position (18, 15, 3)', () => {
@@ -196,7 +209,25 @@ describe('groupStars (AC6)', () => {
       { stars: 1, total: 60 },
       { stars: 3, total: 60 },
       { stars: 2, total: 60 },
-      { stars: 1, total: 6 },
+      { stars: 1, total: 60 },
+    ]);
+  });
+
+  it('sums a world-less group like any other (synthetic levels)', () => {
+    const levels = runs([1, 15], [undefined, 2]);
+    const synGroups = groupByWorld(levels);
+    const saved: Progress = {
+      ...defaultProgress(),
+      fields: {
+        [levels[0].id]: { stars: 3, badge: true, bestMoves: levels[0].par },
+        [levels[15].id]: { stars: 2, badge: false, bestMoves: levels[15].par + 2 },
+        [levels[16].id]: { stars: 1, badge: false, bestMoves: 99 },
+      },
+    };
+    expect(synGroups.map((g) => g.world)).toEqual([1, null]);
+    expect(synGroups.map((g) => groupStars(saved, levels, g))).toEqual([
+      { stars: 3, total: 45 },
+      { stars: 3, total: 6 },
     ]);
   });
 
@@ -211,7 +242,7 @@ describe('groupStars (AC6)', () => {
       { stars: 0, total: 60 },
       { stars: 0, total: 60 },
       { stars: 0, total: 60 },
-      { stars: 0, total: 6 },
+      { stars: 0, total: 60 },
     ]);
   });
 });
