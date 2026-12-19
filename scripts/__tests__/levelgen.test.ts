@@ -40,9 +40,11 @@ describe('two-sheep search', () => {
     }
   });
 
-  it('field-06: analyseTwoSheep walks the same state graph as analyse()', () => {
-    const level = LEVELS.find((l) => l.id === 'field-06');
-    if (!level) throw new Error('field-06 missing');
+  // field-06 has rocks only; w5-14 adds tall grass and flowerbeds, so it also
+  // covers the tall-grass masks and the trample flag behind deadStates and trapMoves.
+  it.each(['field-06', 'w5-14'])('%s: analyseTwoSheep walks the same state graph as analyse()', (id) => {
+    const level = LEVELS.find((l) => l.id === id);
+    if (!level) throw new Error(`${id} missing`);
     const a = analyse(level, 3_000_000);
     const b = analyseTwoSheep(level, 3_000_000);
     for (const k of ['par', 'parSolutions', 'states', 'deadStates', 'optimalMoves', 'trapMoves', 'capped'] as const) {

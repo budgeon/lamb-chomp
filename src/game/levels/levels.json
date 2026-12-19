@@ -1238,7 +1238,7 @@
     "id": "field-08",
     "world": 5,
     "par": 13,
-    "hint": "Last field. Two sheep and every obstacle.",
+    "hint": "Two sheep and every obstacle: rocks, tall grass, mud and flowers.",
     "rows": [
       "gggg#g",
       "g..m#g",
