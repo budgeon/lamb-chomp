@@ -3,17 +3,17 @@
 # on device, and that the grid scrolls to the last tile. Labels, locks and
 # swipes on the list are also covered by Jest (App.progress.test.tsx,
 # FieldList.scroll.test.tsx); this flow checks the real touch handling.
-# World headers (issue #18, AC12): the list is grouped into World 1, World 2,
-# World 3 and More fields, each under a header with its stars. The current
-# world's header stays pinned under the fixed "Fields" bar while scrolling.
-# Pin check: World 3 (64 fields, D8) now sits above the More fields group,
-# which has one row (4 fields) instead of two. With World 2's numbers (about
-# 410 pt of a 488 pt world showed above a two-row More fields on the SE), about
-# 500 pt of World 3 (also 20 fields) shows above it at the end of the list, so
-# World 3's header is at or just above the top edge there: the `world-header-3`
-# assertion after reaching tile 64 is a pin test only if it lands above the
-# viewport (estimate, not measured). On the Pro Max it is a layout check,
-# backed by the Jest AC7 test (stickyHeaderIndices) and the screenshots.
+# World headers (issue #18, AC12): the list is grouped into Worlds 1-4 and
+# More fields, each under a header with its stars. The current world's header
+# stays pinned under the fixed "Fields" bar while scrolling.
+# Pin check: World 4 (82 fields, D8) now sits above the More fields group,
+# which still has one row (2 fields now, 4 before). As with World 3 last time
+# (about 500 pt of a 20-field world shows above a one-row More fields on the
+# SE), World 4's header is at or just above the top edge at the end of the
+# list: the `world-header-4` assertion after reaching tile 82 is a pin test
+# only if it lands above the viewport (estimate, not measured). On the Pro Max
+# it is a layout check, backed by the Jest AC7 test (stickyHeaderIndices) and
+# the screenshots.
 appId: com.lambchomp.app
 name: Field list opens over a field and Back returns to it
 tags:
@@ -76,16 +76,16 @@ tags:
 - assertVisible: {id: "world-header-2", text: "World 2, Tall grass, 0 of 60 stars"}
 - takeScreenshot: field-list-world-2
 
-# On to the last tile (64 fields overflow the SE): the More fields group with
-# tile 64 locked. World 3's header stays on screen (see the header comment),
+# On to the last tile (82 fields overflow the SE): the More fields group with
+# tile 82 locked. World 4's header stays on screen (see the header comment),
 # and the fixed bar (Back, coins) stays on screen.
 - scrollUntilVisible:
-    element: {id: "field-tile-64"}
+    element: {id: "field-tile-82"}
     direction: DOWN
     timeout: 20000
-- assertVisible: {id: "world-header-more", text: "More fields, 0 of 12 stars"}
-- assertVisible: {id: "field-tile-64", text: "Field 64, locked", enabled: false}
-- assertVisible: {id: "world-header-3", text: "World 3, Mud, 0 of 60 stars"}
+- assertVisible: {id: "world-header-more", text: "More fields, 0 of 6 stars"}
+- assertVisible: {id: "field-tile-82", text: "Field 82, locked", enabled: false}
+- assertVisible: {id: "world-header-4", text: "World 4, Flowerbeds, 0 of 60 stars"}
 - assertVisible: {id: "field-list-back"}
 - assertVisible: {id: "coin-balance", text: "0 coins"}
 - takeScreenshot: field-list-more

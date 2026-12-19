@@ -331,7 +331,7 @@ describe('App clear, save and Next (AC6, AC7, AC8)', () => {
     expect(savedProgress()).toEqual(FIELD_1_CLEARED);
   });
 
-  it('field-07 (via startField) cleared at par: Next opens field-08, and the save records field-07', () => {
+  it('field-07 (via startField) cleared at par: Next opens w4-16, and the save records field-07', () => {
     launch(null, F7_NUMBER);
     play('LDRURDLRUDLD');
     expect(label('clear-stars')).toBe('3 of 3 stars');
@@ -341,9 +341,10 @@ describe('App clear, save and Next (AC6, AC7, AC8)', () => {
     press('next-field-button');
     layoutPaddock();
     expect(textOf('field-title')).toBe(`Field ${F7_NUMBER + 1}`);
-    expect(levelIndex('field-08')).toBe(F7_NUMBER); // field-08 follows field-07
+    expect(levelIndex('w4-16')).toBe(F7_NUMBER); // w4-16 follows field-07 (World 4, slot 16)
     expect(textOf('moves-count')).toBe('0');
-    expect(textOf('star-targets')).toBe('3★ ≤ 15 · 2★ ≤ 19');
+    expect(label('sheep-0')).toBe(startLabel(F7_NUMBER)); // fresh: the sheep is on its starting cell
+    expect(textOf('star-targets')).toBe('3★ ≤ 17 · 2★ ≤ 20'); // par 14
   });
 });
 
