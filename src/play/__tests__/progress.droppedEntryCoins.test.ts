@@ -70,6 +70,25 @@ describe('issue #12: a dropped entry does not pay its first-clear coins twice', 
     expect(progress.coins).toBe(valueOf(progress));
   });
 
+  it.each<[string, unknown, number, number, Record<string, unknown>]>([
+    // [case, saved field-01 entry, saved coins (its claimed payout), loaded coins, loaded fields]
+    ['a non-object entry "x"', 'x', 25, 0, {}],
+    ['a null entry', null, 25, 0, {}],
+    ['a missing bestMoves', { stars: 3, badge: true }, 25, 0, {}],
+    ['a non-integer bestMoves 5.5', { stars: 3, badge: true, bestMoves: 5.5 }, 25, 0, {}],
+    // {2, badge} claims 15 + 5; it loads as {2, no badge}, worth 15.
+    ['a badge on 2 stars', { stars: 2, badge: true, bestMoves: 7 }, 20, 15, { 'field-01': { stars: 2, badge: false, bestMoves: 7 } }],
+    // No badge key: loads as {3, no badge}, worth 20; the saved 25 included the badge (review-1, #12).
+    ['no badge key', { stars: 3, bestMoves: 5 }, 25, 20, { 'field-01': { stars: 3, badge: false, bestMoves: 5 } }],
+  ])('%s: a par replay of field-01 leaves 25 coins, not more', (_case, entry, saved, loadedCoins, loadedFields) => {
+    const { loaded, progress } = replayAtPar({ version: 1, coins: saved, fields: { 'field-01': entry } });
+    expect(loaded.fields).toEqual(loadedFields);
+    expect(loaded.coins).toBe(loadedCoins);
+    expect(progress.fields['field-01']).toEqual({ stars: 3, badge: true, bestMoves: 5 });
+    expect(progress.coins).toBe(25);
+    expect(progress.coins).toBe(valueOf(progress));
+  });
+
   it('a missing fields key backs no coins: a par replay of field-01 leaves 25, not 50', () => {
     const { loaded, progress } = replayAtPar({ version: 1, coins: 25 });
     expect(loaded).toEqual({ version: 1, coins: 0, fields: {} });
