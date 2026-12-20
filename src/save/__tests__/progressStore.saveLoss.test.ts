@@ -16,11 +16,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { LEVELS } from '../../game';
+import { levelById } from '../../game/__testutils__/levels';
 import { ECONOMY } from '../../economy/config';
 import { parseProgress, recordClear } from '../../play/progress';
 import type { Progress } from '../../play/progress';
-import { createProgressStore } from '../progressStore';
+import { TEMP_NAME, createProgressStore } from '../progressStore';
 import type { ProgressIO } from '../progressStore';
 
 const GOOD_SAVE = fs.readFileSync(
@@ -120,7 +120,7 @@ function ioFor(disk: FakeDisk): ProgressIO {
 
 /** One clear of a field not in the good save, built on `p` the way App.onClear does. */
 function clearOne(p: Progress): Progress {
-  const level = LEVELS[3]; // field-04
+  const level = levelById('field-04');
   return recordClear(p, level, level.par, ECONOMY.earn).progress;
 }
 
@@ -186,6 +186,49 @@ describe('issue #10, part 2: a kill in the middle of a save', () => {
       expect({ crashAtOp: k, corrupt: next.corrupt }).toEqual({ crashAtOp: k, corrupt: false });
       expectGoodSaveKept(next.progress);
       expect([GOOD.coins, after.coins]).toContain(next.progress.coins);
+    }
+  });
+
+  // Issue #13: the same loop from the state a first save killed after its temp
+  // write leaves behind, 'temp complete, main missing'. The load reads the
+  // temp file, and the next save first promotes it to progress.json, then
+  // saves as usual: today 4 mutating ops (the promoting rename, the temp
+  // write, the delete of progress.json and the move over it). Not asserted
+  // exactly, so a change in the sequence fails on behaviour, not on a count.
+  it('from a complete temp file and no progress.json, every crash point keeps the old or the new progress', () => {
+    const tempOnly = () => {
+      const disk = new FakeDisk();
+      disk.files.set(TEMP_NAME, GOOD_SAVE);
+      return disk;
+    };
+    const probe = tempOnly();
+    const probeStore = createProgressStore(ioFor(probe));
+    const loaded = probeStore.load();
+    expect(loaded.corrupt).toBe(false);
+    expectGoodSaveKept(loaded.progress);
+    const after = clearOne(loaded.progress);
+    expect(probeStore.save(after)).toBe(true);
+    const opsPerSave = probe.ops;
+    expect(opsPerSave).toBeGreaterThan(0);
+
+    for (let k = 1; k <= opsPerSave; k++) {
+      const disk = tempOnly();
+      disk.killAtOp = k;
+      const store = createProgressStore(ioFor(disk));
+      store.save(clearOne(store.load().progress));
+      expect(disk.dead).toBe(true);
+
+      disk.relaunch();
+      const next = createProgressStore(ioFor(disk)).load();
+      expect({ crashAtOp: k, corrupt: next.corrupt }).toEqual({ crashAtOp: k, corrupt: false });
+      // The good save's fields, with the crash point in the message.
+      const kept = Object.fromEntries(Object.keys(GOOD.fields).map((id) => [id, next.progress.fields[id]]));
+      expect({ crashAtOp: k, fields: kept }).toEqual({ crashAtOp: k, fields: GOOD.fields });
+      expectGoodSaveKept(next.progress);
+      expect({ crashAtOp: k, coinsOk: [GOOD.coins, after.coins].includes(next.progress.coins) }).toEqual({
+        crashAtOp: k,
+        coinsOk: true,
+      });
     }
   });
 });

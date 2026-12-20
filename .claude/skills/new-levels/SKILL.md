@@ -51,6 +51,8 @@ If fewer viable candidates than the count survive, regenerate with adjusted spec
 
 It writes the picked levels into `src/game/levels/` in the existing format, with stored par. Every new level gets `"world": N`. A prototype field moved into this world (for example `field-04` into World 3) gets `"world": N` added and no other change. Then it runs `npm run gate:levels` and `npm run gate`. Commit on the branch.
 
+A run that changes world sizes or slots must also update the shipped-data pins in `src/play/__tests__/worlds.test.ts` (its AC1 and AC2 tests) and the field-count assertions in the Maestro field-list flows (`field-list.yaml`, `field-list-worlds.yaml`) to the new layout. That edit is expected and is not weakening a test: those tests pin the shipped layout on purpose.
+
 ### 7. Verify (`feature-verifier`) and Review (`feature-reviewer`)
 
 Same rules as `/deliver-feature`: the subagents do this, never you, and the PR hook checks their `Overall: PASS` / `Verdict: APPROVE` / `Commit:` lines. That includes fresh simulators with Reduce Motion before every Verify, Maestro only through `scripts/maestro-flow.sh` / `scripts/maestro-suite.sh`, and the stall watch plus `caffeinate` while the verifier runs. Acceptance source is `brief.md` plus the owner's picks in `state.md`. The verifier also screenshots the first new level and the world's last level on both simulators. The reviewer checks that shipped levels were not changed (apart from a `world` added to a prototype field the brief moves), every par is the true minimum, order matches the picks, and every `world` value is right.

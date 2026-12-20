@@ -1,10 +1,10 @@
-# Journey: input probes, one finger at a time (field 6, then field 1).
+# Journey: input probes, one finger at a time (field-06 (Field 81), then Field 1).
 #   Part 1 (two-sheep AC9): the 16 pt threshold is measured per finger from
 #   touch-down. Started on grass, a short swipe does nothing and a longer one
 #   moves the selected sheep. Started on sheep 2, a short swipe is a tap (it
 #   selects sheep 2 without a move) and a longer one moves sheep 2.
 #   Part 2 (AC12, one finger): a long press on a sheep changes nothing.
-#   Part 3 (owner condition on the T5 decision), on field 1: five swipes back
+#   Part 3 (owner condition on the T5 decision), on Field 1: five swipes back
 #   to back with the shortest gap Maestro can send, every one counted.
 #
 # Probe lengths are horizontal percentages, so the length in points is the
@@ -35,7 +35,7 @@
 #   gSgggg
 #   ggSgg#
 appId: com.lambchomp.app
-name: Field 6 per-finger threshold and long press, rapid swipes on field 1
+name: field-06 (Field 81) per-finger threshold and long press, rapid swipes on Field 1
 tags:
   - journey
 ---
@@ -109,12 +109,12 @@ tags:
 # element lookup before a swipe) with no wait between them. Par is the true
 # minimum, so the field can only be cleared in 5 moves if all five swipes
 # count: one dropped swipe leaves grass, or takes more moves.
-# This runs on field 1, not field 6: Maestro waits for the screen to settle
-# before each swipe (waitToSettleTimeoutMs: 0 does not skip it on iOS), and
-# the selected sheep's bob on a two-sheep field keeps the screen moving, so on
-# field 6 the gap grew to about 5.6 s. On field 1 the measured gap from one
-# lift to the next touch-down was 384-550 ms on the SE (Debug), the shortest
-# Maestro can send (.delivery/evidence/t8/rapid-gap-log.txt).
+# This runs on Field 1, not field-06 (Field 81): Maestro waits for the screen
+# to settle before each swipe (waitToSettleTimeoutMs: 0 does not skip it on
+# iOS), and the selected sheep's bob on a two-sheep field keeps the screen
+# moving, so on field-06 (Field 81) the gap grew to about 5.6 s. On Field 1 the
+# measured gap from one lift to the next touch-down was 384-550 ms on the SE
+# (Debug), the shortest Maestro can send (.delivery/evidence/t8/rapid-gap-log.txt).
 # Known, accepted gap (owner, T5 decision): the touch handler is failed about
 # 16 ms after the last finger lifts, so a touch that lands within about 16 ms
 # of a lift is dropped. Maestro cannot get that close; the owner's MANUAL

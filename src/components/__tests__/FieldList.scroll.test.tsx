@@ -337,5 +337,46 @@ describe('FieldList scrolling', () => {
       expect(scrollTo).toHaveBeenCalledTimes(1);
       expect(scrollTo).toHaveBeenCalledWith({ y: 600, animated: false });
     });
+
+    // Issue #24 (AC1): if the player starts dragging between the two syncs,
+    // their scroll already drives the headers natively; a second setValue with
+    // the open-time offset would move them back until the next scroll event.
+    it('skips the second sync when the player starts dragging after the first', () => {
+      // The drag begins right after the first sync, before the next commit.
+      setValue.mockImplementationOnce(() => scrollHost().props.onScrollBeginDrag({ nativeEvent: {} }));
+      render(cleared(80));
+      sendLayouts(['header', 'row', 'viewport', 'content'], {
+        viewport: 500,
+        content: 1700,
+        header: { id: 'world-header-5', y: 1400 },
+        row: { tile: 81, y: 1456, height: 100 },
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 1200, animated: false });
+      expect(setValue.mock.calls).toEqual([[1200]]);
+      // Later layouts add nothing.
+      act(() => scrollHost().props.onLayout(layoutEvent(0, 400)));
+      act(() => scrollHost().props.onContentSizeChange(358, 1800));
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(setValue).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // Issue #24 (AC3): getScrollResponder is itself guarded. Outside the
+  // describe above, so its getScrollResponder spy is not in place. Jest 30's
+  // replaceProperty refuses function properties, so the method is swapped by
+  // hand and put back in finally.
+  it('still scrolls, without throwing, when the ScrollView has no getScrollResponder', () => {
+    const proto = ScrollView.prototype as unknown as { getScrollResponder?: unknown };
+    const original = proto.getScrollResponder;
+    proto.getScrollResponder = undefined;
+    try {
+      render(cleared(20));
+      sendLayouts(['viewport', 'content', 'header', 'row'], world2);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 600, animated: false });
+    } finally {
+      proto.getScrollResponder = original;
+    }
   });
 });

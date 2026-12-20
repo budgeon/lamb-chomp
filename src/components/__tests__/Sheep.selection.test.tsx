@@ -29,11 +29,13 @@ jest.mock('react-native-reanimated/src/mutables.native.ts', () =>
 );
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual('react-native');
+  const actualWithTiming = jest.requireActual('react-native-reanimated/src/animation/timing.ts').withTiming;
   return {
     __esModule: true,
     default: { View },
     Easing: jest.requireActual('react-native-reanimated/src/Easing.ts').Easing,
-    withTiming: jest.requireActual('react-native-reanimated/src/animation/timing.ts').withTiming,
+    // The real withTiming, wrapped so a test can see the bob's settle (#15).
+    withTiming: jest.fn((...a: unknown[]) => actualWithTiming(...a)),
     useSharedValue: jest.requireActual('react-native-reanimated/src/hook/useSharedValue.ts')
       .useSharedValue,
     useAnimatedStyle: () => ({}),
@@ -44,6 +46,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 const reanimated = jest.requireMock('react-native-reanimated') as {
+  withTiming: jest.Mock;
   withRepeat: jest.Mock;
   useReducedMotion: jest.Mock;
   cancelAnimation: jest.Mock;
@@ -84,6 +87,7 @@ const one = (id: string): TestInstance => {
 beforeEach(() => {
   jest.useFakeTimers();
   reanimated.withRepeat.mockClear();
+  reanimated.withTiming.mockClear();
   reanimated.cancelAnimation.mockClear();
   reanimated.useReducedMotion.mockReset();
   reanimated.useReducedMotion.mockReturnValue(false);
@@ -199,5 +203,43 @@ describe('the bob (AC22, A5)', () => {
     expect(reanimated.cancelAnimation).toHaveBeenCalled();
     expect(reanimated.withRepeat).toHaveBeenCalledTimes(1);
     one('sheep-0-selected');
+  });
+
+  /** The withTiming calls that ease the lift to the ground: to 0 over 200 ms. */
+  const settles = () =>
+    reanimated.withTiming.mock.calls
+      .map((args, k) => ({ args, order: reanimated.withTiming.mock.invocationCallOrder[k] }))
+      .filter(({ args }) => args[0] === 0 && (args[1] as { duration?: number })?.duration === 200);
+
+  // Issue #15: the sheep eases down instead of dropping up to 6% of a cell in one frame.
+  it('when the field stops being playable, the sheep eases back to the ground', async () => {
+    await render(FIELD6, 0);
+    expect(reanimated.withRepeat).toHaveBeenCalledTimes(1);
+    reanimated.cancelAnimation.mockClear();
+    reanimated.withTiming.mockClear();
+    await render(FIELD6, 0, { playable: false });
+    expect(reanimated.cancelAnimation).toHaveBeenCalled();
+    const eased = settles();
+    expect(eased).toHaveLength(1);
+    // The repeat is cancelled first, then the ease starts from where it stopped.
+    expect(eased[0].order).toBeGreaterThan(reanimated.cancelAnimation.mock.invocationCallOrder[0]);
+    // The bob's own sine in-out easing (not exported, so compared by behaviour):
+    // inOut(sin) is symmetric, so f(0.25) = 1 - f(0.75) and f(0.5) = 0.5.
+    const easing = (eased[0].args[1] as { easing: (t: number) => number }).easing;
+    const sinInOut = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+    for (const t of [0.25, 0.5, 0.75]) expect(easing(t)).toBeCloseTo(sinInOut(t), 6);
+    expect(reanimated.withRepeat).toHaveBeenCalledTimes(1);
+  });
+
+  it('when the selection moves to the other sheep, the first eases down and the second starts', async () => {
+    await render(FIELD6, 0);
+    expect(reanimated.withRepeat).toHaveBeenCalledTimes(1);
+    reanimated.cancelAnimation.mockClear();
+    reanimated.withTiming.mockClear();
+    await render(FIELD6, 1);
+    // Only sheep 0's bob turned off; sheep 1's effect starts a new bob.
+    expect(settles()).toHaveLength(1);
+    expect(reanimated.cancelAnimation).toHaveBeenCalledTimes(1);
+    expect(reanimated.withRepeat).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,12 +1,14 @@
 /// <reference types="jest" />
 /**
- * Purity guards (AC17, AC20). The play modules in `src/play`, the rules in
- * `src/game` and the save logic in `src/save/progressStore.ts` stay plain
+ * Purity guards (AC17, AC20). The play modules in `src/play`, the input
+ * logic in `src/input` (finger tracking and swipe classification), the rules
+ * in `src/game` and the save logic in `src/save/progressStore.ts` stay plain
  * TypeScript: no React, React Native or Expo imports, and no timers in
- * `src/play`. Timing belongs to the components (Reanimated), not the reducer.
+ * `src/play` or `src/input`. Timing belongs to the components (Reanimated),
+ * not the reducer or the gesture logic.
  *
- * Every non-test file under `src/play` and `src/game` is scanned, so a new
- * module is covered without editing this test. `expo-file-system` may only be
+ * Every non-test file under `src/play`, `src/input` and `src/game` is
+ * scanned, so a new module is covered without editing this test. `expo-file-system` may only be
  * imported under `src/save/` (the save adapter, `progressFile.ts`).
  *
  * Read-only: this reads source text and adds no test to `src/game`.
@@ -18,6 +20,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 const SRC_DIR = path.join(ROOT, 'src');
 const PLAY_DIR = path.join(SRC_DIR, 'play');
 const GAME_DIR = path.join(SRC_DIR, 'game');
+const INPUT_DIR = path.join(SRC_DIR, 'input');
 const SAVE_DIR = path.join(SRC_DIR, 'save');
 const PROGRESS_STORE = path.join(SAVE_DIR, 'progressStore.ts');
 
@@ -59,6 +62,7 @@ const base = (f: string) => path.basename(f).replace(/\.tsx?$/, '');
 describe('purity (AC17, AC20)', () => {
   const play = sourceFiles(PLAY_DIR, true);
   const game = sourceFiles(GAME_DIR, true);
+  const input = sourceFiles(INPUT_DIR, true);
 
   it('the scans read the files they are meant to', () => {
     expect(play.map(base)).toEqual(
@@ -66,19 +70,21 @@ describe('purity (AC17, AC20)', () => {
     );
     expect(play.some((f) => f.includes(`${path.sep}__tests__${path.sep}`))).toBe(false);
     expect(game.map(base)).toEqual(expect.arrayContaining(['rules', 'solver', 'rating']));
+    expect(input.map(base)).toEqual(expect.arrayContaining(['gesture', 'swipe']));
+    expect(input.some((f) => f.includes(`${path.sep}__tests__${path.sep}`))).toBe(false);
     expect(fs.existsSync(PROGRESS_STORE)).toBe(true);
   });
 
-  it('play modules, src/game and progressStore import no React, React Native or Expo; play modules use no timers', () => {
+  it('play modules, src/input, src/game and progressStore import no React, React Native or Expo; play and input modules use no timers', () => {
     const badImports: string[] = [];
-    for (const f of [...play, ...game, PROGRESS_STORE]) {
+    for (const f of [...play, ...input, ...game, PROGRESS_STORE]) {
       for (const spec of specifiers(fs.readFileSync(f, 'utf8'))) {
         if (FORBIDDEN_IMPORT.some((re) => re.test(spec))) badImports.push(`${rel(f)}: '${spec}'`);
       }
     }
 
     const timers: string[] = [];
-    for (const f of play) {
+    for (const f of [...play, ...input]) {
       const m = stripComments(fs.readFileSync(f, 'utf8')).match(TIMERS);
       if (m) timers.push(`${rel(f)}: ${m[1]}`);
     }

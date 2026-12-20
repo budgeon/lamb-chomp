@@ -75,5 +75,8 @@ tags:
 # frames as visible, and once World 2's header is pinned it pushes World 1's
 # header up to just above the viewport, behind the fixed top bar, so an
 # assertNotVisible on world-header-1 would fail falsely (plan T4 fallback).
+# A `below: {id: "field-list-back"}` relative selector does not help: in
+# Maestro 2.12.1 `below:` compares only top edges, so the header clipped
+# behind the bar still matches (cleanup batch #24, spec AC5 fallback).
 - assertNotVisible: {id: "field-tile-1"}
 - takeScreenshot: field-list-lands-world-2

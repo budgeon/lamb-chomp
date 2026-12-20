@@ -29,6 +29,7 @@ interface Props {
   /**
    * Whether the selected sheep bobs: true only for the selected sheep of a
    * two-sheep field that is neither failed nor cleared (A5). Off with Reduce Motion.
+   * When it turns off, the sheep eases back to the ground (BOB_SETTLE_MS).
    */
   bob?: boolean;
   /** VoiceOver `activate` on a two-sheep field chooses this sheep. */
@@ -40,6 +41,8 @@ const BOB_MS = 550;
 /** The bob lifts the sheep by this share of the cell (prototype: 6%). */
 const BOB_LIFT = 0.06;
 const BOB_EASING = Easing.inOut(Easing.sin);
+/** When the bob turns off, the sheep eases back to the ground over this long (#15). */
+const BOB_SETTLE_MS = 200;
 /** Ink (`palette.ink`) at about 35%: the ring's thin dark under-stroke. */
 const RING_EDGE = 'rgba(35, 33, 31, 0.35)';
 const ACTIVATE = [{ name: 'activate' }] as const;
@@ -106,6 +109,12 @@ export function Sheep({ view, cell, cols, run, onRunEnd, bob = false, onSelect }
 
   // The bob: a repeating withTiming on the UI thread, never JS timers. Read once
   // at launch by Reanimated, so a Reduce Motion change applies after a relaunch.
+  // On every bob-off (fail, clear, the selection moving to the other sheep) the
+  // repeat is cancelled where it is and the sheep eases back to the ground,
+  // also on the UI thread, instead of dropping in one frame (#15). A bob that
+  // starts again mid-ease starts from the ground, as before. A sheep that never
+  // bobs runs a 0-to-0 ease at mount: invisible, and simpler than tracking the
+  // previous value.
   const reduced = useReducedMotion();
   const lift = useSharedValue(0);
   const bobbing = bob && !reduced;
@@ -121,7 +130,7 @@ export function Sheep({ view, cell, cols, run, onRunEnd, bob = false, onSelect }
       );
     } else {
       cancelAnimation(lift);
-      lift.set(0);
+      lift.set(withTiming(0, { duration: BOB_SETTLE_MS, easing: BOB_EASING }));
     }
   }, [bobbing, cell, lift]);
   const bobbed = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() }] }));

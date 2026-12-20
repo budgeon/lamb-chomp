@@ -141,7 +141,10 @@ export function parseProgress(
     for (const id of Object.keys(doc.fields)) {
       const rawEntry = doc.fields[id];
       const entry = cleanEntry(rawEntry, pars.get(id));
-      if (!entry || (rawEntry as Json).stars !== entry.stars || (rawEntry as Json).badge !== entry.badge) lost = true;
+      const dropped = !entry;
+      const starsCorrected = !!entry && (rawEntry as Json).stars !== entry.stars;
+      const badgeCorrected = !!entry && (rawEntry as Json).badge !== entry.badge;
+      if (dropped || starsCorrected || badgeCorrected) lost = true;
       // defineProperty, not assignment, so an id such as "__proto__" stays plain data.
       if (entry) Object.defineProperty(fields, id, { value: entry, enumerable: true, writable: true, configurable: true });
     }
