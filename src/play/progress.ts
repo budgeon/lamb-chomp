@@ -76,14 +76,19 @@ const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null 
 const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const has = (o: object, key: string) => Object.prototype.hasOwnProperty.call(o, key);
 
-/** A clean entry, or null when it must be dropped. `par` is undefined for an unknown id. */
+/**
+ * A clean entry, or null when it must be dropped. `par` is undefined for an unknown id.
+ * For a known id, stars and badge are re-derived from bestMoves (`rateClear`, D7),
+ * since honest play always stores that rating (#36).
+ */
 function cleanEntry(raw: unknown, par: number | undefined): FieldBest | null {
   if (!isObject(raw)) return null;
   const { stars, badge, bestMoves } = raw;
   if (stars !== 1 && stars !== 2 && stars !== 3) return null;
   if (!isNonNegInt(bestMoves) || bestMoves < 1) return null;
   if (par !== undefined && bestMoves < par) return null;
-  // A badge needs 3 stars (D7). A non-boolean badge is treated as not earned.
+  if (par !== undefined) return { ...rateClear(par, bestMoves), bestMoves };
+  // Unknown id, no par: a badge needs 3 stars (D7). A non-boolean badge is treated as not earned.
   return { stars, badge: badge === true && stars === 3, bestMoves };
 }
 
@@ -97,10 +102,11 @@ function invalid(corrupt: boolean, readOnly: boolean): LoadResult {
  * - not JSON, not an object, or no integer `version`: defaults, `corrupt`.
  * - a version newer than this app knows: defaults, `readOnly`.
  * - older versions run through MIGRATIONS.
- * - bad entries are dropped (or their badge cleared), unknown field ids are kept,
- *   and an invalid coin balance is rebuilt from the entries. If anything was
- *   dropped or cleaned, or `fields` is missing, a valid balance is capped at
- *   that rebuilt value (#12).
+ * - bad entries are dropped (or their badge cleared), a known field's stars and
+ *   badge are corrected to the rating of its bestMoves (#36), unknown field ids
+ *   are kept, and an invalid coin balance is rebuilt from the entries. If
+ *   anything was dropped or corrected, or `fields` is missing, a valid balance
+ *   is capped at that rebuilt value (#12).
  */
 export function parseProgress(
   raw: string | null,
@@ -135,7 +141,7 @@ export function parseProgress(
     for (const id of Object.keys(doc.fields)) {
       const rawEntry = doc.fields[id];
       const entry = cleanEntry(rawEntry, pars.get(id));
-      if (!entry || (rawEntry as Json).badge !== entry.badge) lost = true;
+      if (!entry || (rawEntry as Json).stars !== entry.stars || (rawEntry as Json).badge !== entry.badge) lost = true;
       // defineProperty, not assignment, so an id such as "__proto__" stays plain data.
       if (entry) Object.defineProperty(fields, id, { value: entry, enumerable: true, writable: true, configurable: true });
     }
