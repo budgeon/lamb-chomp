@@ -83,6 +83,10 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
   // The open-time offset still to pass to the sticky headers, and how many
   // commits have run since the scroll (see the effect below).
   const [stickySync, setStickySync] = useState<{ y: number; commits: 0 | 1 } | null>(null);
+  // Set when the player starts dragging the list. From then on their own
+  // scroll events drive the sticky headers, so the open-time sync must not
+  // move them back to the open-time offset. A ref: nothing needs to render.
+  const dragged = useRef(false);
   const layout = useRef<{
     viewport: number | null;
     contentHeight: number | null;
@@ -115,10 +119,12 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
   // commits (see syncStickyHeaders): the first, in which the headers store
   // their layout and build their measured interpolation, and the second, in
   // which they attach it. The second sync is the one that has to come after
-  // the attach.
+  // the attach. Neither runs once the player has started dragging: the drag's
+  // own scroll events already set the headers, and a stale offset would move
+  // them back until the next scroll event.
   useEffect(() => {
     if (stickySync === null) return;
-    syncStickyHeaders(scrollRef.current, stickySync.y);
+    if (!dragged.current) syncStickyHeaders(scrollRef.current, stickySync.y);
     // One deliberate extra render, once per open: its commit is the one after
     // the headers' attach commit, so its effect can sync again.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -262,6 +268,9 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
         stickyHeaderIndices={headerIndices}
         onLayout={onViewportLayout}
         onContentSizeChange={onContentSizeChange}
+        onScrollBeginDrag={() => {
+          dragged.current = true;
+        }}
       >
         {children}
       </ScrollView>
@@ -289,11 +298,13 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
  * re-evaluates the new nodes (and RN's own listener then takes over, as after
  * a real scroll). Later scrolls drive the value natively as before. The value
  * is RN-internal, reached through `getScrollResponder()` (the ScrollView
- * component) and guarded: if a future RN renames it, this does nothing and
- * only the immediate pin is lost.
+ * component) and guarded, `getScrollResponder` itself included: if a future
+ * RN renames or drops either, this does nothing and only the immediate pin is
+ * lost. The caller skips the sync once the player has started dragging
+ * (`onScrollBeginDrag`), so the second sync never undoes their scroll.
  */
 function syncStickyHeaders(scroll: ScrollViewInstance | null, y: number): void {
-  const responder = scroll?.getScrollResponder() as
+  const responder = scroll?.getScrollResponder?.() as
     | { _scrollAnimatedValue?: { setValue?: (value: number) => void } }
     | null
     | undefined;

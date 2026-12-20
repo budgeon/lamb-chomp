@@ -1,0 +1,1002 @@
+{
+  "recordedFrom": "a9ac61d",
+  "stateCap": 3000000,
+  "entries": [
+    {
+      "world": "w1",
+      "bandIndex": 1,
+      "band": "A",
+      "attempt": 6,
+      "rows": [
+        "#g.ggg",
+        "gggggg",
+        "gSgggg",
+        "g..#.g",
+        "gggggg",
+        "g#...#"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 6,
+          "rows": [
+            "#g.ggg",
+            "gggggg",
+            "gSgggg",
+            "g..#.g",
+            "gggggg",
+            "g#...#"
+          ],
+          "par": 8,
+          "solution": [
+            "R",
+            "D",
+            "L",
+            "D",
+            "U",
+            "R",
+            "U",
+            "L"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 550,
+          "deadStates": 296,
+          "deadRatio": 0.538,
+          "trapRate": 0.1,
+          "coverage": 0.774,
+          "grassCells": 24,
+          "rocks": 4,
+          "parWithout": null,
+          "rocksThatMatter": 2,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "score": 6.072
+        }
+      }
+    },
+    {
+      "world": "w1",
+      "bandIndex": 1,
+      "band": "A",
+      "attempt": 9,
+      "rows": [
+        ".#gggg",
+        "..g#gg",
+        "#.g.gg",
+        "ggggSg",
+        "gggggg"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 5,
+          "rows": [
+            ".#gggg",
+            "..g#gg",
+            "#.g.gg",
+            "ggggSg",
+            "gggggg"
+          ],
+          "par": 8,
+          "solution": [
+            "U",
+            "L",
+            "D",
+            "R",
+            "L",
+            "U",
+            "R",
+            "U"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 378,
+          "deadStates": 185,
+          "deadRatio": 0.489,
+          "trapRate": 0.095,
+          "coverage": 0.808,
+          "grassCells": 21,
+          "rocks": 3,
+          "parWithout": null,
+          "rocksThatMatter": 2,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "score": 6.59
+        }
+      }
+    },
+    {
+      "world": "w1",
+      "bandIndex": 2,
+      "band": "B",
+      "attempt": 1,
+      "rows": [
+        "gg.ggg",
+        "gS..#g",
+        "gg.#.g",
+        "gggggg",
+        "gg.g.g",
+        "gggg#g"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 6,
+          "rows": [
+            "gg.ggg",
+            "gS..#g",
+            "gg.#.g",
+            "gggggg",
+            "gg.g.g",
+            "gggg#g"
+          ],
+          "par": 9,
+          "solution": [
+            "D",
+            "R",
+            "U",
+            "L",
+            "R",
+            "D",
+            "U",
+            "L",
+            "D"
+          ],
+          "parSolutions": 2,
+          "parSolutionsCapped": false,
+          "states": 567,
+          "deadStates": 274,
+          "deadRatio": 0.483,
+          "trapRate": 0.057,
+          "coverage": 0.781,
+          "grassCells": 25,
+          "rocks": 3,
+          "parWithout": null,
+          "rocksThatMatter": 2,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "score": 6.077
+        }
+      }
+    },
+    {
+      "world": "w1",
+      "bandIndex": 3,
+      "band": "C",
+      "attempt": 27,
+      "rows": [
+        "#ggggg",
+        "gggg#g",
+        "gg.g.g",
+        "##.g#g",
+        "gg##.g",
+        "g#...g",
+        "gggggS"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 7,
+          "rows": [
+            "#ggggg",
+            "gggg#g",
+            "gg.g.g",
+            "##.g#g",
+            "gg##.g",
+            "g#...g",
+            "gggggS"
+          ],
+          "par": 13,
+          "solution": [
+            "U",
+            "L",
+            "D",
+            "L",
+            "U",
+            "R",
+            "D",
+            "U",
+            "R",
+            "D",
+            "L",
+            "U",
+            "R"
+          ],
+          "parSolutions": 2,
+          "parSolutionsCapped": false,
+          "states": 287,
+          "deadStates": 0,
+          "deadRatio": 0,
+          "trapRate": 0,
+          "coverage": 0.788,
+          "grassCells": 26,
+          "rocks": 8,
+          "parWithout": null,
+          "rocksThatMatter": 8,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "score": 5.911
+        }
+      }
+    },
+    {
+      "world": "w1",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 0,
+      "rows": [
+        "gggggg",
+        "g....g",
+        "g.#..g",
+        "Sg.ggg",
+        "gggggg"
+      ],
+      "result": {
+        "reason": "coverage"
+      }
+    },
+    {
+      "world": "w1",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 1,
+      "rows": [
+        "gg#.#",
+        "gg#g.",
+        "gg.gg",
+        "gg.gg",
+        "gg.gg",
+        "gSggg"
+      ],
+      "result": {
+        "reason": "rocks that do nothing"
+      }
+    },
+    {
+      "world": "w1",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 2,
+      "rows": [
+        "gggggg",
+        "g....g",
+        "g...#g",
+        "ggSggg",
+        "gggggg"
+      ],
+      "result": {
+        "reason": "component does not matter"
+      }
+    },
+    {
+      "world": "w1",
+      "bandIndex": 3,
+      "band": "C",
+      "attempt": 1,
+      "rows": [
+        "#..#..",
+        "gggSg#",
+        "g..g#g",
+        "g.#g.g",
+        "g#.#.g",
+        "g.#..g",
+        "gggggg"
+      ],
+      "result": {
+        "reason": "par below range"
+      }
+    },
+    {
+      "world": "w2",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 2,
+      "rows": [
+        "ggggg",
+        "g.SgG",
+        "g...G",
+        "g...g",
+        "GGGGg"
+      ],
+      "result": {
+        "cand": {
+          "width": 5,
+          "height": 5,
+          "rows": [
+            "ggggg",
+            "g.SgG",
+            "g...G",
+            "g...g",
+            "GGGGg"
+          ],
+          "par": 7,
+          "solution": [
+            "R",
+            "D",
+            "U",
+            "L",
+            "D",
+            "R",
+            "L"
+          ],
+          "parSolutions": 3,
+          "parSolutionsCapped": false,
+          "states": 659,
+          "deadStates": 440,
+          "deadRatio": 0.668,
+          "trapRate": 0.069,
+          "coverage": 0.708,
+          "grassCells": 17,
+          "rocks": 0,
+          "parWithout": 5,
+          "rocksThatMatter": 0,
+          "tallCells": 6,
+          "tallThatMatter": 0,
+          "score": 6.062
+        }
+      }
+    },
+    {
+      "world": "w2",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 4,
+      "rows": [
+        "GGG.g",
+        "G...#",
+        "ggggg",
+        "S#..g",
+        "ggggg"
+      ],
+      "result": {
+        "cand": {
+          "width": 5,
+          "height": 5,
+          "rows": [
+            "GGG.g",
+            "G...#",
+            "ggggg",
+            "S#..g",
+            "ggggg"
+          ],
+          "par": 7,
+          "solution": [
+            "U",
+            "R",
+            "L",
+            "D",
+            "R",
+            "U",
+            "L"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 74,
+          "deadStates": 0,
+          "deadRatio": 0,
+          "trapRate": 0,
+          "coverage": 0.727,
+          "grassCells": 16,
+          "rocks": 2,
+          "parWithout": 6,
+          "rocksThatMatter": 1,
+          "tallCells": 4,
+          "tallThatMatter": 0,
+          "score": 3.908
+        }
+      }
+    },
+    {
+      "world": "w2",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 22,
+      "rows": null,
+      "result": null
+    },
+    {
+      "world": "w2",
+      "bandIndex": 1,
+      "band": "A",
+      "attempt": 1,
+      "rows": [
+        "gS#GgG",
+        "Gg.g..",
+        "Gg.G.G",
+        "gg.G.g",
+        "gggG#g"
+      ],
+      "result": {
+        "reason": "rocks that do nothing"
+      }
+    },
+    {
+      "world": "w2",
+      "bandIndex": 1,
+      "band": "A",
+      "attempt": 3,
+      "rows": [
+        "GGGg#",
+        "SggGg",
+        "#.#Gg",
+        "ggggG",
+        "g.#Gg",
+        "gggGg"
+      ],
+      "result": {
+        "reason": "tall grass that does nothing"
+      }
+    },
+    {
+      "world": "w2",
+      "bandIndex": 2,
+      "band": "B",
+      "attempt": 5,
+      "rows": [
+        "GGg.GgG",
+        "g##.#.g",
+        "Sg.Ggg.",
+        "g.....G",
+        "g.....g",
+        "gGggGgG"
+      ],
+      "result": {
+        "reason": "par below range"
+      }
+    },
+    {
+      "world": "w3",
+      "bandIndex": 0,
+      "band": "S",
+      "attempt": 0,
+      "rows": [
+        "ggggS",
+        "g#g.g",
+        "g.g.g",
+        "g.g.g",
+        "g#mgg"
+      ],
+      "result": {
+        "reason": "component does not matter"
+      }
+    },
+    {
+      "world": "w3",
+      "bandIndex": 0,
+      "band": "S",
+      "attempt": 2,
+      "rows": [
+        "gg#.g",
+        "gg..g",
+        "ggS.g",
+        "mg..g",
+        ".g.gg"
+      ],
+      "result": {
+        "reason": "coverage"
+      }
+    },
+    {
+      "world": "w3",
+      "bandIndex": 1,
+      "band": "E",
+      "attempt": 8,
+      "rows": null,
+      "result": null
+    },
+    {
+      "world": "w3",
+      "bandIndex": 1,
+      "band": "E",
+      "attempt": 12,
+      "rows": [
+        "gggggg",
+        "g..m.g",
+        "mggggg",
+        "ggS..g",
+        "gggggg"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 5,
+          "rows": [
+            "gggggg",
+            "g..m.g",
+            "mggggg",
+            "ggS..g",
+            "gggggg"
+          ],
+          "par": 7,
+          "solution": [
+            "L",
+            "D",
+            "R",
+            "U",
+            "L",
+            "D",
+            "R"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 846,
+          "deadStates": 573,
+          "deadRatio": 0.677,
+          "trapRate": 0.111,
+          "coverage": 0.759,
+          "grassCells": 22,
+          "rocks": 0,
+          "parWithout": null,
+          "rocksThatMatter": 0,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "mudCells": 2,
+          "mudThatMatter": 1,
+          "score": 7.834
+        }
+      }
+    },
+    {
+      "world": "w3",
+      "bandIndex": 2,
+      "band": "A",
+      "attempt": 3,
+      "rows": [
+        "gggggg",
+        "g....g",
+        "ggmg.g",
+        "g....#",
+        "Sggggg",
+        "gggggg"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 6,
+          "rows": [
+            "gggggg",
+            "g....g",
+            "ggmg.g",
+            "g....#",
+            "Sggggg",
+            "gggggg"
+          ],
+          "par": 8,
+          "solution": [
+            "R",
+            "D",
+            "L",
+            "U",
+            "R",
+            "D",
+            "L",
+            "L"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 443,
+          "deadStates": 0,
+          "deadRatio": 0,
+          "trapRate": 0,
+          "coverage": 0.706,
+          "grassCells": 24,
+          "rocks": 1,
+          "parWithout": 7,
+          "rocksThatMatter": 1,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "mudCells": 1,
+          "mudThatMatter": 1,
+          "score": 5.824
+        }
+      }
+    },
+    {
+      "world": "w3",
+      "bandIndex": 2,
+      "band": "A",
+      "attempt": 6,
+      "rows": [
+        "#mgggg",
+        "gg#..g",
+        "gg.#m.",
+        "gg.ggg",
+        "gg#ggS"
+      ],
+      "result": {
+        "reason": "component does not matter"
+      }
+    },
+    {
+      "world": "w3",
+      "bandIndex": 2,
+      "band": "A",
+      "attempt": 7,
+      "rows": [
+        "ggg#g",
+        "gmg.g",
+        "ggggm",
+        "g.g.g",
+        "gmg.g",
+        "#Sggg"
+      ],
+      "result": {
+        "reason": "mud that does nothing"
+      }
+    },
+    {
+      "world": "w3",
+      "bandIndex": 3,
+      "band": "T",
+      "attempt": 27,
+      "rows": [
+        "gggm.mg",
+        "g#gGSgg",
+        "gmg..Gg",
+        "g.g..gg",
+        "g.g.#gg",
+        "gggggGg"
+      ],
+      "result": {
+        "cand": {
+          "width": 7,
+          "height": 6,
+          "rows": [
+            "gggm.mg",
+            "g#gGSgg",
+            "gmg..Gg",
+            "g.g..gg",
+            "g.g.#gg",
+            "gggggGg"
+          ],
+          "par": 11,
+          "solution": [
+            "L",
+            "D",
+            "L",
+            "U",
+            "R",
+            "D",
+            "R",
+            "U",
+            "L",
+            "D",
+            "U"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 10120,
+          "deadStates": 7771,
+          "deadRatio": 0.768,
+          "trapRate": 0.067,
+          "coverage": 0.718,
+          "grassCells": 28,
+          "rocks": 2,
+          "parWithout": null,
+          "rocksThatMatter": 1,
+          "tallCells": 3,
+          "tallThatMatter": 2,
+          "mudCells": 3,
+          "mudThatMatter": 2,
+          "score": 8.426
+        }
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 0,
+      "rows": null,
+      "result": null
+    },
+    {
+      "world": "w4",
+      "bandIndex": 0,
+      "band": "E",
+      "attempt": 26,
+      "rows": [
+        "gggggg",
+        "g#...#",
+        "g.gggS",
+        "f....g",
+        "gggggg"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 5,
+          "rows": [
+            "gggggg",
+            "g#...#",
+            "g.gggS",
+            "f....g",
+            "gggggg"
+          ],
+          "par": 7,
+          "solution": [
+            "D",
+            "L",
+            "R",
+            "U",
+            "L",
+            "U",
+            "R"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 32,
+          "deadStates": 15,
+          "deadRatio": 0.469,
+          "trapRate": 0.2,
+          "coverage": 0.667,
+          "grassCells": 18,
+          "rocks": 2,
+          "parWithout": 6,
+          "rocksThatMatter": 1,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "flowerCells": 1,
+          "flowersThatMatter": 1,
+          "score": 7.156
+        }
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 1,
+      "band": "A",
+      "attempt": 0,
+      "rows": [
+        "#gggg",
+        "#g..g",
+        "gg..g",
+        "gg..f",
+        "gg.Sg",
+        "gg.gg"
+      ],
+      "result": {
+        "cand": {
+          "width": 5,
+          "height": 6,
+          "rows": [
+            "#gggg",
+            "#g..g",
+            "gg..g",
+            "gg..f",
+            "gg.Sg",
+            "gg.gg"
+          ],
+          "par": 8,
+          "solution": [
+            "R",
+            "D",
+            "L",
+            "U",
+            "R",
+            "U",
+            "L",
+            "D"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 287,
+          "deadStates": 228,
+          "deadRatio": 0.794,
+          "trapRate": 0.3,
+          "coverage": 0.667,
+          "grassCells": 18,
+          "rocks": 2,
+          "parWithout": 7,
+          "rocksThatMatter": 2,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "flowerCells": 1,
+          "flowersThatMatter": 1,
+          "score": 8.456
+        }
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 1,
+      "band": "A",
+      "attempt": 3,
+      "rows": [
+        "#ggggg",
+        "ggf.Sg",
+        "g...gg",
+        "g..#gg",
+        "g..#.g",
+        "gg.ggg"
+      ],
+      "result": {
+        "reason": "rocks that do nothing"
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 2,
+      "band": "B",
+      "attempt": 0,
+      "rows": [
+        "gSggg#",
+        "gggggg",
+        "g#..gg",
+        "gff.gg",
+        "gggggg"
+      ],
+      "result": {
+        "reason": "par below range"
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 2,
+      "band": "B",
+      "attempt": 1,
+      "rows": [
+        "gggggg",
+        "g....f",
+        "g....g",
+        "#..f.g",
+        "gggggg",
+        "ggggSg"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 6,
+          "rows": [
+            "gggggg",
+            "g....f",
+            "g....g",
+            "#..f.g",
+            "gggggg",
+            "ggggSg"
+          ],
+          "par": 9,
+          "solution": [
+            "U",
+            "R",
+            "L",
+            "D",
+            "R",
+            "D",
+            "L",
+            "U",
+            "R"
+          ],
+          "parSolutions": 1,
+          "parSolutionsCapped": false,
+          "states": 90,
+          "deadStates": 64,
+          "deadRatio": 0.711,
+          "trapRate": 0.238,
+          "coverage": 0.618,
+          "grassCells": 21,
+          "rocks": 1,
+          "parWithout": 7,
+          "rocksThatMatter": 1,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "flowerCells": 2,
+          "flowersThatMatter": 1,
+          "score": 7.346
+        }
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 3,
+      "band": "N",
+      "attempt": 4,
+      "rows": [
+        ".##ggg",
+        "ggggmg",
+        "g.gggg",
+        "gfgg.g",
+        "g.gg#g",
+        "gfSg.g",
+        "ggggfg"
+      ],
+      "result": {
+        "reason": "flowerbeds that do nothing"
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 3,
+      "band": "N",
+      "attempt": 19,
+      "rows": [
+        "gggfgg",
+        "g.g#gS",
+        "g.g.gg",
+        "g.g..g",
+        "gfg.g.",
+        "ggmggg"
+      ],
+      "result": {
+        "cand": {
+          "width": 6,
+          "height": 6,
+          "rows": [
+            "gggfgg",
+            "g.g#gS",
+            "g.g.gg",
+            "g.g..g",
+            "gfg.g.",
+            "ggmggg"
+          ],
+          "par": 10,
+          "solution": [
+            "L",
+            "U",
+            "D",
+            "L",
+            "U",
+            "L",
+            "D",
+            "R",
+            "R",
+            "U"
+          ],
+          "parSolutions": 2,
+          "parSolutionsCapped": false,
+          "states": 483,
+          "deadStates": 384,
+          "deadRatio": 0.795,
+          "trapRate": 0.255,
+          "coverage": 0.676,
+          "grassCells": 23,
+          "rocks": 1,
+          "parWithout": 9,
+          "rocksThatMatter": 1,
+          "tallCells": 0,
+          "tallThatMatter": 0,
+          "mudCells": 1,
+          "mudThatMatter": 1,
+          "flowerCells": 2,
+          "flowersThatMatter": 1,
+          "score": 7.862
+        }
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 3,
+      "band": "N",
+      "attempt": 20,
+      "rows": [
+        "gggggg",
+        "g.#mgf",
+        ".gg.gg",
+        "g.g.gg",
+        "g.gfSg",
+        "g#gggg"
+      ],
+      "result": {
+        "reason": "mud that does nothing"
+      }
+    },
+    {
+      "world": "w4",
+      "bandIndex": 4,
+      "band": "U",
+      "attempt": 2,
+      "rows": [
+        "gfSgggg",
+        "g.g....",
+        "G.GggGm",
+        "g....mf",
+        "g#g...f",
+        "gggGggG"
+      ],
+      "result": {
+        "reason": "rocks that do nothing"
+      }
+    }
+  ]
+}

@@ -371,6 +371,40 @@ describe('FieldScreen per-finger input on field 6 (#6)', () => {
     expect(textOf('moves-count')).toBe('2');
   });
 
+  // Issue #15: one TOUCHES_UP can carry several fingers. onTouchesUp resolves
+  // each against the session as the previous ones left it, so a tap on sheep 2
+  // and a swipe on grass lifting together act in order: the tap selects sheep
+  // 2, then the swipe moves it. Both sheep can move right, so resolving the
+  // swipe against the pre-tap session (sheep 1 selected) would move sheep 1.
+  it('a tap on sheep 2 and a swipe on grass lifting in one event: the swipe moves sheep 2', () => {
+    mount('field-06');
+    const pan = createGestureController(capturedPan!);
+    const tapDown = finger(0, ...F6_SHEEP_1);
+    const swipeDown = finger(1, ...F6_GRASS);
+    const swipeUp = finger(1, F6_GRASS[0] + 40, F6_GRASS[1]);
+    act(() => {
+      touches(TOUCHES_DOWN, [tapDown], [tapDown]);
+      pan.begin();
+      clock += 20;
+      touches(TOUCHES_DOWN, [swipeDown], [tapDown, swipeDown]);
+      clock += 100;
+      touches(TOUCHES_MOVE, [swipeUp], [tapDown, swipeUp]);
+      // Both lift together, the tap first.
+      touches(TOUCHES_UP, [tapDown, swipeUp], [tapDown, swipeUp]);
+      pan.fail();
+    });
+    // Sheep 2 runs right from column 3 to the rock at column 6: stops on column 5.
+    expect(textOf('moves-count')).toBe('1');
+    expect(label('sheep-1')).toBe('Sheep 2, selected, column 5, row 6');
+    expect(label('sheep-0')).toBe(S0_START);
+    expect(mockSheep['sheep-1'].run).not.toBeNull();
+    expect(mockSheep['sheep-0'].run).toBeNull();
+    endRun();
+    expect(textOf('moves-count')).toBe('1');
+    expect(label('sheep-1')).toBe('Sheep 2, selected, column 5, row 6');
+    expect(label('sheep-0')).toBe(S0_START);
+  });
+
   it('a finger resting on sheep 1 and lifted after 800 ms under 16 pt selects nothing (AC12)', () => {
     mount('field-06');
     gesture(F6_SHEEP_1, [F6_SHEEP_1[0] + 5, F6_SHEEP_1[1]], 800);

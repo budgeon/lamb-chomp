@@ -1,8 +1,8 @@
-# Journey: clear field 7 (7 rows, the tallest board) at par, then Next opens
-# the field that follows it fresh. Covers progression-stars AC23 (7-row layout
-# with the targets line and the cleared card) and AC7 on device.
-# The file keeps its name: since World 4 (D8) field-07 sits at slot 15 of World 4
-# (field 75), and the field after it is w4-16 (field 76), not field-08.
+# Journey: clear Field 75 (field-07, 7 rows, the tallest board) at par, then
+# Next opens the field that follows it, Field 76 (w4-16), fresh. Covers
+# progression-stars AC23 (7-row layout with the targets line and the cleared
+# card) and AC7 on device. Since World 4 (D8) field-07 sits at slot 15 of
+# World 4 (Field 75), and the field after it is w4-16 (Field 76), not field-08.
 # Field 75 (field-07) is opened with the hidden `startField` launch argument (it is locked
 # on a clean install). field-07 (6 x 7, par 12, single sheep at column 3, row 1):
 #   .mSfgG
@@ -14,11 +14,11 @@
 #   g#.#..
 # The par solution L D R U R D L R U D L D ends at column 1, row 7.
 appId: com.lambchomp.app
-name: Field 7 cleared at par, Next opens the following field (w4-16)
+name: Field 75 (field-07) cleared at par, Next opens Field 76 (w4-16)
 tags:
   - journey
 ---
-# 1. Field 7 opens: targets for par 12, all four corners on screen.
+# 1. Field 75 (field-07) opens: targets for par 12, all four corners on screen.
 - launchApp:
     clearState: true
     arguments:

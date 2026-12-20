@@ -15,6 +15,8 @@
 # screenshots show it on both devices), so the end-of-list `world-header-4`
 # assertion is the pin test. Pinning is also covered by the field-list-world-2
 # step and the Jest AC7 test (stickyHeaderIndices).
+# Step 2 also holds the positive control for field-list-worlds.yaml's
+# `below: field-list-back` check on world-header-1 (issue #24).
 appId: com.lambchomp.app
 name: Field list opens over a field and Back returns to it
 tags:
@@ -46,6 +48,13 @@ tags:
 - assertVisible: {id: "field-tile-8", text: "Field 8, locked", enabled: false}
 - assertVisible: {id: "coin-balance", text: "0 coins"}
 - assertVisible: {id: "world-header-1", text: "World 1, Rocks, 0 of 60 stars"}
+# Positive control for field-list-worlds.yaml's `below:` check: with the list
+# at the top, World 1's header sits in the viewport under the fixed bar, and
+# the same selector form (world-header-1 below field-list-back) matches it.
+# If this fails, that flow's assertNotVisible proves nothing.
+- assertVisible:
+    id: "world-header-1"
+    below: {id: "field-list-back"}
 - takeScreenshot: field-list-fresh
 
 # 3. A swipe on the list does nothing: the list stays open (and step 4 shows

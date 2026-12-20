@@ -455,7 +455,8 @@ export const WORLDS: Record<string, WorldSpec> = {
         maxAttempts: 6000,
       },
     ],
-  },  /**
+  },
+  /**
    * World 4 (flowerbeds). Bands E and A (seed 20261218, indices 0, 1; 18 Dec 2026, regeneration 0) hold the
    * w4-02..05 options and run first, in that order, so they reproduce exactly. Bands B, N (seed 20261221, indices
    * 0, 1), U (seed 20261222, index 0) and D (seed 20261223, index 0) come from regeneration 1 (three separate runs):
@@ -796,7 +797,7 @@ export const WORLDS: Record<string, WorldSpec> = {
 // ---------------------------------------------------------------- rng
 
 /** mulberry32, the same generator as tools/gen.js. */
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -807,7 +808,7 @@ function rng(seed: number): () => number {
   };
 }
 
-function attemptSeed(seed: number, band: number, attempt: number): number {
+export function attemptSeed(seed: number, band: number, attempt: number): number {
   return (seed ^ Math.imul(band + 1, 0x9e3779b1) ^ Math.imul(attempt + 1, 0x85ebca6b)) >>> 0;
 }
 
@@ -816,7 +817,7 @@ const between = (R: () => number, [lo, hi]: [number, number]): number => lo + Ma
 
 // ---------------------------------------------------------------- boards
 
-type Board = string[];
+export type Board = string[];
 
 function toLevel(id: string, rows: Board, par = 1): Level {
   return { id, rows, par };
@@ -1312,7 +1313,7 @@ export function analyseTwoSheep(level: Level, stateCap: number): TwoSheepAnalysi
  * upgrade pass then turns grass into tall grass while the full ceiling holds.
  * Bands without `tall` draw exactly the same random numbers as before tall grass existed.
  */
-function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board | null {
+export function generateBoard(world: WorldSpec, band: BandSpec, R: () => number): Board | null {
   const [w, h] = pick(R, band.sizes);
   const n = w * h;
   const cells: string[] = Array<string>(n).fill('.');
@@ -1681,7 +1682,7 @@ function moveText(world: WorldSpec, m: { sheep: number; dir: Dir }): string {
  * and the moves their second passes cost carry the component weight, and rocks only a small one
  * (a rockless board is fine there).
  */
-function scoreOf(c: Omit<Candidate, 'score' | 'id'>, routePenalty = 0.8): number {
+export function scoreOf(c: Omit<Candidate, 'score' | 'id'>, routePenalty = 0.8): number {
   const rockShare = c.rocks ? c.rocksThatMatter / c.rocks : 0;
   // Tall grass: the share of single G cells that matter, plus how many moves the second passes cost in all.
   const tallGap = c.parWithout === null ? 3 : Math.min(3, c.par - c.parWithout);
@@ -1715,7 +1716,7 @@ function slowLog(what: string, t0: number): void {
   if (secs >= 10) console.error(`slow: ${what} took ${secs.toFixed(1)} s`);
 }
 
-function evaluate(
+export function evaluate(
   world: WorldSpec,
   band: BandSpec,
   rows: Board,
@@ -2108,6 +2109,28 @@ function autoPlan(world: WorldSpec, cands: Candidate[]): PlanSlot[] {
   }));
 }
 
+/**
+ * The near-duplicate threshold the generator really applies, for the shortlist legends: each band's
+ * `nearDuplicate ?? world.nearDuplicate`, grouped by value in band order. A whole percentage t reads "t% and up";
+ * a value just above one (World 4's and World 5's 0.800001) reads "anything over" that percentage. With more
+ * than one threshold, each phrase names its bands.
+ */
+export function nearDuplicateLegend(world: WorldSpec): string {
+  const groups = new Map<number, string[]>();
+  for (const band of world.bands) {
+    const t = band.nearDuplicate ?? world.nearDuplicate;
+    groups.set(t, [...(groups.get(t) ?? []), band.name]);
+  }
+  const phrase = (t: number): string => {
+    const pct = t * 100;
+    const whole = Math.round(pct);
+    return Math.abs(pct - whole) < 1e-9 ? `${whole}% and up` : `anything over ${Math.floor(pct)}%`;
+  };
+  const names = (xs: string[]): string => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
+  const parts = [...groups].map(([t, bands]) => (groups.size > 1 ? `${phrase(t)} for ${names(bands)}` : phrase(t)));
+  return parts.join(', ');
+}
+
 function renderShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSlot[], source: string): string {
   const byId = new Map(cands.map((c) => [c.id, c]));
   const lines: string[] = [
@@ -2226,7 +2249,7 @@ function renderFlowerShortlist(world: WorldSpec, cands: Candidate[], plan: PlanS
     '- **Dead:** share of reachable states from which the field can no longer be cleared, flowerbed failures included.',
     '- **Beds:** number of flowerbeds. **No beds:** par with every flowerbed turned into soil. It must be lower than par.',
     '- **Single beds / Mud / Tall / Rocks:** how many single cells of that kind change par when removed on their own (beds and mud to soil, tall grass to grass).',
-    '- **Nearest shipped / option:** best cell-for-cell agreement over all 8 symmetries with any shipped level / any other option (the generator drops 86% and up).',
+    `- **Nearest shipped / option:** best cell-for-cell agreement over all 8 symmetries with any shipped level / any other option (the generator drops ${nearDuplicateLegend(world)}).`,
     '',
     '## Summary',
     '',
@@ -2359,7 +2382,7 @@ function renderSheepShortlist(world: WorldSpec, cands: Candidate[], plan: PlanSl
     '- **Beds / Mud / Tall / Rocks:** cells of that kind that change par when removed on their own (beds and mud to soil, tall grass to grass, rocks to soil), out of all of them.',
     '- **Both sheep:** "yes a+b" means every par solution moves sheep 0 at least a times and sheep 1 at least b times (exact, over all par solutions). "stop k": every par solution has at least k moves whose run ends against the other sheep.',
     '- **No sheep 0 / No sheep 1:** par with that sheep turned into soil; it must be unsolvable or differ from par. ">N" means not solvable within N moves.',
-    '- **Nearest shipped / option:** best cell-for-cell agreement over all 8 symmetries with any shipped level / any other option (the generator drops anything over 80%).',
+    `- **Nearest shipped / option:** best cell-for-cell agreement over all 8 symmetries with any shipped level / any other option (the generator drops ${nearDuplicateLegend(world)}).`,
     '',
     '## Summary',
     '',
