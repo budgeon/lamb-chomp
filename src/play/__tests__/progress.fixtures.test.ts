@@ -109,7 +109,8 @@ describe('parseProgress fixtures (AC14)', () => {
   it('a non-object fields gives no entries', () => {
     for (const fields of ['"x"', '[]', 'null', '7']) {
       const r = parseProgress(`{"version": 1, "coins": 5, "fields": ${fields}}`);
-      expect(r).toEqual({ progress: { version: 1, coins: 5, fields: {} }, corrupt: false, readOnly: false });
+      // 0, not 5: no field backs those coins (#12; owner decision at the risk gate, 20 Dec 2026).
+      expect(r).toEqual({ progress: { version: 1, coins: 0, fields: {} }, corrupt: false, readOnly: false });
     }
   });
 

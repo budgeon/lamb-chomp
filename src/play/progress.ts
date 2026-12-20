@@ -98,7 +98,9 @@ function invalid(corrupt: boolean, readOnly: boolean): LoadResult {
  * - a version newer than this app knows: defaults, `readOnly`.
  * - older versions run through MIGRATIONS.
  * - bad entries are dropped (or their badge cleared), unknown field ids are kept,
- *   and an invalid coin balance is rebuilt from the entries.
+ *   and an invalid coin balance is rebuilt from the entries. If anything was
+ *   dropped or cleaned, or `fields` is missing, a valid balance is capped at
+ *   that rebuilt value (#12).
  */
 export function parseProgress(
   raw: string | null,
@@ -127,17 +129,23 @@ export function parseProgress(
 
   const pars = new Map(levels.map((l) => [l.id, l.par]));
   const fields: Record<string, FieldBest> = {};
+  // Something that may have paid into the balance was dropped or cleaned (#12).
+  let lost = !isObject(doc.fields);
   if (isObject(doc.fields)) {
     for (const id of Object.keys(doc.fields)) {
-      const entry = cleanEntry(doc.fields[id], pars.get(id));
+      const rawEntry = doc.fields[id];
+      const entry = cleanEntry(rawEntry, pars.get(id));
+      if (!entry || (rawEntry as Json).badge !== entry.badge) lost = true;
       // defineProperty, not assignment, so an id such as "__proto__" stays plain data.
       if (entry) Object.defineProperty(fields, id, { value: entry, enumerable: true, writable: true, configurable: true });
     }
   }
 
-  const coins = isNonNegInt(doc.coins)
-    ? doc.coins
-    : Object.values(fields).reduce((sum, e) => sum + coinsForClear(earn, NO_BEST, e), 0);
+  // A valid balance is kept, unless something was lost: then it is capped at the
+  // value of the kept entries, so a replay cannot pay the same coins twice (#12)
+  // and a load never adds coins.
+  const rebuilt = () => Object.values(fields).reduce((sum, e) => sum + coinsForClear(earn, NO_BEST, e), 0);
+  const coins = !isNonNegInt(doc.coins) ? rebuilt() : lost ? Math.min(doc.coins, rebuilt()) : doc.coins;
 
   return { progress: { version: PROGRESS_VERSION, coins, fields }, corrupt: false, readOnly: false };
 }
