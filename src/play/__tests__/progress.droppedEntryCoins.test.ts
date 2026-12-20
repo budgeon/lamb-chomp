@@ -78,8 +78,10 @@ describe('issue #12: a dropped entry does not pay its first-clear coins twice', 
     ['a non-integer bestMoves 5.5', { stars: 3, badge: true, bestMoves: 5.5 }, 25, 0, {}],
     // {2, badge} claims 15 + 5; it loads as {2, no badge}, worth 15.
     ['a badge on 2 stars', { stars: 2, badge: true, bestMoves: 7 }, 20, 15, { 'field-01': { stars: 2, badge: false, bestMoves: 7 } }],
-    // No badge key: loads as {3, no badge}, worth 20; the saved 25 included the badge (review-1, #12).
-    ['no badge key', { stars: 3, bestMoves: 5 }, 25, 20, { 'field-01': { stars: 3, badge: false, bestMoves: 5 } }],
+    // No badge key at bestMoves == par: the rating is re-derived from bestMoves, so it loads as
+    // {3, badge, 5}, worth 25 = min(25, 25) (#36; owner decision 21 Dec 2026, "keep and correct").
+    // Before #36 it loaded as {3, no badge} with 20 (review-1, #12). The end check is unchanged.
+    ['no badge key', { stars: 3, bestMoves: 5 }, 25, 25, { 'field-01': { stars: 3, badge: true, bestMoves: 5 } }],
   ])('%s: a par replay of field-01 leaves 25 coins, not more', (_case, entry, saved, loadedCoins, loadedFields) => {
     const { loaded, progress } = replayAtPar({ version: 1, coins: saved, fields: { 'field-01': entry } });
     expect(loaded.fields).toEqual(loadedFields);
