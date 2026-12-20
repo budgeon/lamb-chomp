@@ -97,18 +97,44 @@ const WORLD4_SOLUTIONS: [string, string][] = [
   ['w4-20', 'L R L U D R U L D R U L U R D R U L'],
 ];
 
-/** Every shipped level with a stored par solution: the prototype fields (tools/check.js) and Worlds 1-4. */
+/**
+ * World 5 par solutions (two sheep), from scripts/levelgen.ts (.delivery/candidates/world5.json). Moves are sheep then
+ * direction, with sheep in scan (prototype) order.
+ */
+const WORLD5_SOLUTIONS: [string, string][] = [
+  ['w5-02', '0U 0R 1U 1R 1D 1L 1U'],
+  ['w5-03', '1D 0R 0D 1R 1U 0L 0U 0R'],
+  ['w5-04', '0U 1L 1U 0R 1R 1D 1L 0D'],
+  ['w5-05', '0D 0R 0D 0L 0U 0R 1U 1R 1D'],
+  ['w5-06', '0L 0D 1L 0U 1U 1R 1D 0R 1L'],
+  ['w5-07', '0R 1U 1R 0U 0L 1D 0R 1U 1L 1D'],
+  ['w5-08', '0R 0L 0D 0R 0U 0L 0D 1L 1R 1U'],
+  ['w5-09', '0U 1U 0R 0D 0U 1D 1L 1U 1R 0R 1D'],
+  ['w5-10', '0D 0R 0U 0D 1R 1U 0L 0U 0R 0D 0U 0L'],
+  ['w5-11', '0U 0L 0D 0D 0R 0D 0L 1R 0U 1U 1R'],
+  ['w5-12', '1U 1R 1D 1D 1R 0D 1L 1U 0R 0U 0L 0D'],
+  ['w5-13', '0L 1L 0D 1R 1U 1L 1D 0R 0U 1R 1R 0D 0L'],
+  ['w5-14', '0L 1D 1L 1U 1R 0D 1L 1D 1R 0U 0R 0L 0R'],
+  ['w5-16', '1U 1L 1U 1R 0U 0D 0L 1U 1D 0R 0U 0L 0D 0U'],
+  ['w5-17', '0R 1U 1D 0D 0L 0U 0D 1L 0U 0R 0D 1U 1R 0D 1D'],
+  ['w5-18', '0L 0R 0L 0U 1U 1L 1D 0R 0U 0D 0L 0U 0D 0U 0L 0R'],
+  ['w5-19', '0R 0L 0U 0R 0R 0L 0U 1U 0L 0D 1R 1D 1L 1U 0R 1R 0U'],
+  ['w5-20', '0R 0D 0U 0D 0R 1R 1D 1U 1R 0U 0L 0U 1D 1L 1U 1D 1U'],
+];
+
+/** Every shipped level with a stored par solution: the prototype fields (tools/check.js) and Worlds 1-5. */
 const GOLDEN: [string, string][] = [
   ...PROTOTYPE_IDS.map((id, i) => [id, CHECK_SOLUTIONS[i]] as [string, string]),
   ...WORLD1_SOLUTIONS,
   ...WORLD2_SOLUTIONS,
   ...WORLD3_SOLUTIONS,
   ...WORLD4_SOLUTIONS,
+  ...WORLD5_SOLUTIONS,
 ];
 
 /**
- * Play order (briefs, 2, 4, 7 and 18 Dec 2026): World 1, World 2 (opened by field-03), World 3 (opened by field-04),
- * World 4 (opened by field-05, with field-07 at slot 15), then the two-sheep prototype fields that open World 5.
+ * Play order (briefs, 2, 4, 7, 18 and 19 Dec 2026): World 1, World 2 (opened by field-03), World 3 (opened by field-04),
+ * World 4 (opened by field-05, with field-07 at slot 15), World 5 (opened by field-06, with field-08 at slot 15).
  */
 const PLAY_ORDER = [
   'field-01',
@@ -123,7 +149,9 @@ const PLAY_ORDER = [
   'field-07',
   ...WORLD4_SOLUTIONS.slice(13).map(([id]) => id),
   'field-06',
+  ...WORLD5_SOLUTIONS.slice(0, 13).map(([id]) => id),
   'field-08',
+  ...WORLD5_SOLUTIONS.slice(13).map(([id]) => id),
 ];
 
 describe('golden replay of tools/check.js solutions', () => {
@@ -151,8 +179,8 @@ describe('golden replay of tools/check.js solutions', () => {
     });
   });
 
-  it('has 82 levels in the planned play order, each with a golden solution', () => {
-    expect(LEVELS).toHaveLength(82);
+  it('has 100 levels in the planned play order, each with a golden solution', () => {
+    expect(LEVELS).toHaveLength(100);
     expect(LEVELS.map((l) => l.id)).toEqual(PLAY_ORDER);
     expect(GOLDEN.map(([id]) => id).sort()).toEqual(LEVELS.map((l) => l.id).sort());
   });

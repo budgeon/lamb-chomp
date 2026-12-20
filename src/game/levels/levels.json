@@ -1056,6 +1056,7 @@
   },
   {
     "id": "field-06",
+    "world": 5,
     "par": 10,
     "hint": "Two sheep. Tap one to choose it. They block each other.",
     "rows": [
@@ -1068,9 +1069,176 @@
     ]
   },
   {
-    "id": "field-08",
+    "id": "w5-02",
+    "world": 5,
+    "par": 7,
+    "hint": "A sheep stops a run just like a rock. Park one where the other needs to stop.",
+    "rows": [
+      "ggg#.",
+      "ggggg",
+      "ggg..",
+      "gSg.g",
+      "ggSgg"
+    ]
+  },
+  {
+    "id": "w5-03",
+    "world": 5,
+    "par": 8,
+    "hint": "Sheep block each other. Choose which one moves first.",
+    "rows": [
+      "#..g.",
+      "ggg.g",
+      "SSggg",
+      "gg.gg",
+      "gg.gg",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w5-04",
+    "world": 5,
+    "par": 8,
+    "hint": "Give each lane to the sheep that can run it; the other waits as a stopper.",
+    "rows": [
+      "ggg#..",
+      "gggg.g",
+      "g#g..g",
+      "SgggSg",
+      "gggggg"
+    ]
+  },
+  {
+    "id": "w5-05",
+    "world": 5,
+    "par": 9,
+    "hint": "Take turns: each sheep can be the stopper for the other.",
+    "rows": [
+      "ggSggg",
+      "gggggg",
+      "gg#.gg",
+      "gg..gg",
+      "Sggg.."
+    ]
+  },
+  {
+    "id": "w5-06",
+    "world": 5,
+    "par": 9,
+    "rows": [
+      "gggggg",
+      "ggggSg",
+      "gggS#g",
+      "gg.ggg",
+      "g#gggg"
+    ]
+  },
+  {
+    "id": "w5-07",
+    "world": 5,
+    "par": 10,
+    "rows": [
+      "..#ggg",
+      "gggggg",
+      "gggggg",
+      "Sggggg",
+      "g..S#g"
+    ]
+  },
+  {
+    "id": "w5-08",
+    "world": 5,
+    "par": 10,
+    "rows": [
+      "gSgGG",
+      "GgGgS",
+      "ggggg",
+      "G...g",
+      "g...g",
+      "ggggg"
+    ]
+  },
+  {
+    "id": "w5-09",
+    "world": 5,
+    "par": 11,
+    "rows": [
+      ".GGggG",
+      "gg.g.g",
+      "gg.gGG",
+      "gg.ggg",
+      ".SgggS"
+    ]
+  },
+  {
+    "id": "w5-10",
+    "world": 5,
+    "par": 12,
+    "rows": [
+      "SGgggg",
+      "g..ggg",
+      "g..Ggg",
+      "GggGgg",
+      "SgggGg"
+    ]
+  },
+  {
+    "id": "w5-11",
+    "world": 5,
+    "par": 11,
+    "rows": [
+      ".gggg.",
+      "g.g.gm",
+      "m#g#gm",
+      "ggggSg",
+      ".ggg.g",
+      "Sgm.gg"
+    ]
+  },
+  {
+    "id": "w5-12",
+    "world": 5,
+    "par": 12,
+    "rows": [
+      "ggSgggg",
+      "g.ggg.g",
+      "ggg.g.g",
+      "gmgggmg",
+      "ggggg..",
+      "Sgggggg"
+    ]
+  },
+  {
+    "id": "w5-13",
+    "world": 5,
     "par": 13,
-    "hint": "Last field. Two sheep and every obstacle.",
+    "rows": [
+      "ggggggg",
+      "ggggg.S",
+      "g.#gggg",
+      "ggg.gmg",
+      "ggggggg",
+      "mggSggg"
+    ]
+  },
+  {
+    "id": "w5-14",
+    "world": 5,
+    "par": 13,
+    "rows": [
+      "ggGgggG",
+      "ggggggS",
+      "GggggGg",
+      "g.....f",
+      "g..gg#S",
+      "ggggggg"
+    ]
+  },
+  {
+    "id": "field-08",
+    "world": 5,
+    "par": 13,
+    "hint": "Two sheep and every obstacle: rocks, tall grass, mud and flowers.",
     "rows": [
       "gggg#g",
       "g..m#g",
@@ -1079,6 +1247,73 @@
       "G#fggf",
       "Ggggg#",
       "ggg#g#"
+    ]
+  },
+  {
+    "id": "w5-16",
+    "world": 5,
+    "par": 14,
+    "rows": [
+      "Gg.gggg",
+      "g.f.ggg",
+      "#....GG",
+      "ggggggS",
+      "ggggggg",
+      "ggggGgS"
+    ]
+  },
+  {
+    "id": "w5-17",
+    "world": 5,
+    "par": 15,
+    "rows": [
+      "gggg#f",
+      "g.Sg.g",
+      "G#fg#G",
+      "gggm.g",
+      "gggg.G",
+      "ggGg.g",
+      "gggGgS"
+    ]
+  },
+  {
+    "id": "w5-18",
+    "world": 5,
+    "par": 16,
+    "rows": [
+      "gGGm..g",
+      "#fG#..g",
+      "gGggggg",
+      "gg....g",
+      "GggggSg",
+      "fggSggg"
+    ]
+  },
+  {
+    "id": "w5-19",
+    "world": 5,
+    "par": 17,
+    "rows": [
+      "#g.gGg#",
+      "ggggm.g",
+      "ggg#fgf",
+      "ggg.gG.",
+      "ggggSGG",
+      "#SggGgg"
+    ]
+  },
+  {
+    "id": "w5-20",
+    "world": 5,
+    "par": 17,
+    "rows": [
+      "Sm.#gf",
+      "fg.ggg",
+      "#g.gmg",
+      "GG.gfG",
+      "gggGgg",
+      "gS.g#g",
+      "gggGgg"
     ]
   }
 ]

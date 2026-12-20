@@ -74,8 +74,8 @@ describe('App start field (AC18)', () => {
     ['string "5"', 4, '5'],
     ['missing', 0, undefined],
     ['invalid "abc"', 0, 'abc'],
-    ['last field 82', 81, 82],
-    ['out of range 83', 0, 83],
+    ['last field 100', 99, 100],
+    ['out of range 101', 0, 101],
   ])('%s opens index %i', (_name, index, raw) => {
     const { props, get } = renderApp(raw);
     expect(get).toHaveBeenCalledTimes(1);
