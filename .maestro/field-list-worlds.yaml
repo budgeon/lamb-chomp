@@ -15,9 +15,7 @@
 # The par solution D U L D R U R D L ends at column 1, row 5.
 # Note: no scrollUntilVisible anywhere in this flow; it is the auto-scroll that
 # brings World 2 on screen. World 1's header is pushed out of the pinned slot
-# by World 2's and sits above the viewport under the fixed top bar; step 3
-# checks that with a `below:` relative selector (positive control in
-# field-list.yaml step 2).
+# by World 2's and sits above the viewport under the fixed top bar.
 appId: com.lambchomp.app
 name: Field list lands on the world being played
 tags:
@@ -73,19 +71,12 @@ tags:
 - assertVisible: {id: "field-tile-22", text: "Field 22, not cleared", enabled: true}
 # AC16: all 20 World 2 tiles are on screen under the header (SE).
 - assertVisible: {id: "field-tile-40"}
-# World 1 is scrolled away. Tile 1 is not visible at all.
-- assertNotVisible: {id: "field-tile-1"}
-# World 1's header is not pinned in the viewport (#24). A plain
-# assertNotVisible on world-header-1 would fail falsely: Maestro counts clipped
+# World 1 is scrolled away. Only tile 1 is checked: Maestro counts clipped
 # frames as visible, and once World 2's header is pinned it pushes World 1's
-# header up to just above the viewport, behind the fixed top bar. The `below:`
-# relative selector only matches a world-header-1 whose frame lies below the
-# Back button in the fixed bar, i.e. inside the scroll viewport. So this fails
-# if World 1's header is pinned (or anywhere on screen under the bar) and
-# passes when it has been pushed up behind the bar. The positive control for
-# the same selector form is in field-list.yaml step 2, where World 1's header
-# sits under the bar at the top of a fresh list and the selector matches it.
-- assertNotVisible:
-    id: "world-header-1"
-    below: {id: "field-list-back"}
+# header up to just above the viewport, behind the fixed top bar, so an
+# assertNotVisible on world-header-1 would fail falsely (plan T4 fallback).
+# A `below: {id: "field-list-back"}` relative selector does not help: in
+# Maestro 2.12.1 `below:` compares only top edges, so the header clipped
+# behind the bar still matches (cleanup batch #24, spec AC5 fallback).
+- assertNotVisible: {id: "field-tile-1"}
 - takeScreenshot: field-list-lands-world-2
