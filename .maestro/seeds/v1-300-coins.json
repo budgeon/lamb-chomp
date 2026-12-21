@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "coins": 300,
+  "fields": {
+    "field-01": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "field-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "w1-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w1-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w1-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-09": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-10": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-11": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w1-12": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    }
+  }
+}

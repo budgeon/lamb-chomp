@@ -2,10 +2,13 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { CellKind } from '../play/boardView';
+import type { PaddockLook } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 
 interface Props {
   kind: CellKind;
+  /** The equipped paddock's grass, tall grass and soil colours. */
+  paddock: PaddockLook;
   /** Checkerboard shade, as in the prototype's `.alt` tiles. */
   alt: boolean;
   size: number;
@@ -16,18 +19,19 @@ interface Props {
 /**
  * Tile background by kind. Rock, mud and flowerbed sit on soil or grass with a plain marker.
  * A trampled flowerbed gets its own crushed-petal tint so it reads around the sheep.
+ * Grass, tall grass and soil follow the equipped paddock; the trampled tint does not.
  */
-function background(kind: CellKind, alt: boolean): string {
+function background(kind: CellKind, alt: boolean, paddock: PaddockLook): string {
   switch (kind) {
     case 'grass':
     case 'flowerbed':
-      return alt ? palette.grassAlt : palette.grass;
+      return alt ? paddock.grassAlt : paddock.grass;
     case 'trampled flowerbed':
       return alt ? palette.trampledAlt : palette.trampled;
     case 'tall grass':
-      return alt ? palette.tallAlt : palette.tall;
+      return alt ? paddock.tallAlt : paddock.tall;
     default:
-      return alt ? palette.soilAlt : palette.soil;
+      return alt ? paddock.soilAlt : paddock.soil;
   }
 }
 
@@ -94,14 +98,14 @@ function TrampledPetals({ size }: { size: number }) {
  * One board tile. Its own accessibility element so Maestro can read its label.
  * Memoised: a swipe re-renders only tiles whose kind changed.
  */
-function CellImpl({ kind, alt, size, testID, label }: Props) {
+function CellImpl({ kind, paddock, alt, size, testID, label }: Props) {
   const marker = markerColor(kind);
   return (
     <View
       testID={testID}
       accessible
       accessibilityLabel={label}
-      style={{ width: size, height: size, backgroundColor: background(kind, alt) }}
+      style={{ width: size, height: size, backgroundColor: background(kind, alt, paddock) }}
     >
       {kind === 'trampled flowerbed' ? <TrampledPetals size={size} /> : null}
       {marker ? (

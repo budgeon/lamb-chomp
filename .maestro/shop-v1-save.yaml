@@ -1,0 +1,139 @@
+# seed: v1-300-coins.json
+# Journey: a player updating from a version-1 save spends coins in the Shop,
+# and the purchase and the equipped look survive a relaunch. Covers coin-shop
+# AC18, AC4, AC6 and AC7 on device, and the device half of AC13 (a v1 save
+# loads with nothing lost).
+# The `# seed:` line above makes scripts/maestro-flow.sh copy
+# .maestro/seeds/v1-300-coins.json into the app's Documents folder as
+# progress.json before each attempt: fields 1-12 cleared at par (3 stars and
+# the badge each, 12 x 25 = 300 coins), so the app opens on field 13. Run it
+# through that script; a bare `maestro test` starts from whatever save is
+# there. No `clearState` anywhere: it would delete the seed.
+appId: com.lambchomp.app
+name: Shop - v1 save, buy, equip and relaunch
+tags:
+  - journey
+---
+# 1. The v1 save loads: field 13 opens, 300 coins and 36 stars in World 1.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 13"}
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "300 coins"}
+- assertVisible: {id: "world-header-1", text: "World 1, Rocks, 36 of 60 stars"}
+
+# 2. AC4: Buy on Black Sheep opens the confirm panel; Cancel changes nothing.
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "300 coins"}
+- assertVisible: {id: "shop-item-skin-black", text: "Black Sheep, 100 coins"}
+- assertVisible: {id: "shop-action-skin-black", text: "Buy · 100"}
+- tapOn: {id: "shop-action-skin-black"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-confirm-question", text: "Buy Black Sheep for 100 coins?"}
+- assertVisible: {id: "shop-confirm-after", text: "Balance after: 200 coins"}
+- assertVisible:
+    id: "shop-confirm-preview"
+    text: "Preview: Black Sheep, Timber Rail, Summer Pasture"
+- takeScreenshot: shop-confirm
+- tapOn: {id: "shop-confirm-cancel"}
+- extendedWaitUntil:
+    notVisible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "300 coins"}
+- assertVisible: {id: "shop-action-skin-classic", text: "Equipped"}
+- assertVisible: {id: "shop-action-skin-black", text: "Buy · 100"}
+
+# 3. Buy it: 100 coins off, owned and equipped.
+- tapOn: {id: "shop-action-skin-black"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- tapOn: {id: "shop-confirm-buy"}
+- extendedWaitUntil:
+    visible: {id: "shop-coins", text: "200 coins"}
+    timeout: 3000
+- assertNotVisible: {id: "shop-confirm"}
+- assertVisible: {id: "shop-item-skin-black", text: "Black Sheep, equipped"}
+- assertVisible: {id: "shop-action-skin-black", text: "Equipped"}
+- assertVisible: {id: "shop-action-skin-classic", text: "Equip"}
+
+# AC5 above the balance: Golden Fleece (400) is out of reach at 200.
+- assertVisible: {id: "shop-item-skin-golden", text: "Golden Fleece, 400 coins, need 200 more"}
+- assertVisible: {id: "shop-action-skin-golden", text: "Need 200 more", enabled: false}
+- takeScreenshot: shop-bought-insufficient
+
+# 4. AC6: equip the starter back (no charge), then Black Sheep again.
+- tapOn: {id: "shop-action-skin-classic"}
+- extendedWaitUntil:
+    visible: {id: "shop-action-skin-classic", text: "Equipped"}
+    timeout: 3000
+- assertVisible: {id: "shop-item-skin-black", text: "Black Sheep, owned"}
+- assertVisible: {id: "shop-action-skin-black", text: "Equip"}
+- assertVisible: {id: "shop-coins", text: "200 coins"}
+- tapOn: {id: "shop-action-skin-black"}
+- extendedWaitUntil:
+    visible: {id: "shop-action-skin-black", text: "Equipped"}
+    timeout: 3000
+- assertVisible: {id: "shop-action-skin-classic", text: "Equip"}
+- assertVisible: {id: "shop-coins", text: "200 coins"}
+
+# 5. AC4 and AC7: the list shows the new balance, and field 13 the black sheep.
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "200 coins"}
+- tapOn: {id: "field-list-back"}
+- extendedWaitUntil:
+    notVisible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "field-title", text: "Field 13"}
+- assertVisible: {id: "sheep-0"}
+- takeScreenshot: field-black-sheep
+
+# 6. AC18: quit and relaunch without clearState. Balance, ownership, the
+#    equipped look and the stars all persist.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 13"}
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "200 coins"}
+- assertVisible: {id: "world-header-1", text: "World 1, Rocks, 36 of 60 stars"}
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "200 coins"}
+- assertVisible: {id: "shop-action-skin-black", text: "Equipped"}
+- assertVisible: {id: "shop-action-skin-classic", text: "Equip"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Black Sheep, Timber Rail, Summer Pasture"
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- tapOn: {id: "field-list-back"}
+- extendedWaitUntil:
+    notVisible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "field-title", text: "Field 13"}
+- takeScreenshot: field-black-sheep-relaunch

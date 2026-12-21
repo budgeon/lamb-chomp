@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import type { BoardView } from '../play/boardView';
 import { FENCE } from '../play/layout';
 import type { Run } from '../play/session';
-import { palette } from '../theme/palette';
+import { STARTER_LOOK } from '../theme/cosmetics';
+import type { Look } from '../theme/cosmetics';
 import { Cell } from './Cell';
 import { Sheep } from './Sheep';
 
@@ -16,6 +17,10 @@ interface Props {
   onSelect?: (i: number) => void;
   /** False once the field is failed or cleared: the selected sheep stops bobbing (A5). */
   playable?: boolean;
+  /** Equipped sheep, fence and paddock colours. Default: the starters (today's palette). */
+  look?: Look;
+  /** Default `board`; the shop preview gives its own. */
+  testID?: string;
 }
 
 /**
@@ -23,16 +28,36 @@ interface Props {
  * absolutely over them. Not an accessibility element itself, so every cell and
  * sheep stays visible to Maestro.
  */
-export function Board({ board, cell, run, onRunEnd, onSelect, playable = true }: Props) {
+export function Board({
+  board,
+  cell,
+  run,
+  onRunEnd,
+  onSelect,
+  playable = true,
+  look = STARTER_LOOK,
+  testID = 'board',
+}: Props) {
   const innerW = board.width * cell;
   const innerH = board.height * cell;
   return (
-    <View testID="board" style={[styles.fence, { width: innerW + 2 * FENCE }]}>
+    <View
+      testID={testID}
+      style={[
+        styles.fence,
+        {
+          width: innerW + 2 * FENCE,
+          borderColor: look.fence.fence,
+          backgroundColor: look.paddock.soil,
+        },
+      ]}
+    >
       <View style={[styles.grid, { width: innerW, height: innerH }]}>
         {board.cells.map((c) => (
           <Cell
             key={c.p}
             kind={c.kind}
+            paddock={look.paddock}
             alt={(c.x + c.y) % 2 === 1}
             size={cell}
             testID={c.testID}
@@ -43,6 +68,7 @@ export function Board({ board, cell, run, onRunEnd, onSelect, playable = true }:
           <Sheep
             key={s.i}
             view={s}
+            skin={look.sheep}
             cell={cell}
             cols={board.width}
             run={run && run.sheep === s.i ? run : null}
@@ -59,10 +85,8 @@ export function Board({ board, cell, run, onRunEnd, onSelect, playable = true }:
 const styles = StyleSheet.create({
   fence: {
     borderWidth: FENCE,
-    borderColor: palette.fence,
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: palette.soil,
   },
   grid: {
     flexDirection: 'row',

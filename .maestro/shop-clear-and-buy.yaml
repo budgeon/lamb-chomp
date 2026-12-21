@@ -1,0 +1,178 @@
+# seed: v1-300-coins.json
+# Journey: earn and spend in one session. Clear field 13, spend the new
+# balance in the Shop, see the bought fence on the cleared field, and find
+# both the clear and the purchase after a relaunch. Covers coin-shop AC20 and
+# AC7 on device (App keeps one progress, so neither write loses the other).
+# The `# seed:` line above makes scripts/maestro-flow.sh copy
+# .maestro/seeds/v1-300-coins.json into the app's Documents folder as
+# progress.json before each attempt (fields 1-12 at par, 300 coins). Run it
+# through that script. No `clearState`: it would delete the seed.
+# Field 13 (w1-13, par 10) is cleared with the solver's solution
+# D L D U L D R U R D.
+appId: com.lambchomp.app
+name: Shop - clear a field and buy in one session
+tags:
+  - journey
+---
+# 1. The seeded save opens field 13.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 13"}
+- assertVisible: {id: "par-value", text: "10"}
+- assertVisible: {id: "moves-count", text: "0"}
+
+# 2. Clear it at par: +25 coins.
+- swipe:
+    from: {id: "paddock"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: LEFT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "2"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "3"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "4"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: LEFT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "5"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "6"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "7"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "8"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "9"}
+    timeout: 3000
+- swipe:
+    from: {id: "paddock"}
+    direction: DOWN
+- extendedWaitUntil:
+    visible: {id: "cleared-card"}
+    timeout: 3000
+- assertVisible: {id: "clear-stars", text: "3 of 3 stars"}
+- assertVisible: {id: "clear-badge"}
+- assertVisible: {id: "clear-coins", text: "+25 coins"}
+
+# 3. Spend it: the card's Fields button, the Shop, Fence tab, Hawthorn Hedge.
+- tapOn: {id: "clear-fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "325 coins"}
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "325 coins"}
+- tapOn: {id: "shop-tab-fence"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-fence", selected: true}
+    timeout: 3000
+- assertVisible: {id: "shop-action-fence-hedge", text: "Buy · 250"}
+- tapOn: {id: "shop-action-fence-hedge"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-confirm-question", text: "Buy Hawthorn Hedge for 250 coins?"}
+- assertVisible: {id: "shop-confirm-after", text: "Balance after: 75 coins"}
+- tapOn: {id: "shop-confirm-buy"}
+- extendedWaitUntil:
+    visible: {id: "shop-coins", text: "75 coins"}
+    timeout: 3000
+- assertVisible: {id: "shop-action-fence-hedge", text: "Equipped"}
+- assertVisible: {id: "shop-action-fence-picket", text: "Need 75 more", enabled: false}
+
+# 4. AC7: back on the cleared field, the fence is the hedge.
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "75 coins"}
+- tapOn: {id: "field-list-back"}
+- extendedWaitUntil:
+    notVisible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "field-title", text: "Field 13"}
+- assertVisible: {id: "cleared-card"}
+- takeScreenshot: field-hedge-cleared
+
+# 5. AC20: relaunch. Both the clear (field 14 opens, field 13 saved) and the
+#    purchase (75 coins, hedge equipped) were kept.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 14"}
+- assertVisible: {id: "moves-count", text: "0"}
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "75 coins"}
+- assertVisible: {id: "world-header-1", text: "World 1, Rocks, 39 of 60 stars"}
+- assertVisible:
+    id: "field-tile-13"
+    text: "Field 13, 3 of 3 stars, shepherd's best"
+- assertVisible: {id: "field-tile-14", text: "Field 14, not cleared", enabled: true}
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "75 coins"}
+- tapOn: {id: "shop-tab-fence"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-fence", selected: true}
+    timeout: 3000
+- assertVisible: {id: "shop-action-fence-hedge", text: "Equipped"}
+- assertVisible: {id: "shop-item-fence-hedge", text: "Hawthorn Hedge, equipped"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, Hawthorn Hedge, Summer Pasture"
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- tapOn: {id: "field-list-back"}
+- extendedWaitUntil:
+    notVisible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "field-title", text: "Field 14"}
+- takeScreenshot: field-hedge-relaunch

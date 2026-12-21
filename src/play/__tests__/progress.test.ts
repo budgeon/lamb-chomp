@@ -46,7 +46,11 @@ describe('recordClear (AC12)', () => {
       newBest: false,
       best: { stars: 3, badge: true, bestMoves: 5 },
     });
-    expect(progress).toEqual({ version: 1, coins: 25, fields: { 'field-01': { stars: 3, badge: true, bestMoves: 5 } } });
+    expect(progress).toEqual({
+      ...defaultProgress(),
+      coins: 25,
+      fields: { 'field-01': { stars: 3, badge: true, bestMoves: 5 } },
+    });
   });
 
   it('does not mutate the progress it is given', () => {
@@ -85,7 +89,7 @@ describe('recordClear (AC12)', () => {
 
   it('keeps other fields, including unknown ids, untouched', () => {
     const p: Progress = {
-      version: 1,
+      ...defaultProgress(),
       coins: 10,
       fields: { 'field-99': { stars: 1, badge: false, bestMoves: 4 } },
     };

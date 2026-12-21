@@ -15,10 +15,16 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { SheepView } from '../play/boardView';
 import { STEP_MS } from '../play/session';
 import type { Run } from '../play/session';
+import type { SheepLook } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 
 interface Props {
   view: SheepView;
+  /**
+   * Wool and face colours of the equipped skin. Render-only: deliberately in no
+   * effect's dependency list, so changing it mid-run never restarts or ends the run.
+   */
+  skin: SheepLook;
   /** Cell side in points. */
   cell: number;
   /** Board width in cells (to turn `run.from` into a column and row). */
@@ -60,7 +66,7 @@ const ACTIVATE = [{ name: 'activate' }] as const;
  * accessibility tree that Maestro reads. It travels with the run and stays on the
  * ground while the sheep bobs above it, as in the prototype.
  */
-export function Sheep({ view, cell, cols, run, onRunEnd, bob = false, onSelect }: Props) {
+export function Sheep({ view, skin, cell, cols, run, onRunEnd, bob = false, onSelect }: Props) {
   const tx = useSharedValue(view.x * cell);
   const ty = useSharedValue(view.y * cell);
   const startedRun = useRef<number | null>(null);
@@ -188,7 +194,9 @@ export function Sheep({ view, cell, cols, run, onRunEnd, bob = false, onSelect }
         {...choose}
         style={[styles.inner, bobbed]}
       >
-        <View style={[styles.body, { width: body, height: body * 0.85, borderRadius: body / 2 }]} />
+        <View
+          style={{ width: body, height: body * 0.85, borderRadius: body / 2, backgroundColor: skin.wool }}
+        />
         <View
           style={[
             styles.head,
@@ -198,6 +206,7 @@ export function Sheep({ view, cell, cols, run, onRunEnd, bob = false, onSelect }
               borderRadius: head / 2,
               top: cell * 0.2,
               left: cell * 0.6,
+              backgroundColor: skin.face,
             },
           ]}
         />
@@ -223,6 +232,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: RING_EDGE,
   },
-  body: { backgroundColor: palette.wool },
-  head: { position: 'absolute', backgroundColor: palette.sheepFace },
+  head: { position: 'absolute' },
 });

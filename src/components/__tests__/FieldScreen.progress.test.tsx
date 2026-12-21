@@ -313,7 +313,7 @@ describe('FieldScreen strip', () => {
 
   it('field-best reads a best saved before this session', () => {
     const initial: Progress = {
-      version: 1,
+      ...defaultProgress(),
       coins: 25,
       fields: { 'field-01': { stars: 3, badge: true, bestMoves: 5 } },
     };

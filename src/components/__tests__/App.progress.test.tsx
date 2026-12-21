@@ -27,7 +27,7 @@ import { LEVELS } from '../../game';
 import { levelIndex } from '../../game/__testutils__/levels';
 import type { Dir } from '../../game';
 import { buildBoardView } from '../../play/boardView';
-import { parseProgress, serializeProgress } from '../../play/progress';
+import { defaultProgress, parseProgress, serializeProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
 
 import { initialSession } from '../../play/session';
@@ -233,7 +233,7 @@ const startLabel = (index: number) =>
   buildBoardView(initialSession(LEVELS[index]).game, 0).sheep[0].label;
 
 const FIELD_1_CLEARED: Progress = {
-  version: 1,
+  ...defaultProgress(),
   coins: 25,
   fields: { 'field-01': { stars: 3, badge: true, bestMoves: 5 } },
 };
@@ -285,7 +285,7 @@ describe('App launch (AC11)', () => {
   });
 
   it('with every field cleared, opens the field list (field 1 under it)', () => {
-    const all: Progress = { version: 1, coins: 0, fields: {} };
+    const all: Progress = { ...defaultProgress(), coins: 0, fields: {} };
     for (const l of LEVELS) all.fields[l.id] = { stars: 1, badge: false, bestMoves: l.par * 4 };
     launch(serializeProgress(all));
     expect(present('field-list')).toBe(true);
@@ -510,7 +510,7 @@ describe('App two-sheep field 6 (AC17, AC18, AC20)', () => {
     expect(textOf('clear-coins')).toBe('+25 coins');
     expect(mockFile.writes).toHaveLength(1);
     expect(savedProgress()).toEqual({
-      version: 1,
+      ...defaultProgress(),
       coins: 25,
       fields: { 'field-06': { stars: 3, badge: true, bestMoves: 10 } },
     });

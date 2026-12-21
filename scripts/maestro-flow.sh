@@ -19,6 +19,9 @@
 #   and treated like a timeout: driver cleanup and one rerun.
 # - Worst case (two attempts that both hit the limit, plus cleanup) stays under
 #   10 minutes, so one call fits in a single Bash tool call.
+# - A flow with a `# seed: <file>` line starts from that saved progress: before
+#   each attempt the app is stopped and `.maestro/seeds/<file>` is copied into
+#   its Documents folder as progress.json (see seed_save below).
 #
 # Output: <out-dir>/<flow>/attempt<N>/ (Maestro test output, console.log,
 # report.xml) and one line per attempt appended to <out-dir>/runs.tsv:
@@ -85,9 +88,44 @@ DRIVER_ERRORS='DeviceUnreachable|Timed out while requesting screenshot|Failed to
 # `timeout`, which only happens when the Mac slept during it.
 SLEEP_SLACK=30
 
+# Save seeding (coin-shop AC18). A flow with a line `# seed: <file>` starts
+# from `.maestro/seeds/<file>` as the app's saved progress. Maestro cannot
+# write files, so before each attempt (a rerun after a driver hang must start
+# from the seed again) the app is stopped and the seed is copied to
+# <data container>/Documents/progress.json, with any leftover temp or corrupt
+# backup removed. Seeded flows must not use `clearState: true`, which would
+# delete the seed.
+APP_ID=com.lambchomp.app
+SEED=$(sed -n 's/^#[[:space:]]*seed:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' "$FLOW" | head -n 1)
+SEED_FILE=""
+if [ -n "$SEED" ]; then
+  SEED_FILE="$(dirname "$FLOW")/seeds/$SEED"
+  if [ ! -f "$SEED_FILE" ]; then
+    echo "seed not found: $SEED_FILE" >&2
+    exit 64
+  fi
+fi
+
+seed_save() {
+  local attempt=$1 container
+  [ -n "$SEED_FILE" ] || return 0
+  xcrun simctl terminate "$UDID" "$APP_ID" >/dev/null 2>&1
+  if ! container=$(xcrun simctl get_app_container "$UDID" "$APP_ID" data 2>/dev/null) || [ -z "$container" ]; then
+    printf '%s\t%s\t%s\tattempt%s\t%s\t%ss\n' \
+      "$(date '+%Y-%m-%d %H:%M:%S')" "$UDID" "$NAME" "$attempt" "FAIL" "0" >> "$OUT/runs.tsv"
+    echo "$NAME attempt $attempt: FAIL (seed: app not installed)" >&2
+    exit 1
+  fi
+  mkdir -p "$container/Documents"
+  rm -f "$container/Documents/progress.json.tmp" "$container/Documents/progress.corrupt.json"
+  cp "$SEED_FILE" "$container/Documents/progress.json"
+  echo "$NAME attempt $attempt: seeded $SEED"
+}
+
 run_attempt() {
   local attempt=$1 dir="$OUT/$NAME/attempt$1" start rc secs result
   mkdir -p "$dir"
+  seed_save "$attempt"
   start=$(date +%s)
   caffeinate -i -s timeout -k "$GRACE" "$LIMIT" maestro --device "$UDID" test "$FLOW" \
     --test-output-dir "$dir" --format junit --output "$dir/report.xml" \

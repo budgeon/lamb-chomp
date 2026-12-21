@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Platform, Settings, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -6,12 +6,16 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 
 import { FieldList } from './src/components/FieldList';
 import { FieldScreen } from './src/components/FieldScreen';
+import { Shop } from './src/components/Shop';
 import { LEVELS } from './src/game';
 import { ECONOMY } from './src/economy/config';
+import type { CosmeticCategory } from './src/economy/config';
 import { launchIndex, nextIndex, recordClear } from './src/play/progress';
 import type { Progress } from './src/play/progress';
+import { buyCosmetic, equipCosmetic } from './src/play/shop';
 import { parseStartFieldOrNull } from './src/play/startField';
 import { progressStore } from './src/save/progressFile';
+import { resolveLook } from './src/theme/cosmetics';
 
 /**
  * Hidden test hook: `startField` (1-based) from the iOS launch arguments, read once.
@@ -32,9 +36,11 @@ function initialState() {
 }
 
 /**
- * Two views without a navigation library (owner decision; Expo Router comes with
- * the shop): the field screen, and the field list drawn over it. The field
- * screen stays mounted under the list, so Back returns to the same session.
+ * Three views without a navigation library (owner decision Q5: the overlay
+ * pattern; Expo Router is its own later run): the field screen, the field list
+ * drawn over it, and the Shop drawn over the list. Each stays mounted under the
+ * one above it, so the Shop's Back returns to the list at the same scroll
+ * position and the list's Back returns to the same field session.
  *
  * FieldScreen is keyed by the level id plus an open counter: a new field, or
  * reopening the current one from the list, mounts a fresh session (its reducer
@@ -46,12 +52,17 @@ export default function App() {
   const [index, setIndex] = useState(initial.index);
   const [listOpen, setListOpen] = useState(initial.listOpen);
   const [openCount, setOpenCount] = useState(0);
+  const [shopOpen, setShopOpen] = useState(false);
 
-  // The latest progress, read by onClear, so a clear always builds on the last
-  // recorded one even before React re-renders with it.
+  // The latest progress, the single owner read and replaced by onClear, onBuy
+  // and onEquip, so a clear and a purchase always build on each other (AC20),
+  // even before React re-renders with the last change.
   const progressRef = useRef(progress);
 
   const level = LEVELS[index];
+  // Stable while the equipped ids are: resolveLook returns the constant look
+  // objects, so the board's memo'd cells skip re-rendering on ordinary moves.
+  const look = useMemo(() => resolveLook(progress.equipped), [progress.equipped]);
 
   const onClear = useCallback(
     (moves: number) => {
@@ -65,22 +76,47 @@ export default function App() {
     [level],
   );
 
+  // Buy and equip build on progressRef like onClear. A request that changes
+  // nothing (already owned, unaffordable, already equipped) returns the same
+  // object: nothing is stored or written, so a second tap on Buy charges nothing.
+  const onBuy = useCallback((id: string) => {
+    const next = buyCosmetic(progressRef.current, id);
+    if (next === progressRef.current) return;
+    progressRef.current = next;
+    setProgress(next);
+    progressStore.save(next);
+  }, []);
+
+  const onEquip = useCallback((slot: CosmeticCategory, id: string) => {
+    const next = equipCosmetic(progressRef.current, slot, id);
+    if (next === progressRef.current) return;
+    progressRef.current = next;
+    setProgress(next);
+    progressStore.save(next);
+  }, []);
+
   const openField = useCallback((i: number) => {
     setIndex(i);
     setOpenCount((c) => c + 1);
     setListOpen(false);
+    setShopOpen(false);
   }, []);
 
   const next = nextIndex(index, LEVELS.length);
   const onNext = next === null ? undefined : () => openField(next);
   const onOpenFields = useCallback(() => setListOpen(true), []);
-  const onBack = useCallback(() => setListOpen(false), []);
+  const onBack = useCallback(() => {
+    setListOpen(false);
+    setShopOpen(false);
+  }, []);
+  const onOpenShop = useCallback(() => setShopOpen(true), []);
+  const onCloseShop = useCallback(() => setShopOpen(false), []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <StatusBar style="light" />
-        {/* Hidden from VoiceOver and Maestro while the list covers it. */}
+        {/* Hidden from VoiceOver and Maestro while the list (and the Shop over it) covers it. */}
         <View
           testID="field-view"
           style={{ flex: 1 }}
@@ -96,10 +132,21 @@ export default function App() {
             onNext={onNext}
             onOpenFields={onOpenFields}
             active={!listOpen}
+            look={look}
           />
         </View>
         {listOpen ? (
-          <FieldList levels={LEVELS} progress={progress} onOpenField={openField} onBack={onBack} />
+          <FieldList
+            levels={LEVELS}
+            progress={progress}
+            onOpenField={openField}
+            onBack={onBack}
+            onOpenShop={onOpenShop}
+            covered={shopOpen}
+          />
+        ) : null}
+        {listOpen && shopOpen ? (
+          <Shop progress={progress} onBuy={onBuy} onEquip={onEquip} onBack={onCloseShop} />
         ) : null}
       </SafeAreaProvider>
     </GestureHandlerRootView>
