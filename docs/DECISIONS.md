@@ -2,6 +2,34 @@
 
 Newest first. Each entry says what was decided, why, and what is still open.
 
+## D9. Cosmetics catalogue v1 and save v2
+
+- **Date:** 20 Dec 2026
+- **Status:** Decided by the owner. Builds on D6; changes what D6's economy implied about a world-complete bonus.
+- **Decision:**
+  - **Shop only, for now.** The coin shop sells cosmetics for coins earned by play. Coin packs and remove-ads are deferred to a later run with the `native` flag, through RevenueCat (D4). There are no ads in the app yet, so remove-ads has nothing to remove; its meaning belongs with the hints run.
+  - **The catalogue: 9 items, 3 slots.** Each slot has one free starter (always owned, never stored in the save, equipped on a new save) and two paid looks. The six paid looks cost **1450 coins** in total:
+
+    | Slot | Starter (free) | Paid looks |
+    |---|---|---|
+    | Sheep skin | Classic Wool | Black Sheep 100, Golden Fleece 400 |
+    | Fence | Timber Rail | White Picket 150, Hawthorn Hedge 250 |
+    | Paddock | Summer Pasture | Autumn Field 200, Moonlit Pasture 350 |
+
+    This replaces the 10-item placeholder list (3050 coins, more than any player could earn). Cream Fleece, Spotted Fleece, Dry Stone Wall and Spring Meadow are parked for a later catalogue update; their ids (`skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`) are reserved. Colours are placeholder art, drawn in code; buying a look also equips it.
+  - **Every look is reachable by play alone** (D6: no coin pressure). On the 100 shipped levels a typical player (3★ + badge, 2★, 1★, 2★ repeating) earns 1625 coins: the first look at field 6, the whole set by field 89. A player who clears every field at par has it all by field 58. The economy gate enforces this: the cheapest look within World 1 (15 fields), each look and the whole set within 100 fields. Coin packs, when they come, are a shortcut, not a wall.
+  - **No world-complete bonus.** `worldCompleteBonus` is 0. The config and simulation used to count +50 per world, but the app never paid it, so the gate overstated a typical player's coins by 250. The economy gate now fails if the config sets a bonus the app does not pay, and the simulation's world sizes must match the shipped levels. Paying a bonus later is its own `economy`/`save`/`ui` change, which then drops that check.
+  - **The Shop is an overlay**, like the field screen. Expo Router comes in its own run (or with IAP, which needs a native build anyway), since it adds native modules for no player-facing gain here.
+  - **Save v2.** `progress.json` gains `spent` (coins ever spent in the Shop), `purchased` (coins ever credited by coin packs; 0 until IAP), `owned` (paid ids, sorted; starters never stored; unknown ids kept) and `equipped` (one id per slot, always a starter or an owned look of that slot). v1 saves migrate with nothing lost. The coin rule replaces `min(saved, rebuilt)`: with `available = max(0, rebuilt − spent + purchased)`, valid coins with nothing lost are kept; valid coins with something lost or repaired become `min(saved, available)`; invalid coins become `available`. So a load never adds coins, a repair never refunds spending or wipes bought coins, and a dropped field is never paid twice (#12).
+  - **Accepted risk: hand-edited saves.** The save is local and offline, with no server, so someone who edits it (jailbreak or backup tools) can give themselves coins or looks, as they already could with coins in v1. The game is single-player with no leaderboard, so this is accepted. **Real-money entitlements never come from the save:** coin packs and remove-ads must take their entitlement from StoreKit/RevenueCat, and remove-ads must never be a save flag.
+- **Why:** a small, finished set that every player can complete from play keeps the coin economy a retention layer (D6) rather than a paywall. Shipping the shop without IAP keeps this run JS-only and fully testable on the Simulator, and the v2 save already has `purchased` ready for coin packs.
+- **Still to do:**
+  - coin packs and remove-ads (native run, RevenueCat sandbox; credits `purchased`);
+  - decide whether to pay a world-complete bonus;
+  - move to Expo Router;
+  - final cosmetic art (the colours are placeholders, held to the readability rule in `docs/GAME_DESIGN.md`).
+- **Known consequence:** a build with v2 saves must never be followed by an older store build: the older build reads v2 as newer and goes read-only (it never corrupts the save, but progress is not saved until the player updates).
+
 ## D8. Worlds, permanent level ids, and remote level delivery
 
 - **Date:** 2 Dec 2026

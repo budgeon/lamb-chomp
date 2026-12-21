@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "coins": 25,
+  "spent": "lots",
+  "purchased": -1,
+  "owned": [
+    "skin-black",
+    "skin-classic",
+    7,
+    "skin-cream",
+    "skin-black"
+  ],
+  "equipped": {
+    "sheep-skin": "skin-black",
+    "fence": "paddock-autumn",
+    "paddock": "paddock-moonlit"
+  },
+  "fields": {
+    "field-01": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "field-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "w1-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w1-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    }
+  }
+}

@@ -48,6 +48,10 @@ jest.mock('../FieldScreen', () => ({
   },
 }));
 
+// App now imports the Shop (Board, Sheep, Reanimated). This test stubs the field
+// screen and never opens the Shop, so a stub keeps native Reanimated from loading.
+jest.mock('../Shop', () => ({ Shop: () => null }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function renderApp(raw: unknown) {

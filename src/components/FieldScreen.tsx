@@ -13,6 +13,8 @@ import { cellSize } from '../play/layout';
 import type { ClearOutcome, FieldBest } from '../play/progress';
 import { gestureAction, sheepAt } from '../play/selection';
 import { initialSession, sessionReducer } from '../play/session';
+import { STARTER_LOOK } from '../theme/cosmetics';
+import type { Look } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 import { Board } from './Board';
 import { ClearedCard, starGlyphs } from './ClearedCard';
@@ -33,6 +35,8 @@ interface Props {
   onOpenFields: () => void;
   /** False while the field list covers this screen: taps and swipes are then ignored. */
   active?: boolean;
+  /** Equipped cosmetics, passed to the board. Default: the starters (today's palette). */
+  look?: Look;
 }
 
 /**
@@ -50,6 +54,7 @@ export function FieldScreen({
   onNext,
   onOpenFields,
   active = true,
+  look = STARTER_LOOK,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [session, dispatch] = useReducer(sessionReducer, level, initialSession);
@@ -240,6 +245,7 @@ export function FieldScreen({
               onRunEnd={onRunEnd}
               onSelect={onSelect}
               playable={!session.game.failed && !cleared}
+              look={look}
             />
           ) : null}
         </View>

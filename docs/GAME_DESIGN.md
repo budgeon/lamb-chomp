@@ -80,6 +80,50 @@ The field list groups fields by their `world` value (see Level format), not by p
 | 4 | field-05, w4-02 … w4-14, field-07, w4-16 … w4-20 | adds flowerbeds | 10, then 7 → 18 (field-07, par 12, at slot 15 is a breather) | Built (18 Dec 2026) |
 | 5 | field-06, w5-02 … w5-14, field-08, w5-16 … w5-20 | adds a second sheep (every field has two) | 10, then 7 → 17 (field-08, par 13, at slot 15 is a breather) | Built (19 Dec 2026) |
 
+## Shop and cosmetics
+
+Coins are earned by play only: a first clear pays a base amount plus a star bonus, a better rating on a replay pays the difference, and reaching the shepherd's best pays a small badge bonus once per field (D6, D7). There is **no world-complete bonus**: `worldCompleteBonus` is 0, and the economy gate fails if the config counts a bonus the app does not pay (D9). The Shop opens from the coin pill on the field list. It spends coins on cosmetics; there are no coin packs, remove-ads or ads yet (they come in the IAP run, D9). The numbers live in `src/economy/config.ts`.
+
+**Catalogue v1 (D9).** Three slots, each with one free starter and two paid looks; 1450 coins for the six paid looks.
+
+| Slot | id | Name | Price |
+|---|---|---|---|
+| Sheep skin | `skin-classic` | Classic Wool | starter |
+| Sheep skin | `skin-black` | Black Sheep | 100 |
+| Sheep skin | `skin-golden` | Golden Fleece | 400 |
+| Fence | `fence-timber` | Timber Rail | starter |
+| Fence | `fence-picket` | White Picket | 150 |
+| Fence | `fence-hedge` | Hawthorn Hedge | 250 |
+| Paddock | `paddock-summer` | Summer Pasture | starter |
+| Paddock | `paddock-autumn` | Autumn Field | 200 |
+| Paddock | `paddock-moonlit` | Moonlit Pasture | 350 |
+
+- Starters are always owned, never stored in the save, and equipped on a new save. The starter looks are today's colours, unchanged.
+- Buying a look also equips it. Tapping a row tries the look on in the Shop's preview without changing anything; leaving the Shop resets the preview.
+- `npm run gate:economy` checks the catalogue against the 100 shipped levels: the cheapest look within World 1 (15 fields), every look and the whole set within 100 fields. A typical player affords the first look at field 6 and the whole set by field 89 of 100; a player who clears every field at par has it all by field 58.
+- Parked for a later catalogue update (ids reserved): `skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`.
+- All looks are drawn in code from colours (`src/theme/cosmetics.ts`); the colours are placeholder art.
+- **Readability rule** (Jest). In every paddock theme, grass, tall grass, soil, rock, mud and flowerbed must be at least as distinct from each other as the starter theme's least distinct pair, both by WCAG contrast ratio and by CIE76 colour distance (ΔE). Every sheep skin's wool must reach at least 1.5:1 contrast against every theme's grass, tall grass and soil (both checkerboard shades). This is why Golden Fleece is a pale gold: a deep gold sat too close to the summer grass.
+
+**Save v2.** `progress.json` (version 2) holds, in this key order:
+
+```json
+{
+  "version": 2,
+  "coins": 125,
+  "spent": 250,
+  "purchased": 0,
+  "owned": ["fence-hedge"],
+  "equipped": { "sheep-skin": "skin-classic", "fence": "fence-hedge", "paddock": "paddock-summer" },
+  "fields": { "field-01": { "stars": 3, "badge": true, "bestMoves": 5 } }
+}
+```
+
+- `coins` is the spendable balance; `spent` the coins ever spent in the Shop; `purchased` the coins ever credited by coin packs (always 0 until IAP); `owned` the paid ids, sorted (starters never stored, unknown ids kept for forward compatibility); `equipped` one id per slot, always a starter or an owned look of that slot (otherwise the slot falls back to its starter).
+- A v1 save migrates to v2 with nothing lost: `spent` and `purchased` 0, nothing owned, the starters equipped. An older build reading a v2 save treats it as newer and goes read-only, so it never overwrites it.
+- **Coin rule on load.** `rebuilt` is the coins the kept field entries are worth; `available = max(0, rebuilt − spent + purchased)`. Valid coins with nothing lost are kept as saved. Valid coins with something lost or repaired (a dropped or corrected field entry, or a repaired `spent`, `purchased` or `owned`) become `min(saved, available)`. Invalid coins become `available`. A load never adds coins, never refunds spending and never pays a dropped field twice.
+- A hand-edited save can grant coins or looks; that risk is accepted (D9). Real-money entitlements never come from the save.
+
 ## How the generator works
 
 `scripts/levelgen.ts` is the level generator. It uses the production rules and solver in `src/game/` (no copy of the rules), and it is seeded, so its output is reproducible for the same seed, spec and `src/game/levels/levels.json`. The last matters because candidates that duplicate or nearly duplicate a shipped level are dropped, so shipping new levels changes which boards survive.

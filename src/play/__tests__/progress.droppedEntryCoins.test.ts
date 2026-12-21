@@ -3,15 +3,16 @@
  * Issue #12: a hand-edited save whose field entry is dropped (or cleaned) on
  * load must not let that field pay its first-clear coins a second time.
  *
- * Invariant (v1, no spending yet): after loading and replaying, the balance
- * equals the value of the saved bests, sum(coinsForClear(NO_BEST, best)),
- * which is what honest play always produces (see the coins property in
- * progress.test.ts).
+ * Invariant (v1 saves, which load as v2 with nothing spent or bought): after
+ * loading and replaying, the balance equals the value of the saved bests,
+ * sum(coinsForClear(NO_BEST, best)), which is what honest play always produces
+ * (see the coins property in progress.test.ts). The v2 form with spending is
+ * in progress.v2.test.ts.
  */
 import { LEVELS } from '../../game';
 import { NO_BEST, coinsForClear } from '../../economy/check';
 import { ECONOMY } from '../../economy/config';
-import { parseProgress, recordClear } from '../progress';
+import { defaultProgress, parseProgress, recordClear } from '../progress';
 import type { Progress } from '../progress';
 
 const EARN = ECONOMY.earn;
@@ -93,7 +94,7 @@ describe('issue #12: a dropped entry does not pay its first-clear coins twice', 
 
   it('a missing fields key backs no coins: a par replay of field-01 leaves 25, not 50', () => {
     const { loaded, progress } = replayAtPar({ version: 1, coins: 25 });
-    expect(loaded).toEqual({ version: 1, coins: 0, fields: {} });
+    expect(loaded).toEqual({ ...defaultProgress(), coins: 0, fields: {} });
     expect(progress.coins).toBe(25);
   });
 

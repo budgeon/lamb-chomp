@@ -1,0 +1,147 @@
+/// <reference types="jest" />
+/**
+ * Changing the sheep skin mid-run (coin-shop plan T4, spec 8, AC7): the skin is
+ * render-only, so a re-render with a new skin while a run plays must neither end
+ * the run early (the run effect re-running into its snap branch would cancel the
+ * withTiming, whose callback then reports runEnd at once) nor restart it.
+ *
+ * What this models: the real `Board` + `Sheep` components and the real
+ * `sessionReducer`, with the Reanimated harness of Sheep.runEnd.test.tsx
+ * (Reanimated's own `withTiming`, `useSharedValue` and single-runtime mutables;
+ * `scheduleOnRN` from the official worklets mock; frames from fake timers).
+ * Not modelled: real UI-thread frames.
+ */
+import { act, useCallback, useEffect, useReducer } from 'react';
+import { StyleSheet } from 'react-native';
+import { createRoot } from 'test-renderer';
+import type { Root, TestInstance } from 'test-renderer';
+
+import { LEVELS } from '../../game';
+import { buildBoardView } from '../../play/boardView';
+import { STEP_MS, initialSession, sessionReducer } from '../../play/session';
+import type { Session, SessionAction } from '../../play/session';
+import { SHEEP_LOOKS, STARTER_LOOK } from '../../theme/cosmetics';
+import type { Look } from '../../theme/cosmetics';
+import { Board } from '../Board';
+
+// jest.mock calls are hoisted above the imports by babel-jest. Same Reanimated
+// 4.7.1 source paths as Sheep.runEnd.test.tsx.
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated/src/mutables.native.ts', () =>
+  jest.requireActual('react-native-reanimated/src/mutables.ts'),
+);
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: { View },
+    Easing: jest.requireActual('react-native-reanimated/src/Easing.ts').Easing,
+    withTiming: jest.requireActual('react-native-reanimated/src/animation/timing.ts').withTiming,
+    useSharedValue: jest.requireActual('react-native-reanimated/src/hook/useSharedValue.ts')
+      .useSharedValue,
+    useAnimatedStyle: () => ({}),
+    withRepeat: jest.fn(),
+    useReducedMotion: jest.fn(() => false),
+    cancelAnimation: jest.fn(),
+  };
+});
+
+const FIELD1 = LEVELS[0];
+const GOLDEN: Look = { ...STARTER_LOOK, sheep: SHEEP_LOOKS['skin-golden'] };
+
+const probe: {
+  session: Session | null;
+  send: ((a: SessionAction) => void) | null;
+  /** Every run id Sheep reported, with the fake-clock time it arrived. */
+  ends: { id: number; at: number }[];
+} = { session: null, send: null, ends: [] };
+
+function Harness({ look }: { look: Look }) {
+  const [session, dispatch] = useReducer(sessionReducer, FIELD1, initialSession);
+  useEffect(() => {
+    probe.session = session;
+    probe.send = dispatch;
+  });
+  const onRunEnd = useCallback((runId: number) => {
+    probe.ends.push({ id: runId, at: Date.now() });
+    dispatch({ type: 'runEnd', runId });
+  }, []);
+  return (
+    <Board
+      board={buildBoardView(session.game, 0)}
+      cell={40}
+      run={session.run}
+      onRunEnd={onRunEnd}
+      look={look}
+    />
+  );
+}
+
+let root: Root;
+
+const latest = (): Session => probe.session!;
+const render = (look: Look) => act(async () => root.render(<Harness look={look} />));
+const send = (a: SessionAction) => act(async () => probe.send!(a));
+
+async function flush(ms = 0) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+    await Promise.resolve();
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+const wool = () => {
+  const sheep = root.container.queryAll((n) => n.props.testID === 'sheep-0');
+  expect(sheep).toHaveLength(1);
+  const body = sheep[0].children.find((c): c is TestInstance => typeof c !== 'string')!;
+  return StyleSheet.flatten(body.props.style).backgroundColor;
+};
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  probe.session = null;
+  probe.send = null;
+  probe.ends = [];
+  root = createRoot();
+  await render(STARTER_LOOK);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  jest.useRealTimers();
+});
+
+describe('a new skin mid-run (spec 8, AC7)', () => {
+  it('recolours the sheep without ending or restarting the run', async () => {
+    const start = Date.now();
+    await send({ type: 'swipe', sheep: 0, dir: 'up' });
+    const run = latest().run!;
+    expect(run).not.toBeNull();
+    const duration = run.cells * STEP_MS;
+    expect(run.cells).toBeGreaterThanOrEqual(2);
+
+    await flush(STEP_MS);
+    await render(GOLDEN);
+    await flush();
+    expect(wool()).toBe(SHEEP_LOOKS['skin-golden'].wool);
+    // Not ended by the re-render: no cancel callback, the run is still busy.
+    expect(probe.ends).toEqual([]);
+    expect(latest().run).toEqual(run);
+
+    // Not restarted: it ends on the original schedule (start + duration, give or
+    // take a frame), not STEP_MS later, and exactly once.
+    await flush(duration - STEP_MS - 20);
+    expect(probe.ends).toEqual([]);
+    await flush(40);
+    expect(probe.ends).toHaveLength(1);
+    expect(probe.ends[0].id).toBe(run.id);
+    expect(probe.ends[0].at - start).toBeLessThanOrEqual(duration + 20);
+    expect(latest().run).toBeNull();
+
+    await flush(duration);
+    expect(probe.ends).toHaveLength(1);
+  });
+});

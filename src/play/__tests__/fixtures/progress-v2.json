@@ -1,8 +1,76 @@
 {
   "version": 2,
-  "coins": 999,
-  "fields": {
-    "field-01": { "stars": 3, "badge": true, "bestMoves": 5, "hintsUsed": 0 }
+  "coins": 40,
+  "spent": 250,
+  "purchased": 0,
+  "owned": [
+    "fence-hedge"
+  ],
+  "equipped": {
+    "sheep-skin": "skin-classic",
+    "fence": "fence-hedge",
+    "paddock": "paddock-summer"
   },
-  "owned": ["skin-cream"]
+  "fields": {
+    "field-01": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "field-02": {
+      "stars": 2,
+      "badge": false,
+      "bestMoves": 12
+    },
+    "w1-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "w1-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w1-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w1-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-09": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-10": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-11": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w1-12": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    }
+  }
 }

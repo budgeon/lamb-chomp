@@ -4,8 +4,9 @@
  * (stars or badge) than its bestMoves earns must not change what the field
  * pays. Sibling of progress.droppedEntryCoins.test.ts (#12).
  *
- * Invariant (v1, no spending yet), as in #12: after loading and replaying, the
- * balance equals the value of the saved bests, sum(coinsForClear(NO_BEST, best)),
+ * Invariant (v1 saves, which load as v2 with nothing spent or bought), as in
+ * #12: after loading and replaying, the balance equals the value of the saved
+ * bests, sum(coinsForClear(NO_BEST, best)),
  * and each kept best's rating is what its bestMoves earns (rateClear), which is
  * what honest play always produces.
  */

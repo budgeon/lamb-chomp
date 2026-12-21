@@ -1,0 +1,130 @@
+# Journey: a new player finds the Shop from the field list, browses the three
+# tabs, tries a look on, sees what they cannot afford yet, and goes back to the
+# field they were playing. Covers coin-shop AC1, AC2, AC3, AC5 on device and
+# the AC8 screenshots (three tabs, insufficient rows; the SE must show the
+# whole Shop without scrolling, so no scroll step here).
+# The coin pill: `coin-balance` (text "N coins") and the invisible `shop-button`
+# on top of it are siblings, so this flow and the older ones both find them.
+# A "Need N more" action is matched with `enabled: false`
+# (accessibilityState.disabled).
+appId: com.lambchomp.app
+name: Shop - browse, try on and return to the field
+tags:
+  - journey
+---
+# 1. Clean install, one move on field 1.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 1"}
+- swipe:
+    from: {id: "paddock"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep, column 4, row 1"}
+
+# 2. AC1: the list's coin pill opens the Shop.
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "0 coins"}
+- assertVisible: {id: "shop-button", text: "Shop, 0 coins"}
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "0 coins"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, Timber Rail, Summer Pasture"
+
+# 3. AC2 and AC5, Sheep tab (selected first): the starter is equipped, both
+#    paid looks are out of reach, and tapping a disabled action opens nothing.
+- assertVisible: {id: "shop-tab-sheep", selected: true}
+- assertVisible: {id: "shop-tab-fence", selected: false}
+- assertVisible: {id: "shop-item-skin-classic", text: "Classic Wool, equipped"}
+- assertVisible: {id: "shop-action-skin-classic", text: "Equipped"}
+# The Equipped action is one accessible view: its label "Equipped" is what
+# Maestro reads (the tick and the word inside it are hidden on iOS).
+- assertVisible: {text: "Equipped"}
+- assertVisible: {id: "shop-item-skin-black", text: "Black Sheep, 100 coins, need 100 more"}
+- assertVisible: {id: "shop-action-skin-black", text: "Need 100 more", enabled: false}
+- assertVisible: {id: "shop-item-skin-golden", text: "Golden Fleece, 400 coins, need 400 more"}
+- assertVisible: {id: "shop-action-skin-golden", text: "Need 400 more", enabled: false}
+- tapOn: {id: "shop-action-skin-black"}
+- assertNotVisible: {id: "shop-confirm"}
+- assertVisible: {id: "shop-coins", text: "0 coins"}
+
+# 4. AC3: tapping a row tries the look on in the preview, nothing else.
+- tapOn: {id: "shop-item-skin-golden"}
+- extendedWaitUntil:
+    visible:
+      id: "shop-preview"
+      text: "Preview: Golden Fleece, Timber Rail, Summer Pasture"
+    timeout: 3000
+- assertNotVisible: {id: "shop-confirm"}
+- assertVisible: {id: "shop-coins", text: "0 coins"}
+- assertVisible: {id: "shop-action-skin-classic", text: "Equipped"}
+- takeScreenshot: shop-sheep
+
+# 5. Fence tab: switching tab drops the try-on.
+- tapOn: {id: "shop-tab-fence"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-fence", selected: true}
+    timeout: 3000
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, Timber Rail, Summer Pasture"
+- assertVisible: {id: "shop-action-fence-timber", text: "Equipped"}
+- assertVisible: {id: "shop-item-fence-picket", text: "White Picket, 150 coins, need 150 more"}
+- assertVisible: {id: "shop-action-fence-picket", text: "Need 150 more", enabled: false}
+- assertVisible: {id: "shop-item-fence-hedge", text: "Hawthorn Hedge, 250 coins, need 250 more"}
+- assertVisible: {id: "shop-action-fence-hedge", text: "Need 250 more", enabled: false}
+- tapOn: {id: "shop-item-fence-picket"}
+- extendedWaitUntil:
+    visible:
+      id: "shop-preview"
+      text: "Preview: Classic Wool, White Picket, Summer Pasture"
+    timeout: 3000
+- takeScreenshot: shop-fence
+
+# 6. Paddock tab, with its insufficient rows.
+- tapOn: {id: "shop-tab-paddock"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-paddock", selected: true}
+    timeout: 3000
+- assertVisible: {id: "shop-action-paddock-summer", text: "Equipped"}
+- assertVisible: {id: "shop-item-paddock-autumn", text: "Autumn Field, 200 coins, need 200 more"}
+- assertVisible: {id: "shop-action-paddock-autumn", text: "Need 200 more", enabled: false}
+- assertVisible: {id: "shop-item-paddock-moonlit", text: "Moonlit Pasture, 350 coins, need 350 more"}
+- assertVisible: {id: "shop-action-paddock-moonlit", text: "Need 350 more", enabled: false}
+- tapOn: {id: "shop-item-paddock-moonlit"}
+- extendedWaitUntil:
+    visible:
+      id: "shop-preview"
+      text: "Preview: Classic Wool, Timber Rail, Moonlit Pasture"
+    timeout: 3000
+- takeScreenshot: shop-paddock
+
+# 7. AC1: Back to the list, then Back to field 1 with its move and board kept.
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "field-list"}
+- assertVisible: {id: "coin-balance", text: "0 coins"}
+- tapOn: {id: "field-list-back"}
+- extendedWaitUntil:
+    notVisible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "field-title", text: "Field 1"}
+- assertVisible: {id: "moves-count", text: "1"}
+- assertVisible: {id: "sheep-0", text: "Sheep, column 4, row 1"}
+- assertVisible: {id: "cell-3-1", text: "soil, column 4, row 2"}
+- takeScreenshot: shop-back-to-field

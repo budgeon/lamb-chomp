@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "coins": 175,
+  "spent": 100,
+  "purchased": 200,
+  "owned": [
+    "skin-black"
+  ],
+  "equipped": {
+    "sheep-skin": "skin-black",
+    "fence": "fence-timber",
+    "paddock": "paddock-summer"
+  },
+  "fields": {
+    "field-01": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "field-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 4
+    }
+  }
+}

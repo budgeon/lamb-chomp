@@ -57,7 +57,7 @@ function memoryIO(initial: string | null, temp: string | null = null) {
 }
 
 const CLEARED: Progress = {
-  version: 1,
+  ...defaultProgress(),
   coins: 25,
   fields: { 'field-01': { stars: 3, badge: true, bestMoves: 5 } },
 };
@@ -128,15 +128,15 @@ describe('createProgressStore (AC15)', () => {
   });
 
   it('a newer version (readOnly): save never writes or backs up', () => {
-    const v2 = fixture('progress-v2.json');
-    const { io, state } = memoryIO(v2);
+    const v3 = fixture('progress-v3.json');
+    const { io, state } = memoryIO(v3);
     const store = createProgressStore(io);
     expect(store.load()).toMatchObject({ corrupt: false, readOnly: true });
     expect(store.save(CLEARED)).toBe(false);
     expect(store.save(CLEARED)).toBe(false);
     expect(io.write).not.toHaveBeenCalled();
     expect(io.copy).not.toHaveBeenCalled();
-    expect(state.text).toBe(v2);
+    expect(state.text).toBe(v3);
   });
 
   // Issue #10: this replaced 'a read that throws: defaults with corrupt true'.
@@ -171,8 +171,21 @@ describe('createProgressStore (AC15)', () => {
     expect(state.text).toBe(serializeProgress(CLEARED));
   });
 
+  it('a v1 file loads migrated, and the next save writes it as v2 with the same coins and fields', () => {
+    const v1 = fixture('progress-v1.json');
+    const { io, state, calls } = memoryIO(v1);
+    const store = createProgressStore(io);
+    const loaded = store.load();
+    expect(loaded).toMatchObject({ corrupt: false, readOnly: false });
+    expect(store.save(loaded.progress)).toBe(true);
+    expect(calls).toEqual(['read', 'write']); // a migration is not corruption: no backup
+    const written = JSON.parse(state.text!);
+    expect(written).toEqual({ ...JSON.parse(v1), version: 2, spent: 0, purchased: 0, owned: [], equipped: defaultProgress().equipped });
+    expect(Object.keys(written)).toEqual(['version', 'coins', 'spent', 'purchased', 'owned', 'equipped', 'fields']);
+  });
+
   it('save before load loads first, so the readOnly guard still applies', () => {
-    const { io } = memoryIO(fixture('progress-v2.json'));
+    const { io } = memoryIO(fixture('progress-v3.json'));
     const store = createProgressStore(io);
     expect(store.save(CLEARED)).toBe(false);
     expect(io.read).toHaveBeenCalledTimes(1);

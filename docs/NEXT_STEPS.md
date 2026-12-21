@@ -14,9 +14,12 @@ The order agreed in the planning session. Steps 2 and 3 are the foundation; the 
 1. [x] **Freeze v1 scope** (25 Nov 2026, D2). Rocks, tall grass, mud, flowerbeds, two sheep, stars against par, undo, restart, ~100 levels, coins and cosmetics shop. Everything else is parked.
 2. [x] **Move the prototype into a real project.** Port the rules (state, slide, win check) into a pure module with tests, separate from rendering. Prove it by replaying the solutions in `tools/check.js`.
 3. [x] **Build the level pipeline.** Turn `tools/gen.js` into a script that outputs candidates with a difficulty score, then hand-pick. Target about 100 levels, in worlds of 15–20 that each introduce one component. Done (19 Dec 2026): `scripts/levelgen.ts` (`npm run levelgen`), all five worlds built, 100 levels (D8).
-4. [ ] **Wire monetization** according to the decision above. Solver-backed hints are the natural thing to sell or gate behind an ad.
+4. [ ] **Wire monetization** according to the decision above. Solver-backed hints are the natural thing to sell or gate behind an ad. Coin packs and remove-ads come in their own native run through RevenueCat (D4, D9); the v2 save's `purchased` counter is ready for coin packs.
 5. [ ] **Add the feel.** Final art style, chewing and fattening animations, haptics on each bite, sound, a cleared-field finish.
 6. [ ] **Add a reason to return.** Stars and world progression first, then the coin economy and cosmetics shop (in v1 scope). A daily field after launch.
+   - Done: stars, the shepherd's best badge and saved progress (D7); the field list grouped by world (D8).
+   - Done (20 Dec 2026) for earned coins: the coin shop with catalogue v1 (3 free starters, 6 paid looks, 1450 coins, all reachable by play alone) and save v2 (D9).
+   - Still to come: IAP coin packs and remove-ads (native run, RevenueCat, step 4); deciding whether to pay a world-complete bonus (0 for now, D9); moving to Expo Router; final cosmetic art; the daily field after launch.
 7. [ ] **Playtest on TestFlight** with 10–20 people. Log level starts, completions, quits and moves against par. Fix the levels where people quit.
 8. [ ] **Prepare the store listing.** Icon, screenshots and a 20-second gameplay clip.
 

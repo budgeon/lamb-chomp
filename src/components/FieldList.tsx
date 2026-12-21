@@ -25,6 +25,10 @@ interface Props {
   onOpenField: (index: number) => void;
   /** Closes the list, back to the field underneath. */
   onBack: () => void;
+  /** Opens the Shop over the list (the coin pill, `shop-button`). App always passes it. */
+  onOpenShop?: () => void;
+  /** True while the Shop covers the list: the list is then hidden from accessibility. */
+  covered?: boolean;
 }
 
 const PER_ROW = 4;
@@ -59,9 +63,15 @@ export function tileLabel(n: number, best: FieldBest | undefined, unlocked: bool
  * App draws it as an opaque absolute-fill sibling over the field screen, not
  * inside the paddock's GestureDetector, so native hit-testing gives every touch
  * on the list to the list (its ScrollView included): a swipe here never reaches
- * the pan.
+ * the pan. The Shop is drawn the same way over the list, which stays mounted
+ * under it (scroll position kept) and is hidden from accessibility (`covered`).
+ *
+ * The coin pill (AC1) is a plain container with two siblings: the `coin-balance`
+ * text and, on top, an invisible full-size `shop-button`. Not nested: on iOS an
+ * accessible view hides its children from the accessibility tree Maestro reads,
+ * so `coin-balance` inside the button would vanish from the existing flows.
  */
-export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
+export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false }: Props) {
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + 16;
 
@@ -231,6 +241,8 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
     <View
       testID="field-list"
       accessibilityViewIsModal
+      accessibilityElementsHidden={covered}
+      importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
       style={[
         styles.root,
         { paddingTop: insets.top + 14 },
@@ -250,14 +262,24 @@ export function FieldList({ levels, progress, onOpenField, onBack }: Props) {
         <Text style={styles.title} accessibilityRole="header">
           Fields
         </Text>
-        <Text
-          testID="coin-balance"
-          accessibilityLabel={`${progress.coins} coins`}
-          style={styles.coins}
-          numberOfLines={1}
-        >
-          {`${progress.coins} coins`}
-        </Text>
+        <View style={styles.coinPill}>
+          <Text
+            testID="coin-balance"
+            accessibilityLabel={`${progress.coins} coins`}
+            style={styles.coins}
+            numberOfLines={1}
+          >
+            {`${progress.coins} coins`}
+          </Text>
+          <Pressable
+            testID="shop-button"
+            accessibilityRole="button"
+            accessibilityLabel={`Shop, ${progress.coins} coins`}
+            onPress={onOpenShop}
+            hitSlop={8}
+            style={styles.shopButton}
+          />
+        </View>
       </View>
 
       <ScrollView
@@ -346,9 +368,22 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '900',
   },
-  coins: {
+  // The coin pill: a button-like shape around the balance. Its full-size
+  // invisible `shop-button` takes the taps (see the component comment).
+  coinPill: {
     minWidth: 72,
-    textAlign: 'right',
+    minHeight: 36,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    backgroundColor: BUTTON_BG,
+  },
+  shopButton: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 999,
+  },
+  coins: {
+    textAlign: 'center',
     color: palette.wool,
     fontSize: 15,
     fontWeight: '700',
