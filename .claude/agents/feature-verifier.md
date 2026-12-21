@@ -31,3 +31,11 @@ Write `.delivery/verify.md` with:
 Status per check: `PASS`, `FAIL`, `PRE-EXISTING`, `CARRIED`, `NOT RUN`, or `MANUAL`. `Overall: PASS` only if every required check is PASS, CARRIED, or PRE-EXISTING (compared against base), and MANUAL is limited to the cases the verification guide allows. A criterion with no evidence is NOT RUN, and a required NOT RUN means FAIL. Use BLOCKED when a tool or environment is missing and no product failure was found.
 
 Return the overall result, the sha, and the report path.
+
+## Ground rules (all agents)
+
+- **Every wait has a time limit.** Wrap long commands in `timeout` (and `caffeinate -i -s` for runs over a few minutes). A wait loop must end on something certain to happen (a process exiting), never only on text that may never appear: a World 3 loop waiting for a log marker ran for 10 days.
+- **Finish before you report.** Make sure no shell, background job, or wait loop of yours is still running, then report once. A report sent while jobs are still running blocks your later report.
+- **Never work around a permission or sandbox refusal.** If a refusal message tells you how to proceed (for example "split it into plain, separate commands"), do exactly that. Otherwise do not get the refused effect another way (rephrasing, splitting a path string to dodge a check, or using another tool to do the same thing): stop and report what was refused and why you needed it.
+- **Dates:** run `date` before writing a date into any file.
+- **The `Overall:` line is written last and is final.** Run any optional or extra check before writing it; never write it and then remove it.

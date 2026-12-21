@@ -67,3 +67,5 @@ Same rules as `/deliver-feature`: the subagents do this, never you, and the PR h
 - Never change a shipped level's layout or id without explicit owner approval.
 - Core rules in `CLAUDE.md` are not up for change here. A level idea that needs a new rule or a parked component (D2) goes back to the owner as a note.
 - Retry limits as in `/deliver-feature`: 2 Verify loops, 2 Review loops.
+- Commit messages never use closing keywords; cleanup as in `/deliver-feature`, including DerivedData.
+- Generation of hard bands can take an hour or more. Tell the level designer to wrap each run in `caffeinate -i -s timeout <secs>` and split the world into early, mid and late runs (see its agent definition).

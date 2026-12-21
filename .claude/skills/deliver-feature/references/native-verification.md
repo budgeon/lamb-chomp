@@ -29,7 +29,7 @@ Record results in `state.md` under `## Environment`. Run the preflight before Sp
    Record both UDIDs. Never use, erase, or shut down a simulator this run did not create.
 
    **After every boot, turn on Reduce Motion, wait, and warm up before any Maestro run that counts.**
-   - Run `xcrun simctl bootstatus <udid> -b`, which returns once the simulator has finished booting.
+   - Run `timeout 300 xcrun simctl bootstatus <udid> -b`, which returns once the simulator has finished booting. A freshly created iOS 26.5 simulator often hangs on the Apple logo (seen on 2, 10 and 21 Dec 2026). If the time limit hits, take a screenshot (`xcrun simctl io <udid> screenshot …`) to confirm the hang, then **ask the owner** before restarting the service, because it interrupts every simulator on the Mac: `xcrun simctl shutdown <udid>`, `killall -9 com.apple.CoreSimulator.CoreSimulatorService`, then boot again. It has booted within a minute every time. "Data Migration Failed" from `bootstatus` is harmless.
    - Turn on Reduce Motion before the app's first launch on that boot. Reanimated reads the setting at launch, so it must already be on:
 
      ```bash
@@ -69,6 +69,7 @@ Record results in `state.md` under `## Environment`. Run the preflight before Sp
 
   Later, after the SE is shut down and the Pro Max is booted, install the same `.app` on the Pro Max with `xcrun simctl install <max-udid> <path-to-.app>`. The build prints the path, under `ios/build/` or DerivedData (`Build/Products/Release-iphonesimulator/LambChomp.app`). Rebuild after every commit.
 
+- **Prebuild and `package.json`:** prebuild rewrites the `ios` and `android` scripts to `expo run:ios` / `expo run:android`. The repo now stores them in that form, so a build leaves the tree clean. If `git status` shows `package.json` after a build, check the diff before restoring it.
 - **"Simulator app did not open fast enough":** `expo run:ios` can print this and exit 1 after `Build Succeeded`. Run `open -a Simulator` before building. If the error still appears after a successful build, the build is fine: install the `.app` with `xcrun simctl install <udid> <path-to-.app>` and launch it with `xcrun simctl launch <udid> com.lambchomp.app`.
 
 If the project later adds `expo-dev-client`, Debug launches open the dev launcher first; Maestro flows must then open the dev server URL. Release builds are unaffected.
@@ -109,7 +110,22 @@ Verify runs have taken longer than 4 hours. Check that it is still running each 
 
 ## Stall watch (orchestrator)
 
-While any subagent runs simulator work (on-device implementing, Verify, reproducing a bug), the orchestrator arms a `Monitor` that reports when nothing new has been written for 15 minutes, instead of trusting the subagent to report. Use `find -mmin`; macOS `find` does not accept `-newermt "-15 minutes"`:
+Arm every stall watch as a `Monitor` (it expires after at most 30 minutes; re-arm it until the subagent reports, then stop it). Use `find -mmin`; macOS `find` does not accept `-newermt "-15 minutes"`.
+
+**During Implement** (and any other step where a subagent edits code, flows or scripts, on a simulator or not), watch the whole worktree, because implementers write code and flows, not evidence, and no `Overall:` line is ever written. Generated and dependency folders are skipped:
+
+```bash
+W=<worktree>
+warned=0
+while true; do
+  if [ -z "$(find $W -mmin -15 -type f -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/ios/*' -not -path '*/android/*' -not -name metro.log 2>/dev/null | head -1)" ]; then
+    [ $warned -eq 0 ] && echo "STALL: no worktree changes for 15 min ($(date +%H:%M))"; warned=1
+  else warned=0; fi
+  sleep 60
+done
+```
+
+**During Verify and bug reproduction**, the orchestrator arms a `Monitor` that reports when nothing new has been written for 15 minutes, instead of trusting the subagent to report. Use `find -mmin`; macOS `find` does not accept `-newermt "-15 minutes"`:
 
 ```bash
 D=<worktree>/.delivery
@@ -153,7 +169,7 @@ Run from the worktree. Record every command with exit code. Work through one sim
   - **Who provides what:** the orchestrator keeps Metro running through Verify and gives the verifier its port and PID. The verifier never starts or stops Metro.
   - **When:** on the SE, after the Release checks and before shutting the SE down. Do one incremental Debug install (`npx expo run:ios --device <se-udid> --port <port>`; no `prebuild --clean`).
   - **How:** open the dev menu by sending a `devMenu` message to Metro's `/message` socket, turn on Show Perf Monitor, play the field's par solution, and screenshot after each swipe. Turn the Perf Monitor off afterwards. Record UI-thread and JS-thread fps.
-  - A Perf Monitor reading taken before the commit under test cannot be `CARRIED`.
+  - A Perf Monitor reading taken before the commit under test can be `CARRIED` only under the bundle rule in "Re-verification after a fix".
 
 ## Pre-existing failures
 
@@ -168,6 +184,12 @@ Before reporting a product failure, check `origin/main`. Ask the orchestrator fo
 - Always rerun `npm run gate`, the Release build, and the full `.maestro/` suite (plus the bob check) on both simulators. The orchestrator gives you freshly created simulators for every re-Verify.
 - Rerun targeted checks for changed files and every AC they can affect.
 - Carry other results only if their code is unchanged: label `CARRIED (<sha>)`. Never carry across a change to covered code.
+- **Bundle rule.** Device-only results (the Perf Monitor reading, an upgrade install, a device reproduction, a MANUAL clip) may be carried only when both hold, and `verify.md` shows the proof of each:
+  - **Native inputs unchanged:** `git diff --stat <old-sha>..<new-sha> -- app.json 'app.config.*' package.json package-lock.json eas.json plugins/ patches/ ios/ android/` exits 0 with empty output (record both). Keep the quotes: unquoted, zsh refuses the unmatched `app.config.*` glob before git runs, which prints nothing useful and must not be read as "no changes". A change there (bundle identifier, Info.plist, plugins, packages) alters the app outside the JS bundle, so never carry across it, and never when the run is `native`-flagged.
+  - **JavaScript byte-identical** to the build that produced the result:
+  - Compare `main.jsbundle` md5s when both builds came from the same path.
+  - Otherwise export the plain bundle at both shas with `npx expo export:embed --platform ios --dev false --minify false` and compare those. Hermes embeds the input path, so the shipped `.jsbundle` md5 can differ for identical code.
+  - Any difference means rerun the check.
 
 ## Progress
 
@@ -185,3 +207,21 @@ Commit: <full 40-character sha from git rev-parse HEAD>
 ```
 
 `Overall:` is `PASS`, `FAIL`, or `BLOCKED`. The sha is the commit that was built and tested. If the tree was dirty when you started, stop and tell the orchestrator instead of verifying.
+
+## Cleanup (orchestrator)
+
+After the owner merges or abandons the run, delete every Xcode DerivedData folder the run created. Each Release or Debug build leaves about 3 GB, and several skipped cleanups once left 13 GB free. Map each folder to its worktree and delete only those whose worktree no longer exists; keep the main checkout's:
+
+```bash
+bash -c '
+W=$HOME/Projects/lamb-chomp-worktrees
+for d in "$HOME"/Library/Developer/Xcode/DerivedData/LambChomp-*; do
+  [ -d "$d" ] || continue
+  w=$(/usr/libexec/PlistBuddy -c "Print WorkspacePath" "$d/info.plist" 2>/dev/null)
+  case "$w" in "$W"/*) [ -e "${w%%/ios/*}" ] || rm -rf "$d";; esac
+done'
+```
+
+It tests the worktree folder itself (`${w%%/ios/*}`), not the `.xcworkspace`, so a live run mid-`prebuild --clean` keeps its build folder.
+
+Run it after `git worktree remove`, for the run's worktree and any base worktree.

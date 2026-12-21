@@ -28,7 +28,7 @@ The same rules as `/deliver-feature` apply (read its "Verify and Review are not 
 
 ## State
 
-`<worktree>/.delivery/` (git-ignored): `state.md` (node, flags, retry counts, environment, `## Known issues`), `bug.md`, `verify.md`, `review.md`, `review-<n>.md`, `gate.json`, `evidence/`.
+`<worktree>/.delivery/` (git-ignored): `state.md` (node, flags, retry counts, environment, `## Notes for review` for any change to an existing test, `## Known issues`), `bug.md`, `verify.md`, `review.md`, `review-<n>.md`, `gate.json`, `evidence/`.
 
 For `resume <slug>`, read `~/Projects/lamb-chomp-worktrees/<slug>/.delivery/state.md` and continue from its node.
 
@@ -100,3 +100,5 @@ As in `/deliver-feature`: record unfixed problems in `state.md`, offer to file t
 - Never weaken, skip, or delete a test to get a pass.
 - Fix the cause, not the symptom. A deliberate mitigation is labeled as one at the PR gate.
 - Report checks that did not run as `NOT RUN`.
+- Commit messages never use closing keywords (`Closes`/`Fixes` #N); put them in the PR body.
+- Cleanup is as in `/deliver-feature`, including the run's DerivedData folders and any base worktree. A run that ends without a PR (`NOT A BUG`, or closed as intended) still cleans up the same way.
