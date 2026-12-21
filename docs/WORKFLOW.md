@@ -73,6 +73,18 @@ Maestro's XCTest driver used to hang for hours in some runs (#26). Five rules ke
 - **Reduce Motion:** the run's simulators have Reduce Motion on, so the selected sheep doesn't bob on every screen. One flow runs with the bob on.
 - **Stall watch:** while a subagent works on a simulator, the orchestrating Claude watches `.delivery/` and steps in after 15 quiet minutes.
 - **No sleep:** the Mac is kept awake (`caffeinate`) during simulator work, because macOS `timeout` stops counting while the Mac sleeps (#29). Leave the lid open during a long Verify.
+- **Boot hangs:** a fresh simulator sometimes hangs at boot. `bootstatus` runs under a time limit, and Claude asks you before restarting the simulator service.
+
+## Run hygiene (lessons from Worlds 3–5, #12, #36, the cleanup batch and the coin shop)
+
+- **No open-ended waits.** Every subagent wait has a time limit, and agents finish all background jobs before reporting. A wait for a log line that never came once ran for 10 days.
+- **No workarounds for refusals.** An agent that hits a permission or sandbox refusal stops and reports it instead of rephrasing the command.
+- **No closing keywords in commits.** Issues are named in the PR body only. A commit's "Closes #24" closed a partly done issue on merge.
+- **One gate at a time.** Parallel implementers run only targeted tests, and Claude runs `npm run gate` once when they are done.
+- **`Notes for review`** in `state.md` lists every change to an existing test, with its reason, for the reviewer and the PR body.
+- **Carried device checks.** A re-Verify may carry the Perf Monitor reading, upgrade checks and clips only when the app's JavaScript is byte-identical, and the report must show the proof.
+- **Cleanup deletes the run's Xcode DerivedData** (about 3 GB per build) as well as its simulators and worktrees.
+- **Maestro limits** that rule out some checks are listed in `.maestro/README.md`.
 
 ## Still manual
 

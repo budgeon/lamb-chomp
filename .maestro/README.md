@@ -40,6 +40,17 @@ Against a **Debug** build, point `--test-output-dir` at `.delivery/evidence/` or
 - Field list: each world has a header (`world-header-1` … `world-header-5`; `world-header-more` for fields not yet in a world, which no shipped field is since World 5) whose accessibility label reads like `World 1, Rocks, 3 of 60 stars`. The list opens scrolled to the world holding the furthest open field, and that world's header stays pinned under the fixed bar while scrolling. Don't add scroll steps where a flow is meant to check that landing.
 - Two-sheep fields: the selected sheep bobs, so Maestro's settle wait before each swipe runs to its timeout and every swipe takes a few seconds there. `waitToSettleTimeoutMs: 0` does not skip that wait on iOS, so back-to-back swipe checks run on a one-sheep field. Swipes started on an element (`from: {id: "sheep-1"}`) select that sheep; swipes started on grass or soil move the selected one.
 
+## Known Maestro limits (2.12.1, iOS)
+
+Don't plan an acceptance check that depends on these:
+
+- **Clipped elements count as visible.** `assertNotVisible` fails for an element clipped behind another view, such as a world header pushed up behind the field list's top bar.
+- **`below:` / `above:` compare only top edges.** In the cleanup batch (#24) an `assertNotVisible {id: world-header-1, below: {id: field-list-back}}` matched a header hidden behind the bar on both devices, so it can't tell "hidden behind the bar" from "visible".
+- **Children of an accessible button are hidden.** An accessible `Pressable` hides its children from Maestro. Keep text a flow reads, like `coin-balance`, as a sibling of the button, not inside it.
+- **Whole-label matching.** `text:` must match the element's whole accessibility label, so `text: "Equip"` does not match "Equipped".
+
+For a check Maestro can't express, use a Jest test on the logic, or a pixel check on a flow screenshot with its scale taken into account (SE is @2x, Pro Max is @3x).
+
 ## Seeded flows
 
 Maestro cannot write files, so a flow that must start from a particular save names one in a header line:

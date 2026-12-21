@@ -38,7 +38,7 @@ So the code must be committed before Verify. Any new commit after Verify or Revi
 
 Keep run state in `<worktree>/.delivery/` (git-ignored):
 
-- `state.md`: current node, impact flags, retry counts, decisions, environment (simulators, Metro port and PID), `## Known issues`
+- `state.md`: current node, impact flags, retry counts, decisions, environment (simulators, Metro port and PID), `## Notes for review` (every change to an existing test or fixture, with its reason, for the reviewer and the PR body), `## Known issues`
 - `spec.md`, `plan.md`, `verify.md`, `review.md`, archived `review-<n>.md`
 - `gate.json`, `evidence/` (screenshots, Maestro output, logs)
 
@@ -71,7 +71,11 @@ It writes `.delivery/plan.md`: ordered tasks with files, dependencies, tests, an
 
 ### 4. Implement (`feature-implementer`)
 
-One implementer per task in dependency order. Run tasks in parallel only when the plan marks them `parallel_safe` and files do not overlap. When all tasks are done, run `npm run typecheck` as a sanity check, then commit on `feature/<slug>` (local only, no push) so Verify and Review have a sha to pin.
+One implementer per task in dependency order. Run tasks in parallel only when the plan marks them `parallel_safe` and files do not overlap. Tell parallel implementers that others share the worktree, so they run only targeted tests and never `npm run gate` (concurrent gates clash). When all tasks are done, run `npm run gate` yourself once, add any existing-test changes the implementers report to `## Notes for review`, then commit on `feature/<slug>` (local only, no push) so Verify and Review have a sha to pin.
+
+Commit messages never use GitHub closing keywords (`Closes`, `Fixes`, `Resolves` #N): on merge they close the issue even when the work only partly covers it. Name issues in the PR body instead, where the owner can see and edit them.
+
+While an implementer works, keep a stall watch on the whole worktree (`.maestro/`, `scripts/`, `src/`, `.delivery/`), not only `.delivery/evidence/`: implementers write flows and code, not evidence.
 
 ### 5. Verify (`feature-verifier`)
 
@@ -125,4 +129,4 @@ Keep `## Known issues` in `state.md` for problems found but not fixed: `PRE-EXIS
 - Never weaken, skip, or delete a test to get a pass. A test that is truly wrong needs a reason in `state.md` and a mention at the PR gate.
 - Every new guarding test is proved: remove the code it protects, see it fail, restore exactly.
 - Report checks that did not run as `NOT RUN`, never as passed.
-- At cleanup (after the user merges or abandons): stop Metro, and delete the run's simulators. Then leave the worktree with `ExitWorktree` (`action: keep`, because it was entered by path), and remove the worktree and any base worktree with `git worktree remove`.
+- At cleanup (after the user merges or abandons): stop Metro and `caffeinate`, and delete the run's simulators. Then leave the worktree with `ExitWorktree` (`action: keep`, because it was entered by path), remove the worktree and any base worktree with `git worktree remove`, delete the branch locally and on origin, and delete the run's Xcode DerivedData folders ("Cleanup" in `references/native-verification.md`). Each Release build leaves about 3 GB there, and a skipped cleanup filled the disk to 13 GB free.
