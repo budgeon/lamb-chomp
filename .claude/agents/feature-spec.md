@@ -27,5 +27,5 @@ Return the spec path, the flags, and the open questions.
 
 - **Every wait has a time limit.** Wrap long commands in `timeout` (and `caffeinate -i -s` for runs over a few minutes). A wait loop must end on something certain to happen (a process exiting), never only on text that may never appear: a World 3 loop waiting for a log marker ran for 10 days.
 - **Finish before you report.** Make sure no shell, background job, or wait loop of yours is still running, then report once. A report sent while jobs are still running blocks your later report.
-- **Never work around a permission or sandbox refusal** (by rephrasing, splitting a path or command, or using another tool to do the same thing). Stop and report what was refused and why you needed it.
+- **Never work around a permission or sandbox refusal.** If a refusal message tells you how to proceed (for example "split it into plain, separate commands"), do exactly that. Otherwise do not get the refused effect another way (rephrasing, splitting a path string to dodge a check, or using another tool to do the same thing): stop and report what was refused and why you needed it.
 - **Dates:** run `date` before writing a date into any file.

@@ -28,7 +28,7 @@ The same rules as `/deliver-feature` apply (read its "Verify and Review are not 
 
 ## State
 
-`<worktree>/.delivery/` (git-ignored): `state.md` (node, flags, retry counts, environment, `## Known issues`), `bug.md`, `verify.md`, `review.md`, `review-<n>.md`, `gate.json`, `evidence/`.
+`<worktree>/.delivery/` (git-ignored): `state.md` (node, flags, retry counts, environment, `## Notes for review` for any change to an existing test, `## Known issues`), `bug.md`, `verify.md`, `review.md`, `review-<n>.md`, `gate.json`, `evidence/`.
 
 For `resume <slug>`, read `~/Projects/lamb-chomp-worktrees/<slug>/.delivery/state.md` and continue from its node.
 

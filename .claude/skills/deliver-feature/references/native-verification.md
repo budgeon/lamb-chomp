@@ -110,7 +110,20 @@ Verify runs have taken longer than 4 hours. Check that it is still running each 
 
 ## Stall watch (orchestrator)
 
-During Implement, watch the whole worktree (`.maestro/`, `scripts/`, `src/`, `.delivery/`), because implementers write code and flows, not evidence. During Verify, watch `.delivery/` as below.
+During Implement, watch the whole worktree, because implementers write code and flows, not evidence, and no `Overall:` line is ever written. Stop the watch when the implementer reports:
+
+```bash
+W=<worktree>
+warned=0
+while true; do
+  if [ -z "$(find $W/src $W/scripts $W/.maestro $W/.delivery -mmin -15 -type f 2>/dev/null | grep -v metro.log | head -1)" ]; then
+    [ $warned -eq 0 ] && echo "STALL: no worktree changes for 15 min ($(date +%H:%M))"; warned=1
+  else warned=0; fi
+  sleep 60
+done
+```
+
+During Verify, watch `.delivery/` as below.
 
 While any subagent runs simulator work (on-device implementing, Verify, reproducing a bug), the orchestrator arms a `Monitor` that reports when nothing new has been written for 15 minutes, instead of trusting the subagent to report. Use `find -mmin`; macOS `find` does not accept `-newermt "-15 minutes"`:
 
@@ -171,7 +184,9 @@ Before reporting a product failure, check `origin/main`. Ask the orchestrator fo
 - Always rerun `npm run gate`, the Release build, and the full `.maestro/` suite (plus the bob check) on both simulators. The orchestrator gives you freshly created simulators for every re-Verify.
 - Rerun targeted checks for changed files and every AC they can affect.
 - Carry other results only if their code is unchanged: label `CARRIED (<sha>)`. Never carry across a change to covered code.
-- **Bundle rule.** Device-only results (the Perf Monitor reading, an upgrade install, a device reproduction, a MANUAL clip) may be carried when the app's JavaScript is byte-identical to the build that produced them. Prove it in `verify.md`:
+- **Bundle rule.** Device-only results (the Perf Monitor reading, an upgrade install, a device reproduction, a MANUAL clip) may be carried only when both hold, and `verify.md` shows the proof of each:
+  - **Native inputs unchanged:** `git diff --stat <old-sha>..<new-sha> -- app.json app.config.* package.json package-lock.json eas.json plugins/ patches/ ios/ android/` is empty. A change there (bundle identifier, Info.plist, plugins, packages) alters the app outside the JS bundle, so never carry across it, and never when the run is `native`-flagged.
+  - **JavaScript byte-identical** to the build that produced the result:
   - Compare `main.jsbundle` md5s when both builds came from the same path.
   - Otherwise export the plain bundle at both shas with `npx expo export:embed --platform ios --dev false --minify false` and compare those. Hermes embeds the input path, so the shipped `.jsbundle` md5 can differ for identical code.
   - Any difference means rerun the check.
@@ -198,11 +213,15 @@ Commit: <full 40-character sha from git rev-parse HEAD>
 After the owner merges or abandons the run, delete every Xcode DerivedData folder the run created. Each Release or Debug build leaves about 3 GB, and several skipped cleanups once left 13 GB free. Map each folder to its worktree and delete only those whose worktree no longer exists; keep the main checkout's:
 
 ```bash
-W=~/Projects/lamb-chomp-worktrees
-for d in ~/Library/Developer/Xcode/DerivedData/LambChomp-*; do
+bash -c '
+W=$HOME/Projects/lamb-chomp-worktrees
+for d in "$HOME"/Library/Developer/Xcode/DerivedData/LambChomp-*; do
+  [ -d "$d" ] || continue
   w=$(/usr/libexec/PlistBuddy -c "Print WorkspacePath" "$d/info.plist" 2>/dev/null)
-  case "$w" in $W/*) [ -e "$w" ] || rm -rf "$d";; esac
-done
+  case "$w" in "$W"/*) [ -e "${w%%/ios/*}" ] || rm -rf "$d";; esac
+done'
 ```
+
+It tests the worktree folder itself (`${w%%/ios/*}`), not the `.xcworkspace`, so a live run mid-`prebuild --clean` keeps its build folder.
 
 Run it after `git worktree remove`, for the run's worktree and any base worktree.
