@@ -23,6 +23,8 @@ import { FieldScreen } from '../FieldScreen';
 
 // The skin each sheep was last rendered with, by testID.
 const mockSkins: Record<string, SheepLook> = {};
+// The finish's Jest stand-in (Reduce Motion on by default: the card shows at once).
+jest.mock('../Finish');
 jest.mock('../Sheep', () => {
   const { View } = jest.requireActual('react-native');
   return {

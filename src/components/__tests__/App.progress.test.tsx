@@ -93,6 +93,8 @@ const mockSheep: { run: Run | null; onRunEnd: ((id: number) => void) | null } = 
 };
 // The same for every sheep, by testID (two-sheep fields run sheep 1 too).
 const mockSheepRuns: Record<string, { run: Run | null; onRunEnd: (id: number) => void }> = {};
+// The finish's Jest stand-in (Reduce Motion on by default: the card shows at once).
+jest.mock('../Finish');
 jest.mock('../Sheep', () => {
   const { View } = jest.requireActual('react-native');
   return {
@@ -536,5 +538,35 @@ describe('App two-sheep field 6 (AC17, AC18, AC20)', () => {
     expect(label('sheep-1')).toBe('Sheep 2, selected, column 3, row 6');
     expect(label('sheep-0')).toBe('Sheep 1, column 2, row 5');
     expect(mockFile.writes).toHaveLength(0);
+  });
+});
+
+describe('App finish: the save is written before the celebration ends (AC10, App half)', () => {
+  // The finish's Jest stand-in, with Reduce Motion off: the card waits for the
+  // wash's clock (`finishProbe.onDone()`), as on device at about 0.9 s.
+  const { finishProbe } = jest.requireMock<typeof import('../__mocks__/Finish')>('../Finish');
+
+  beforeEach(() => {
+    finishProbe.reset();
+    finishProbe.reduced = false;
+  });
+
+  afterEach(() => {
+    finishProbe.reset();
+  });
+
+  it('field 1 par: progress.json holds the clear while the card is absent; the card then shows it, with no second write', () => {
+    launch(null);
+    play('ULDRU');
+    expect(mockFile.writes).toHaveLength(1);
+    expect(savedProgress()).toEqual(FIELD_1_CLEARED);
+    expect(present('cleared-card')).toBe(false);
+    expect(present('finish-skip')).toBe(true);
+
+    act(() => finishProbe.onDone());
+    expect(present('cleared-card')).toBe(true);
+    expect(textOf('clear-coins')).toBe('+25 coins');
+    expect(present('finish-skip')).toBe(false);
+    expect(mockFile.writes).toHaveLength(1);
   });
 });

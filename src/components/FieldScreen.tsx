@@ -18,6 +18,7 @@ import type { Look } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 import { Board } from './Board';
 import { ClearedCard, starGlyphs } from './ClearedCard';
+import { FinishCard, FinishWash, useFinishReducedMotion } from './Finish';
 
 interface Props {
   level: Level;
@@ -84,7 +85,18 @@ export function FieldScreen({
     recordedFor.current = session.game;
     setOutcome(onClear(session.game.moves));
   }, [clearDone, session.game, onClear]);
-  const showCard = cleared && session.run === null && outcome !== null;
+  // The finish (Reduce Motion off): once the clear is recorded, a short
+  // celebration (butter wash over the grid, every sheep hops) plays before the
+  // card. `finishedFor` holds the clearing State whose celebration has ended (the
+  // wash's clock reported done, or the player tapped the skip layer), so an undo
+  // and re-clear (a new State) celebrates again. Under Reduce Motion there is no
+  // celebration: the card mounts in the same commit as the clear, as before.
+  // Recording does not wait for any of this (the layout effect above).
+  const reduced = useFinishReducedMotion();
+  const [finishedFor, setFinishedFor] = useState<State | null>(null);
+  const celebrating = clearDone && !reduced && finishedFor !== session.game;
+  const endCelebration = useCallback(() => setFinishedFor(session.game), [session.game]);
+  const showCard = clearDone && outcome !== null && !celebrating;
   const limits = starLimits(level.par);
   const cell = area ? cellSize(area.w, area.h, board.width, board.height) : 0;
 
@@ -246,6 +258,8 @@ export function FieldScreen({
               onSelect={onSelect}
               playable={!session.game.failed && !cleared}
               look={look}
+              celebrate={celebrating}
+              overlay={celebrating ? <FinishWash onDone={endCelebration} /> : null}
             />
           ) : null}
         </View>
@@ -294,12 +308,29 @@ export function FieldScreen({
       </View>
 
       {showCard ? (
-        <ClearedCard
-          outcome={outcome}
-          par={level.par}
-          onNext={onNext}
-          onOpenFields={onOpenFields}
-          style={[styles.card, { bottom: insets.bottom + 16 + BUTTON_HEIGHT + 10 }]}
+        // FinishCard fades the card in. It is a touch-transparent absoluteFill of
+        // app-root, so the card's own absolute insets place it as before.
+        <FinishCard>
+          <ClearedCard
+            outcome={outcome}
+            par={level.par}
+            onNext={onNext}
+            onOpenFields={onOpenFields}
+            style={[styles.card, { bottom: insets.bottom + 16 + BUTTON_HEIGHT + 10 }]}
+          />
+        </FinishCard>
+      ) : null}
+
+      {/* The skip layer, last so it is on top: during the celebration it takes
+          every touch on the screen (paddock, Undo, Restart, Fields), and a tap
+          only ends the celebration. onPress fires on release, so the card mounts
+          after the finger has lifted. Not an accessibility element. */}
+      {celebrating ? (
+        <Pressable
+          testID="finish-skip"
+          accessible={false}
+          onPress={endCelebration}
+          style={StyleSheet.absoluteFill}
         />
       ) : null}
     </View>

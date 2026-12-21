@@ -50,6 +50,9 @@ jest.mock('react-native-reanimated', () => {
     default: { View },
     Easing: jest.requireActual('react-native-reanimated/src/Easing.ts').Easing,
     withTiming: jest.requireActual('react-native-reanimated/src/animation/timing.ts').withTiming,
+    // Sheep's chew (a sequence of delayed dips), from the same 4.7.1 sources.
+    withSequence: jest.requireActual('react-native-reanimated/src/animation/sequence.ts').withSequence,
+    withDelay: jest.requireActual('react-native-reanimated/src/animation/delay.ts').withDelay,
     useSharedValue: jest.requireActual('react-native-reanimated/src/hook/useSharedValue.ts')
       .useSharedValue,
     useAnimatedStyle: () => ({}),

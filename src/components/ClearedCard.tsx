@@ -21,9 +21,9 @@ export const starGlyphs = (stars: number) => '★'.repeat(stars) + '☆'.repeat(
 /**
  * The cleared card (layout C2): drawn over the hint area and the bottom of the
  * paddock, above the Undo / Restart bar, which stays usable (undo is free, D7).
- * It shows this clear's result, not the saved best. No entrance animation: a
- * Reanimated import here would stop the FieldScreen component tests loading
- * (they mock Sheep for the same reason), and the plan leaves it optional.
+ * It shows this clear's result, not the saved best. Its fade-in lives in the
+ * `FinishCard` wrapper (`Finish.tsx`) that FieldScreen puts around it, so this
+ * file stays free of Reanimated and loads in Jest without a mock.
  */
 export function ClearedCard({ outcome, par, onNext, onOpenFields, style }: Props) {
   const fieldsPrimary = onNext === undefined;

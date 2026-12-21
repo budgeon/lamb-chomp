@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { BoardView } from '../play/boardView';
@@ -21,6 +22,10 @@ interface Props {
   look?: Look;
   /** Default `board`; the shop preview gives its own. */
   testID?: string;
+  /** The cleared-field celebration: every sheep hops once (never set under Reduce Motion). */
+  celebrate?: boolean;
+  /** Drawn over the tiles and sheep as the grid's last child, so the fence clips it. */
+  overlay?: ReactNode;
 }
 
 /**
@@ -37,6 +42,8 @@ export function Board({
   playable = true,
   look = STARTER_LOOK,
   testID = 'board',
+  celebrate = false,
+  overlay = null,
 }: Props) {
   const innerW = board.width * cell;
   const innerH = board.height * cell;
@@ -75,8 +82,10 @@ export function Board({
             onRunEnd={onRunEnd}
             bob={s.selected && playable}
             onSelect={onSelect}
+            hop={celebrate}
           />
         ))}
+        {overlay}
       </View>
     </View>
   );

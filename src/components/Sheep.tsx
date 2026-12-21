@@ -7,12 +7,16 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withRepeat,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { SheepView } from '../play/boardView';
+import { CHEW_DEPTH, chewPlan } from '../play/chew';
+import { FINISH } from '../play/finish';
 import { STEP_MS } from '../play/session';
 import type { Run } from '../play/session';
 import type { SheepLook } from '../theme/cosmetics';
@@ -40,6 +44,12 @@ interface Props {
   bob?: boolean;
   /** VoiceOver `activate` on a two-sheep field chooses this sheep. */
   onSelect?: (i: number) => void;
+  /**
+   * The cleared-field celebration: true starts one finite hop (FINISH timeline),
+   * false puts the sheep straight back on the ground. The caller never sets it
+   * under Reduce Motion, so there is no separate guard here.
+   */
+  hop?: boolean;
 }
 
 /** One full bob (up and back down) takes 2 × BOB_MS, as the prototype's 1.1 s. */
@@ -52,6 +62,9 @@ const BOB_SETTLE_MS = 200;
 /** Ink (`palette.ink`) at about 35%: the ring's thin dark under-stroke. */
 const RING_EDGE = 'rgba(35, 33, 31, 0.35)';
 const ACTIVATE = [{ name: 'activate' }] as const;
+const NO_BITES: readonly number[] = [];
+const HOP_UP = { duration: FINISH.hopUpMs, easing: Easing.out(Easing.quad) };
+const HOP_DOWN = { duration: FINISH.hopDownMs, easing: Easing.in(Easing.quad) };
 
 /**
  * A sheep on the board. The committed position comes from the view model; while a
@@ -66,7 +79,17 @@ const ACTIVATE = [{ name: 'activate' }] as const;
  * accessibility tree that Maestro reads. It travels with the run and stays on the
  * ground while the sheep bobs above it, as in the prototype.
  */
-export function Sheep({ view, skin, cell, cols, run, onRunEnd, bob = false, onSelect }: Props) {
+export function Sheep({
+  view,
+  skin,
+  cell,
+  cols,
+  run,
+  onRunEnd,
+  bob = false,
+  onSelect,
+  hop = false,
+}: Props) {
   const tx = useSharedValue(view.x * cell);
   const ty = useSharedValue(view.y * cell);
   const startedRun = useRef<number | null>(null);
@@ -74,6 +97,13 @@ export function Sheep({ view, skin, cell, cols, run, onRunEnd, bob = false, onSe
   const runId = run ? run.id : null;
   const runFrom = run ? run.from : -1;
   const runCells = run ? run.cells : 0;
+  const runBites = run ? run.bites : NO_BITES;
+
+  // Read once at launch by Reanimated, so a Reduce Motion change applies after
+  // a relaunch. Turns off the bob and the chew.
+  const reduced = useReducedMotion();
+  // The chew: the head's dip as a share of the cell (0 at rest, CHEW_DEPTH down).
+  const chew = useSharedValue(0);
 
   useEffect(() => {
     const toX = view.x * cell;
@@ -100,28 +130,42 @@ export function Sheep({ view, skin, cell, cols, run, onRunEnd, bob = false, onSe
         ty.set(fromY);
         ty.set(withTiming(toY, config, done));
       }
+      // The chew: one finite sequence with a head dip per bite, all ending by the
+      // run end (src/play/chew.ts). No bites, or Reduce Motion: the head stays still.
+      if (!reduced && runBites.length > 0) {
+        const dips = chewPlan(runBites, runCells, STEP_MS).flatMap((d) => [
+          withDelay(d.wait, withTiming(CHEW_DEPTH, { duration: d.down })),
+          withTiming(0, { duration: d.up }),
+        ]);
+        chew.set(0);
+        chew.set(withSequence(...dips));
+      }
       return;
     }
 
     // No new run (idle, or the board was resized mid-run): snap to the committed
     // cell. Assigning cancels a running animation, whose callback still reports runEnd.
+    // The head goes back to rest by plain assignment, never cancelAnimation
+    // (Sheep.selection counts those calls).
     tx.set(toX);
     ty.set(toY);
-  }, [runId, runFrom, runCells, cell, cols, view.x, view.y, onRunEnd, tx, ty]);
+    chew.set(0);
+  }, [
+    runId, runFrom, runCells, runBites, reduced, cell, cols, view.x, view.y, onRunEnd, tx, ty, chew,
+  ]);
 
   const animated = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.get() }, { translateY: ty.get() }],
   }));
 
-  // The bob: a repeating withTiming on the UI thread, never JS timers. Read once
-  // at launch by Reanimated, so a Reduce Motion change applies after a relaunch.
-  // On every bob-off (fail, clear, the selection moving to the other sheep) the
-  // repeat is cancelled where it is and the sheep eases back to the ground,
-  // also on the UI thread, instead of dropping in one frame (#15). A bob that
-  // starts again mid-ease starts from the ground, as before. A sheep that never
-  // bobs runs a 0-to-0 ease at mount: invisible, and simpler than tracking the
-  // previous value.
-  const reduced = useReducedMotion();
+  const chewed = useAnimatedStyle(() => ({ transform: [{ translateY: chew.get() * cell }] }));
+
+  // The bob: a repeating withTiming on the UI thread, never JS timers. On every
+  // bob-off (fail, clear, the selection moving to the other sheep) the repeat is
+  // cancelled where it is and the sheep eases back to the ground, also on the UI
+  // thread, instead of dropping in one frame (#15). A bob that starts again
+  // mid-ease starts from the ground, as before. A sheep that never bobs runs a
+  // 0-to-0 ease at mount: invisible, and simpler than tracking the previous value.
   const lift = useSharedValue(0);
   const bobbing = bob && !reduced;
   useEffect(() => {
@@ -139,7 +183,27 @@ export function Sheep({ view, skin, cell, cols, run, onRunEnd, bob = false, onSe
       lift.set(withTiming(0, { duration: BOB_SETTLE_MS, easing: BOB_EASING }));
     }
   }, [bobbing, cell, lift]);
-  const bobbed = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() }] }));
+
+  // The celebration hop: its own shared value, added to the bob's, so the bob
+  // stopping on the clear (cancelAnimation(lift)) never cancels the hop. One
+  // finite up-and-down after FINISH.hopDelayMs. At most hopLift (12%) of a cell:
+  // the head's top sits at 20% of the cell, so a top-row sheep stays inside the
+  // fence. Off: plain assignment cancels a running hop and lands the sheep at once.
+  const hopV = useSharedValue(0);
+  useEffect(() => {
+    if (hop) {
+      hopV.set(0);
+      hopV.set(
+        withDelay(
+          FINISH.hopDelayMs,
+          withSequence(withTiming(-FINISH.hopLift * cell, HOP_UP), withTiming(0, HOP_DOWN)),
+        ),
+      );
+    } else {
+      hopV.set(0);
+    }
+  }, [hop, cell, hopV]);
+  const bobbed = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() + hopV.get() }] }));
 
   const { i, selectable, selected } = view;
   const onAction = useCallback(
@@ -197,7 +261,7 @@ export function Sheep({ view, skin, cell, cols, run, onRunEnd, bob = false, onSe
         <View
           style={{ width: body, height: body * 0.85, borderRadius: body / 2, backgroundColor: skin.wool }}
         />
-        <View
+        <Animated.View
           style={[
             styles.head,
             {
@@ -208,6 +272,7 @@ export function Sheep({ view, skin, cell, cols, run, onRunEnd, bob = false, onSe
               left: cell * 0.6,
               backgroundColor: skin.face,
             },
+            chewed,
           ]}
         />
       </Animated.View>
