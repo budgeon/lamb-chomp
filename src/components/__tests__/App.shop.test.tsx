@@ -84,6 +84,8 @@ jest.mock('react-native-gesture-handler', () => {
 // its latest run, end callback and skin.
 const mockSheep: Record<string, { run: Run | null; onRunEnd: (id: number) => void; skin: SheepLook }> =
   {};
+// The finish's Jest stand-in (Reduce Motion on by default: the card shows at once).
+jest.mock('../Finish');
 jest.mock('../Sheep', () => {
   const { View } = jest.requireActual('react-native');
   return {

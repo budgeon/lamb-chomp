@@ -154,7 +154,14 @@ Things that worked in the prototype and should survive:
 - A blocked swipe gives a small head-shake instead of nothing.
 - Input is buffered by one swipe so fast players are not ignored.
 
-Still to add: chewing animation, haptics on each bite, sound, a satisfying cleared-field finish.
+Built in the app:
+
+- **Chew.** The sheep's head dips once for each cell it eats on a run (grass to soil, or tall grass to grass). Soil, mud and flowerbeds are not bites. Each dip starts at the prototype's tile pop moment, 0.6 of a step into the cell, and every dip ends by the time the sheep stops. Timing lives in `src/play/chew.ts`.
+- **Cleared-field finish.** When the last grass goes, a butter wash brightens the paddock and fades (0–400 ms), every sheep hops once (350–850 ms), and the cleared card fades in at about 0.9 s (200 ms fade). A tap anywhere during the celebration skips straight to the card; the tap does nothing else. Undo and re-clear celebrates again. Timeline in `src/play/finish.ts`.
+- **Recorded first.** The save, stars and coins are written the moment the field is cleared, before the celebration, so skipping it or leaving the screen never loses a clear.
+- **Reduce Motion.** With the system setting on (read at launch) there is no chew, no bob, no wash and no hop. The card mounts as soon as the field is cleared and keeps only its 200 ms fade.
+
+Still to add: tiles popping as they are eaten (a follow-up to the chew, timed to its bites), haptics on each bite, sound.
 
 ## Ideas parked for after v1
 

@@ -61,6 +61,8 @@ jest.mock('react-native-gesture-handler', () => {
 
 // The sheep's run animation (Reanimated) is not under test. Replace it with a plain
 // view that keeps the committed position in its accessibility label.
+// The finish's Jest stand-in (Reduce Motion on by default: the card shows at once).
+jest.mock('../Finish');
 jest.mock('../Sheep', () => {
   const { View } = jest.requireActual('react-native');
   return {

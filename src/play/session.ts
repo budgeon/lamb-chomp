@@ -31,6 +31,7 @@
  */
 import { isCleared, parseLevel, slide } from '../game';
 import type { Dir, Level, State } from '../game';
+import { biteSteps } from './chew';
 
 /** Per-cell run time in ms (prototype `STEP`). */
 export const STEP_MS = 70;
@@ -46,6 +47,8 @@ export interface Run {
   to: number;
   /** Path length in cells (animation duration is `cells * STEP_MS`). */
   cells: number;
+  /** 0-based path steps whose grass dropped in this move, ascending (the sheep's bites). */
+  bites: readonly number[];
 }
 
 export interface Session {
@@ -120,7 +123,14 @@ function applySwipe(s: Session, sheep: number, dir: Dir): Session {
   const to = r.state.sheep[sheep];
   return {
     game: r.state,
-    run: { id: s.nextRunId, sheep, from, to, cells: cellsBetween(s.game.width, from, to) },
+    run: {
+      id: s.nextRunId,
+      sheep,
+      from,
+      to,
+      cells: cellsBetween(s.game.width, from, to),
+      bites: biteSteps(s.game, r.state, from, to),
+    },
     queued: null,
     nextRunId: s.nextRunId + 1,
     start: s.start,
