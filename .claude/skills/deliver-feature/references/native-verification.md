@@ -110,22 +110,22 @@ Verify runs have taken longer than 4 hours. Check that it is still running each 
 
 ## Stall watch (orchestrator)
 
-During Implement, watch the whole worktree, because implementers write code and flows, not evidence, and no `Overall:` line is ever written. Stop the watch when the implementer reports:
+Arm every stall watch as a `Monitor` (it expires after at most 30 minutes; re-arm it until the subagent reports, then stop it). Use `find -mmin`; macOS `find` does not accept `-newermt "-15 minutes"`.
+
+**During Implement** (and any other step where a subagent edits code, flows or scripts, on a simulator or not), watch the whole worktree, because implementers write code and flows, not evidence, and no `Overall:` line is ever written. Generated and dependency folders are skipped:
 
 ```bash
 W=<worktree>
 warned=0
 while true; do
-  if [ -z "$(find $W/src $W/scripts $W/.maestro $W/.delivery -mmin -15 -type f 2>/dev/null | grep -v metro.log | head -1)" ]; then
+  if [ -z "$(find $W -mmin -15 -type f -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/ios/*' -not -path '*/android/*' -not -name metro.log 2>/dev/null | head -1)" ]; then
     [ $warned -eq 0 ] && echo "STALL: no worktree changes for 15 min ($(date +%H:%M))"; warned=1
   else warned=0; fi
   sleep 60
 done
 ```
 
-During Verify, watch `.delivery/` as below.
-
-While any subagent runs simulator work (on-device implementing, Verify, reproducing a bug), the orchestrator arms a `Monitor` that reports when nothing new has been written for 15 minutes, instead of trusting the subagent to report. Use `find -mmin`; macOS `find` does not accept `-newermt "-15 minutes"`:
+**During Verify and bug reproduction**, the orchestrator arms a `Monitor` that reports when nothing new has been written for 15 minutes, instead of trusting the subagent to report. Use `find -mmin`; macOS `find` does not accept `-newermt "-15 minutes"`:
 
 ```bash
 D=<worktree>/.delivery
@@ -185,7 +185,7 @@ Before reporting a product failure, check `origin/main`. Ask the orchestrator fo
 - Rerun targeted checks for changed files and every AC they can affect.
 - Carry other results only if their code is unchanged: label `CARRIED (<sha>)`. Never carry across a change to covered code.
 - **Bundle rule.** Device-only results (the Perf Monitor reading, an upgrade install, a device reproduction, a MANUAL clip) may be carried only when both hold, and `verify.md` shows the proof of each:
-  - **Native inputs unchanged:** `git diff --stat <old-sha>..<new-sha> -- app.json app.config.* package.json package-lock.json eas.json plugins/ patches/ ios/ android/` is empty. A change there (bundle identifier, Info.plist, plugins, packages) alters the app outside the JS bundle, so never carry across it, and never when the run is `native`-flagged.
+  - **Native inputs unchanged:** `git diff --stat <old-sha>..<new-sha> -- app.json 'app.config.*' package.json package-lock.json eas.json plugins/ patches/ ios/ android/` exits 0 with empty output (record both). Keep the quotes: unquoted, zsh refuses the unmatched `app.config.*` glob before git runs, which prints nothing useful and must not be read as "no changes". A change there (bundle identifier, Info.plist, plugins, packages) alters the app outside the JS bundle, so never carry across it, and never when the run is `native`-flagged.
   - **JavaScript byte-identical** to the build that produced the result:
   - Compare `main.jsbundle` md5s when both builds came from the same path.
   - Otherwise export the plain bundle at both shas with `npx expo export:embed --platform ios --dev false --minify false` and compare those. Hermes embeds the input path, so the shipped `.jsbundle` md5 can differ for identical code.
