@@ -52,8 +52,10 @@ export interface PageWindow {
   bottom: number;
 }
 
-/** Space between the buttons and the safe area, as in `FieldScreen`. */
-const BUTTON_GAP = 16;
+/** Space between the buttons and the safe area. `FieldScreen` pads its bottom by it. */
+export const BUTTON_GAP = 16;
+/** The horizon's distance below the top of the paddock area: behind the far fence. */
+export const HORIZON_BELOW = 2;
 /** Middle of the sun: from the right edge, and above the horizon. */
 const SUN_RIGHT = 48;
 const SUN_UP = 52;

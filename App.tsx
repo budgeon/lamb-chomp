@@ -6,10 +6,12 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 
 import { FieldList } from './src/components/FieldList';
 import { FieldScreen } from './src/components/FieldScreen';
+import { Page } from './src/components/Page';
 import { Shop } from './src/components/Shop';
 import { LEVELS } from './src/game';
 import { ECONOMY } from './src/economy/config';
 import type { CosmeticCategory } from './src/economy/config';
+import { HORIZON_BELOW, PAGE_FILLS } from './src/play/pageArt';
 import { launchIndex, nextIndex, recordClear } from './src/play/progress';
 import type { Progress } from './src/play/progress';
 import { buyCosmetic, equipCosmetic } from './src/play/shop';
@@ -45,6 +47,10 @@ function initialState() {
  * FieldScreen is keyed by the level id plus an open counter: a new field, or
  * reopening the current one from the list, mounts a fresh session (its reducer
  * only reads `level` for its first state).
+ *
+ * The dawn page is drawn once, here, behind the keyed FieldScreen, so opening the
+ * next field never reloads or moves it. It appears in the same commit as the first
+ * board, once the paddock has been measured; until then the view is plain sky.
  */
 export default function App() {
   const [initial] = useState(initialState);
@@ -53,6 +59,8 @@ export default function App() {
   const [listOpen, setListOpen] = useState(initial.listOpen);
   const [openCount, setOpenCount] = useState(0);
   const [shopOpen, setShopOpen] = useState(false);
+  // The paddock's distance from the top, reported by FieldScreen. The same on every field.
+  const [paddockY, setPaddockY] = useState<number | null>(null);
 
   // The latest progress, the single owner read and replaced by onClear, onBuy
   // and onEquip, so a clear and a purchase always build on each other (AC20),
@@ -115,14 +123,16 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        <StatusBar style="light" />
+        {/* Dark on the dawn page; light on the list, and on the Shop, which only opens over it. */}
+        <StatusBar style={listOpen ? 'light' : 'dark'} />
         {/* Hidden from VoiceOver and Maestro while the list (and the Shop over it) covers it. */}
         <View
           testID="field-view"
-          style={{ flex: 1 }}
+          style={{ flex: 1, backgroundColor: PAGE_FILLS.skyTop }}
           accessibilityElementsHidden={listOpen}
           importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}
         >
+          {paddockY === null ? null : <Page horizon={paddockY + HORIZON_BELOW} />}
           <FieldScreen
             key={`${level.id}#${openCount}`}
             level={level}
@@ -131,6 +141,7 @@ export default function App() {
             onClear={onClear}
             onNext={onNext}
             onOpenFields={onOpenFields}
+            onHorizon={setPaddockY}
             active={!listOpen}
             look={look}
           />

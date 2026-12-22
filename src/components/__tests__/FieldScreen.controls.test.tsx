@@ -15,6 +15,7 @@ import 'react-native-gesture-handler/jestSetup';
 
 import { act } from 'react';
 import { StyleSheet } from 'react-native';
+import type { TextStyle } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -25,8 +26,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LEVELS } from '../../game';
 import type { Dir, Level } from '../../game';
 import { levelById, levelIndex } from '../../game/__testutils__/levels';
-import type { ClearOutcome } from '../../play/progress';
+import type { ClearOutcome, FieldBest } from '../../play/progress';
 import type { Run } from '../../play/session';
+import { contrast } from '../../theme/__testutils__/colour';
 import { palette } from '../../theme/palette';
 import { FieldScreen } from '../FieldScreen';
 
@@ -187,7 +189,7 @@ const stubOnClear = (moves: number): ClearOutcome => {
   throw new Error(`unexpected clear in ${moves} moves`);
 };
 
-function mount(level: Level, index: number) {
+function mount(level: Level, index: number, best?: FieldBest) {
   act(() => {
     root.render(
       <GestureHandlerRootView style={{ flex: 1 }}>
@@ -195,7 +197,7 @@ function mount(level: Level, index: number) {
           <FieldScreen
             level={level}
             index={index}
-            best={undefined}
+            best={best}
             onClear={stubOnClear}
             onOpenFields={() => {}}
           />
@@ -319,5 +321,107 @@ describe('FieldScreen controls', () => {
     expect(textOf('moves-count')).toBe('0');
     expect(mockSheep.run).toBeNull();
     expect(label('sheep-0')).toBe('Sheep, column 4, row 3');
+  });
+});
+
+/**
+ * Every piece of text under a view with its colour, a nested text on its own.
+ * Colours are inherited from the text around, as React Native does.
+ */
+function colouredTexts(under: TestInstance): { text: string; colour: unknown; weight: unknown }[] {
+  const found: { text: string; colour: unknown; weight: unknown }[] = [];
+  const walk = (n: TestInstance, around: TextStyle) => {
+    const own = { ...around, ...StyleSheet.flatten(n.props.style) };
+    for (const child of n.children) {
+      if (typeof child === 'string') found.push({ text: child.trim(), colour: own.color, weight: own.fontWeight });
+      else walk(child, own);
+    }
+  };
+  walk(under, {});
+  return found;
+}
+
+// Literals from the spec (2.3): `pageContrast.test.ts` measures these same colours
+// on the real page, so the two must not drift apart.
+const INK = '#1c2333';
+const SOFT = '#2f3a52';
+
+describe('text on the dawn page (AC13)', () => {
+  const colours = (id: string) => colouredTexts(byTestID(id)).map(({ colour }) => colour);
+
+  it('the title, Field N, numbers and captions', () => {
+    mount(LEVELS[0], 0);
+    expect(colouredTexts(byTestID('app-root'))[0]).toMatchObject({ text: 'Lamb Chomp', colour: INK });
+    expect(colouredTexts(byTestID('fields-button'))).toMatchObject([
+      { text: 'Field 1', colour: SOFT },
+      { text: '\u203a', colour: INK },
+    ]);
+    expect(colouredTexts(byTestID('app-root')).find(({ text }) => text === 'MOVES')).toMatchObject({ colour: SOFT });
+    expect(colours('moves-count')).toEqual([INK]);
+    expect(colours('par-value')).toEqual([INK]);
+    expect(colours('par-caption')).toEqual([SOFT]);
+  });
+
+  it('star targets use the darkest ink, and so does the best result', () => {
+    mount(LEVELS[0], 0, { stars: 2, badge: false, bestMoves: 7 });
+    expect(colours('star-targets')).toEqual([INK]);
+    expect(colours('field-best')).toEqual([INK]);
+  });
+
+  it('the hint, and the fail message with its bold first line', () => {
+    mount(levelById('field-05'), levelIndex('field-05'));
+    expect(colours('field-hint')).toEqual([INK]);
+    for (const dir of ['right', 'up'] as const) {
+      swipe(dir);
+      endRun();
+    }
+    expect(colouredTexts(byTestID('field-failed'))).toEqual([
+      { text: 'Flowers trampled', colour: INK, weight: '700' },
+      { text: 'Undo that run or restart the field.', colour: INK, weight: undefined },
+    ]);
+  });
+
+  it('the rows are spaced as the contrast test places its text boxes', () => {
+    mount(LEVELS[0], 0);
+    // HEADER in pageContrast.test.ts: 14 + 44 + 10 + 29 + 10 - 6 + 16 + 10. The 29 and
+    // 16 are iOS line heights of these font sizes; screenshots confirm the sum (127).
+    expect(flatStyle('app-root')).toMatchObject({ paddingTop: metrics.insets.top + 14, gap: 10, paddingBottom: 16 });
+    expect(flatStyle('fields-button').minHeight).toBe(44);
+    expect(flatStyle('moves-count').fontSize).toBe(24);
+    expect(flatStyle('star-targets').fontSize).toBe(13);
+    expect(StyleSheet.flatten(byTestID('star-targets').parent!.props.style).marginTop).toBe(-6);
+    expect(flatStyle('undo-button').height).toBe(48);
+  });
+});
+
+describe('the buttons on the dawn page (AC14, AC15)', () => {
+  /** A button's fill and text colour; its size, corners and opacity must never change. */
+  function look(id: string) {
+    const { backgroundColor, height, borderRadius, opacity, flex } = flatStyle(id);
+    expect({ height, borderRadius, opacity, flex }).toEqual({ height: 48, borderRadius: 12, opacity: undefined, flex: 1 });
+    const [{ colour }] = colouredTexts(byTestID(id));
+    expect(contrast(String(colour), String(backgroundColor))).toBeGreaterThanOrEqual(4.5);
+    return [backgroundColor, colour];
+  }
+  const ENABLED = ['#1f4d41', '#f6f1e4'];
+  const DISABLED = ['#8fb39f', '#1f3d2e'];
+  const PRIMARY = ['#f4c542', '#23211f'];
+
+  it('disabled label and fill are solid, and every state is readable', () => {
+    mount(levelById('field-05'), levelIndex('field-05'));
+    expectDisabled('undo-button', true);
+    expect([look('undo-button'), look('restart-button')]).toEqual([DISABLED, DISABLED]);
+
+    swipe('right');
+    endRun();
+    expectDisabled('undo-button', false);
+    expect([look('undo-button'), look('restart-button')]).toEqual([ENABLED, ENABLED]);
+
+    swipe('up');
+    endRun();
+    expect([look('undo-button'), look('restart-button')]).toEqual([PRIMARY, ENABLED]);
+
+    press('restart-button');
+    expect([look('undo-button'), look('restart-button')]).toEqual([DISABLED, DISABLED]);
   });
 });
