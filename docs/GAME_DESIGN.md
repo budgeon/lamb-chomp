@@ -98,12 +98,28 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
 | Paddock | `paddock-autumn` | Autumn Field | 200 |
 | Paddock | `paddock-moonlit` | Moonlit Pasture | 350 |
 
-- Starters are always owned, never stored in the save, and equipped on a new save. The starter looks are today's colours, unchanged.
+- Starters are always owned, never stored in the save, and equipped on a new save. The starter sheep and fence keep the prototype's colours; Summer Pasture is drawn (see below).
 - Buying a look also equips it. Tapping a row tries the look on in the Shop's preview without changing anything; leaving the Shop resets the preview.
 - `npm run gate:economy` checks the catalogue against the 100 shipped levels: the cheapest look within World 1 (15 fields), every look and the whole set within 100 fields. A typical player affords the first look at field 6 and the whole set by field 89 of 100; a player who clears every field at par has it all by field 58.
 - Parked for a later catalogue update (ids reserved): `skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`.
-- All looks are drawn in code from colours (`src/theme/cosmetics.ts`); the colours are placeholder art until the Ink and wash art is built (D10, `docs/art/ink-and-wash/`).
-- **Readability rule** (Jest). In every paddock theme, grass, tall grass, soil, rock, mud and flowerbed must be at least as distinct from each other as the starter theme's least distinct pair, both by WCAG contrast ratio and by CIE76 colour distance (ΔE). Every sheep skin's wool must reach at least 1.5:1 contrast against every theme's grass, tall grass and soil (both checkerboard shades). This is why Golden Fleece is a pale gold: a deep gold sat too close to the summer grass.
+- Paddocks are drawn in the Ink and wash style (D10): each has its own grass, tall grass and soil pictures, and the rock, mud and flowerbed drawings are shared. The pictures are in `assets/tiles/`, exported from `docs/art/ink-and-wash/` with `npm run art:tiles`. Sheep and fences are still flat placeholder colours (`src/theme/cosmetics.ts`) until their art is built.
+- Which drawing a cell shows depends only on its kind, column and row (`src/play/tiles.ts`), so undo and restart always bring back the same picture. Hoof prints and leftover tufts on soil are decoration. Tiles draw row by row from the top, with sheep above all of them. Tall grass covers at most 20% of the cell above (Jest), and in the top row its seed heads cross the fence rail.
+- **Readability rule** (Jest, `src/theme/__tests__/readability.test.ts`). A player must be able to tell grass, tall grass, soil, rock, mud and flowerbed apart in every paddock, and see every sheep on them. A drawn tile has many colours, so each kind has a **signature colour**, its main colour in the drawing script, and the committed pictures are measured pixel by pixel. The floors are fixed numbers. They never move with the art and must not be lowered to make a tile pass.
+
+  | Check | What must hold | Floor | Lowest: Summer | Autumn | Moonlit |
+  |---|---|---|---|---|---|
+  | R1 | Signature colours of every two kinds: CIE76 colour distance (ΔE) | 23.779 | 37.08 | 30.12 | 30.87 |
+  | R1 | The same pairs: WCAG contrast | 1.00801:1 | 1.142 | 1.123 | 1.064 |
+  | R2 | Share of the cell within ΔE 10 of its signature colour | 12.5% | 13.98% | 13.98% | 13.98% |
+  | R3 | Share of the cell where two kinds, lined up, differ by at least ΔE 23.779 | 40% | 45.36% | 47.56% | 42.70% |
+  | R4 | Contrast of every wool with grass, tall grass and soil, for both the signature colour and the picture's average colour | 1.5:1 | 1.582 | 1.741 | 1.653 |
+  | R5 | Share of the central area of grass and soil that reaches 1.5:1 against every wool | 85% | 87.08% | 89.81% | 89.95% |
+
+  - Signature colours of grass / tall grass / soil: Summer `#7fc043` / `#2f7430` / `#bd8250`, Autumn `#e58f35` / `#97401d` / `#8a6274`, Moonlit `#4fae9d` / `#1b6066` / `#7f8cc4`. Shared: rock `#aebdc4`, mud `#4b2d22`, flowerbed `#ee4430` and `#ff6a45`. R1 checks each flowerbed red on its own; R2 counts them together.
+  - The R1 floors are the least distinct pairs of the flat Summer colours the drawings replaced. R4 keeps the old 1.5:1. R2, R3 and R5 are new.
+  - R1 to R4 use the whole cell, including the bare paper at its edge. **R5 uses only the central area:** the cell without a strip along each side, 8 of its 152 pixels at 2x (about 5%). That strip is mostly paper, which draws the grid line and is always close to Golden Fleece. With it included, the lowest results (Golden Fleece on grass) would be 82–83%, under the floor.
+  - **What changed for the player:** flat grass and tall grass differed by the ΔE floor in every pixel. Drawn, they do so in about half: the lowest pair of drawings is 45% in Summer, 49% in Autumn and 43% in Moonlit. Shape, blades against tall stalks with seed heads, carries the rest. The average colours of whole drawn tiles would not meet the old ΔE floor for some kinds (in Summer, mud and flowerbed are 5.6 apart and grass and tall grass 10.8, against 23.779), which is why the rule uses signature colours plus pixel checks.
+  - Golden Fleece is a pale gold because of this rule: a deep gold sat too close to the summer grass.
 
 **Save v2.** `progress.json` (version 2) holds, in this key order:
 

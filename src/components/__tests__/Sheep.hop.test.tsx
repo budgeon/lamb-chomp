@@ -186,8 +186,9 @@ describe('the overlay', () => {
     const overlay = one('probe-overlay');
     const grid = hostChildren(board)[0];
     expect(hostChildren(board)).toHaveLength(1);
-    expect(overlay.parent).toBe(grid);
-    expect(hostChildren(grid).at(-1)).toBe(overlay);
+    // The overlay sits in the Board's clipping wrapper.
+    expect(overlay.parent!.parent).toBe(grid);
+    expect(hostChildren(grid).at(-1)).toBe(overlay.parent);
   });
 
   it('no overlay by default: the grid ends with the sheep', async () => {

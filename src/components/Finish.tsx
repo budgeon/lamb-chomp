@@ -40,8 +40,8 @@ interface WashProps {
 }
 
 /**
- * Butter wash over the grid, and the celebration's clock. Render it inside the
- * fenced grid so the fence clips it. On mount one sequence raises the wash to
+ * Butter wash over the grid, and the celebration's clock. Render it as the
+ * Board's `overlay`, which clips it to the fence's inside corners. On mount one sequence raises the wash to
  * `FINISH.washPeak`, lowers it to 0, then holds 0 until `FINISH.cardAtMs` and
  * reports `onDone`.
  */

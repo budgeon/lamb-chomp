@@ -34,8 +34,10 @@ AGENTS.md               Expo/React Native guidance (Expo changes every SDK; chec
 README.md               how to use this bundle
 App.tsx, index.ts       Expo app entry (React Native, SDK 58)
 src/game/               pure rules + BFS solver + levels (src/game/levels/levels.json), with tests
+assets/tiles/           exported tile PNGs + manifest; never edit by hand
 src/economy/            coin/cosmetic/ad config and the balance simulation
 scripts/gate.ts         runs every quality gate; scripts/gates/ holds the level and economy gates
+scripts/export-tiles.ts exports the board tiles from docs/art/ink-and-wash to assets/tiles/
 scripts/levelgen.ts     seeded level generator and scorer: candidates + shortlist for /new-levels
 .claude/skills/         /deliver-feature, /fix-bug, /new-levels workflows
 .claude/agents/         spec, planner, implementer, verifier, reviewer, bug and level agents
@@ -61,6 +63,7 @@ npm run gate            # all gates: typecheck, lint, jest, level gate, economy 
 npm run gate:levels     # every level valid, solvable, stored par = solver minimum
 npm run gate:economy    # coin balance simulation; ads must be rewarded hints only
 npm run levelgen        # level generator + scorer (scripts/levelgen.ts); see docs/GAME_DESIGN.md
+npm run art:tiles       # re-export the tiles after any edit to ink_gen.py; needs Python 3 + Chrome, not used by CI
 npm test                # jest (rules, parity, properties, economy)
 npx expo run:ios        # build and run on the iOS Simulator
 scripts/maestro-flow.sh <udid> <flow> <out>   # one Maestro flow, hard time limit + one rerun on a driver hang
@@ -85,5 +88,5 @@ All feature work goes through `/deliver-feature`, bugs through `/fix-bug`, new l
 - Keep the rules in one pure module with no rendering or platform code, and cover it with tests. Whatever the stack, port `slide()` first and prove it against `tools/check.js` solutions.
 - Every shipped level must be verified solvable by the solver, with par stored alongside it.
 - v1 scope is frozen (25 Nov 2026, D2) at: rocks, tall grass, mud, flowerbeds, two sheep, stars against par, undo, restart, ~100 levels, coin economy and cosmetics shop. Regrowing grass, gates and pressure plates, wolves, cliffs and herding are parked for later updates.
-- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was a starting point. The final art style is **Ink and wash** (D10); the approved pictures are in `docs/art/ink-and-wash/`. Until it is built, the app still shows the prototype look.
+- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was a starting point. The final art style is **Ink and wash** (D10); the approved pictures are in `docs/art/ink-and-wash/`. The tiles are built; the sheep, fences, page and screens still show the prototype look.
 - Explain game-engine specifics, not general programming.

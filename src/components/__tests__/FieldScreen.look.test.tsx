@@ -5,7 +5,7 @@
  * What this models: the real FieldScreen, Board and Cell rendered with
  * `test-renderer` inside the gesture and safe-area providers; Sheep is a plain
  * view that records the skin it was given. Colours are read from the host
- * views' flattened styles. Not modelled: pixels (Verify screenshots).
+ * views' flattened styles, and tiles from the picture files. Not modelled: pixels (Verify screenshots).
  */
 import 'react-native-gesture-handler/jestSetup';
 
@@ -57,8 +57,16 @@ function host(id: string): TestInstance {
   return found[0];
 }
 const style = (id: string) => StyleSheet.flatten(host(id).props.style);
+/** The colour behind the tiles: the board's grid. */
+const paper = () =>
+  StyleSheet.flatten((host('board').children[0] as TestInstance).props.style).backgroundColor;
+/** The picture files a cell shows, bottom first. */
+const tileFiles = (cell: TestInstance) =>
+  cell
+    .queryAll((n) => n.props.source !== undefined)
+    .map((n) => ([n.props.source].flat()[0] as { testUri: string }).testUri.split('assets/tiles/')[1]);
 
-/** Mounts field 1 (cells 0,0 and 1,0 are grass, light and dark shade) and lays out the paddock. */
+/** Mounts field 1 (cells 0,0 and 1,0 are grass, two different drawings) and lays out the paddock. */
 function mount(look?: Look) {
   const level = levelById('field-01');
   act(() => {
@@ -95,16 +103,18 @@ describe('FieldScreen look (AC7)', () => {
   it('with no look, the board renders the starter look', () => {
     mount();
     expect(style('board').borderColor).toBe(STARTER_LOOK.fence.fence);
-    expect(style('cell-0-0').backgroundColor).toBe(STARTER_LOOK.paddock.grass);
+    expect(paper()).toBe(STARTER_LOOK.paddock.paper);
+    expect(tileFiles(host('cell-0-0'))).toEqual(['summer-grass-0.png']);
+    expect(tileFiles(host('cell-1-0'))).toEqual(['summer-grass-1.png']);
     expect(mockSkins['sheep-0']).toBe(STARTER_LOOK.sheep);
   });
 
   it('a look passed in reaches the board: fence, paddock tiles and sheep skin', () => {
     mount(THEMED);
     expect(style('board').borderColor).toBe(THEMED.fence.fence);
-    expect(style('board').backgroundColor).toBe(THEMED.paddock.soil);
-    expect(style('cell-0-0').backgroundColor).toBe(THEMED.paddock.grass);
-    expect(style('cell-1-0').backgroundColor).toBe(THEMED.paddock.grassAlt);
+    expect(paper()).toBe(THEMED.paddock.paper);
+    expect(tileFiles(host('cell-0-0'))).toEqual(['moonlit-grass-0.png']);
+    expect(tileFiles(host('cell-1-0'))).toEqual(['moonlit-grass-1.png']);
     expect(mockSkins['sheep-0']).toBe(THEMED.sheep);
   });
 });

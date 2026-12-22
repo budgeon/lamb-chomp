@@ -1,12 +1,12 @@
 /**
  * Colours for the cosmetics catalogue (D9). Keyed by catalogue id, one table per
- * slot. The starters reproduce today's palette exactly, so a player who never
- * opens the shop sees the same board pixel for pixel (AC7). The paid looks are
- * placeholders until final art; `__tests__/cosmetics.test.ts` keeps every theme
- * readable (AC9: WCAG contrast floor plus a CIE76 colour-distance floor, and every
- * wool at least 1.5:1 against every paddock tile).
+ * slot. The starters are the `palette` colours. Paddocks are drawn (D10): a
+ * paddock's `id` picks its tile pictures in `tileImages.ts`, `paper` shows between
+ * them, and `grass`, `tall` and `soil` are their signature colours, used by the
+ * Shop's swatch. Sheep and fences are still flat colours until their art runs.
+ * `__tests__/readability.test.ts` keeps every theme readable.
  *
- * Rock, mud, flowerbed and trampled colours are not themed: they stay `palette`.
+ * Rock, mud, flowerbed and trampled drawings are not themed.
  */
 import type { Equipped } from '../economy/catalog';
 import { palette } from './palette';
@@ -20,14 +20,18 @@ export interface FenceLook {
   fence: string;
 }
 
-/** Tile backgrounds; the `Alt` shades are the checkerboard's darker tiles. */
+/** The paddocks that have drawn tiles: the catalogue's paddock ids. */
+export type PaddockId = 'paddock-summer' | 'paddock-autumn' | 'paddock-moonlit';
+
 export interface PaddockLook {
+  /** Picks the tile pictures. */
+  id: PaddockId;
+  /** Signature colours of the grass, tall grass and soil drawings. */
   grass: string;
-  grassAlt: string;
   tall: string;
-  tallAlt: string;
   soil: string;
-  soilAlt: string;
+  /** The board behind the tiles: it shows as the grid between them. */
+  paper: string;
 }
 
 export interface Look {
@@ -51,28 +55,25 @@ export const FENCE_LOOKS: Readonly<Record<string, FenceLook>> = Object.freeze({
 
 export const PADDOCK_LOOKS: Readonly<Record<string, PaddockLook>> = Object.freeze({
   'paddock-summer': Object.freeze({
+    id: 'paddock-summer',
     grass: palette.grass,
-    grassAlt: palette.grassAlt,
     tall: palette.tall,
-    tallAlt: palette.tallAlt,
     soil: palette.soil,
-    soilAlt: palette.soilAlt,
+    paper: palette.paper,
   }),
   'paddock-autumn': Object.freeze({
-    grass: '#c9a24a',
-    grassAlt: '#bf9944',
-    tall: '#9a4a2a',
-    tallAlt: '#914527',
-    soil: '#a68f6c',
-    soilAlt: '#9d8766',
+    id: 'paddock-autumn',
+    grass: '#e58f35',
+    tall: '#97401d',
+    soil: '#8a6274',
+    paper: '#f3dcc4',
   }),
   'paddock-moonlit': Object.freeze({
-    grass: '#5c9e8c',
-    grassAlt: '#559583',
-    tall: '#2a6466',
-    tallAlt: '#275d5f',
-    soil: '#56607e',
-    soilAlt: '#505978',
+    id: 'paddock-moonlit',
+    grass: '#4fae9d',
+    tall: '#1b6066',
+    soil: '#7f8cc4',
+    paper: '#dbe4f5',
   }),
 });
 
@@ -80,7 +81,7 @@ const STARTER_SHEEP = 'skin-classic';
 const STARTER_FENCE = 'fence-timber';
 const STARTER_PADDOCK = 'paddock-summer';
 
-/** Today's look: what a new save (all starters equipped) renders. */
+/** The starter look: what a new save (all starters equipped) renders. */
 export const STARTER_LOOK: Look = Object.freeze({
   sheep: SHEEP_LOOKS[STARTER_SHEEP],
   fence: FENCE_LOOKS[STARTER_FENCE],

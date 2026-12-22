@@ -3,14 +3,16 @@
  * Equipped cosmetics on the board (coin-shop plan T4, AC7).
  *
  * What this models: the real `Board`, `Cell` and `Sheep` components rendered with
- * `test-renderer` from a hand-built board view that holds every cell kind on both
- * checkerboard shades, plus two sheep (one selected, so the ring renders).
+ * `test-renderer` from a hand-built board view that holds every cell kind on two
+ * rows, plus two sheep (one selected, so the ring renders).
  * Reanimated gets the same thin mock as Sheep.runEnd.test.tsx. Colours are read
- * from the host views' flattened styles. Not modelled: real pixels (the Verify
- * screenshot `cmp` covers the starter's pixel identity on device).
+ * from the host views' flattened styles, and tiles from the picture files their
+ * images point to (Jest turns `require('x.png')` into `{ testUri: '…/x.png' }`).
+ * Not modelled: real pixels (screenshots on the device).
  */
 import { act } from 'react';
-import { StyleSheet } from 'react-native';
+import type { ComponentProps } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
@@ -53,7 +55,7 @@ const KINDS: CellKind[] = [
   'trampled flowerbed',
 ];
 
-/** 7 × 2: row 0 holds every kind once, row 1 repeats it on the other checker shade. */
+/** 7 × 2: row 0 holds every kind once, row 1 repeats it, mostly with other variants. */
 function makeBoard(): BoardView {
   const width = KINDS.length;
   const cells = [0, 1].flatMap((y) =>
@@ -89,10 +91,17 @@ const THEMED: Look = {
 
 let root: Root;
 
-async function render(look?: Look) {
+async function render(look?: Look, more: Partial<ComponentProps<typeof Board>> = {}) {
   await act(async () =>
     root.render(
-      <Board board={BOARD} cell={CELL} run={null} onRunEnd={() => {}} {...(look ? { look } : {})} />,
+      <Board
+        board={BOARD}
+        cell={CELL}
+        run={null}
+        onRunEnd={() => {}}
+        {...(look ? { look } : {})}
+        {...more}
+      />,
     ),
   );
 }
@@ -105,16 +114,40 @@ const one = (id: string): TestInstance => {
 const style = (n: TestInstance) => StyleSheet.flatten(n.props.style);
 const hostChildren = (n: TestInstance) =>
   n.children.filter((c): c is TestInstance => typeof c !== 'string');
-const cellId = (kind: CellKind, alt: boolean) => {
-  const x = KINDS.indexOf(kind);
-  // alt = (x + y) odd
-  const y = (x % 2 === 1) === alt ? 0 : 1;
-  return `cell-${x}-${y}`;
+/** The paper behind the tiles is the grid's, inside the rail: on the fence it would fringe the outer corners. */
+const paper = () => {
+  const { backgroundColor, borderRadius } = style(hostChildren(one('board'))[0]);
+  return { backgroundColor, borderRadius };
 };
-const cellBg = (kind: CellKind, alt: boolean) => style(one(cellId(kind, alt))).backgroundColor;
-/** Every non-tile colour inside a cell: its marker or trampled fragments. */
-const cellMarks = (kind: CellKind, alt: boolean) =>
-  hostChildren(one(cellId(kind, alt))).map((c) => style(c).backgroundColor);
+/** The pictures inside a view, in paint order. */
+const images = (n: TestInstance) => n.queryAll((c) => c.props.source !== undefined);
+const fileOf = (image: TestInstance) => {
+  const { testUri } = [image.props.source].flat()[0] as { testUri: string };
+  return testUri.split('assets/tiles/')[1];
+};
+const filesIn = (id: string) => images(one(id)).map(fileOf);
+/** Every cell's pictures, by testID. */
+const allFiles = () => Object.fromEntries(BOARD.cells.map((c) => [c.testID, filesIn(c.testID)]));
+
+/** Every kind on both rows of the test board: the ground picture, then the piece over it. */
+const expectedFiles = (paddock: string) => ({
+  'cell-0-0': [`${paddock}-grass-0.png`],
+  'cell-1-0': [`${paddock}-tall-0.png`],
+  'cell-2-0': [`${paddock}-soil-2.png`],
+  'cell-3-0': [`${paddock}-soil-0.png`, 'rock-1.png'],
+  'cell-4-0': [`${paddock}-soil-0.png`, 'mud.png'],
+  'cell-5-0': [`${paddock}-soil-0.png`, 'flowerbed.png'],
+  'cell-6-0': [`${paddock}-soil-0.png`, 'trampled-flowerbed.png'],
+  'cell-0-1': [`${paddock}-grass-2.png`],
+  'cell-1-1': [`${paddock}-tall-1.png`],
+  'cell-2-1': [`${paddock}-soil-1.png`],
+  'cell-3-1': [`${paddock}-soil-0.png`, 'rock-0.png'],
+  'cell-4-1': [`${paddock}-soil-0.png`, 'mud.png'],
+  'cell-5-1': [`${paddock}-soil-0.png`, 'flowerbed.png'],
+  'cell-6-1': [`${paddock}-soil-0.png`, 'trampled-flowerbed.png'],
+});
+/** A view's style and, for a tile picture, its source. */
+const drawn = (n: TestInstance) => [style(n), n.props.source];
 const wool = (id: string) => style(hostChildren(one(id))[0]).backgroundColor;
 const face = (id: string) => style(hostChildren(one(id))[1]).backgroundColor;
 
@@ -124,38 +157,30 @@ const identities = () =>
     .queryAll((n) => typeof n.props.testID === 'string')
     .map((n) => [n.props.testID, n.props.accessibilityLabel ?? null]);
 
-/** The marker and trampled colours, which no look may change. */
-function fixedMarks() {
-  return {
-    rock: [cellMarks('rock', false), cellMarks('rock', true)],
-    mud: [cellMarks('mud', false), cellMarks('mud', true)],
-    flowerbed: [cellMarks('flowerbed', false), cellMarks('flowerbed', true)],
-    trampled: [
-      cellBg('trampled flowerbed', false),
-      cellBg('trampled flowerbed', true),
-      cellMarks('trampled flowerbed', false),
-    ],
-  };
-}
-
-const EXPECTED_FIXED = {
-  rock: [[palette.rock], [palette.rock]],
-  mud: [[palette.mud], [palette.mud]],
-  flowerbed: [[palette.petal], [palette.petal]],
-  trampled: [
-    palette.trampled,
-    palette.trampledAlt,
-    [
-      palette.petalPale,
-      palette.petalTrampled,
-      palette.petalTrampled,
-      palette.petalTrampled,
-      palette.petalTrampled,
-      palette.petalPale,
-      palette.petalPale,
-    ],
-  ],
-};
+/**
+ * What `identities()` gave for this board before the tiles were drawn (AC12). The
+ * pictures must not add, rename or reorder anything VoiceOver or Maestro reads.
+ */
+const IDENTITIES = [
+  ['board', null],
+  ['cell-0-0', 'grass, column 1, row 1'],
+  ['cell-1-0', 'tall grass, column 2, row 1'],
+  ['cell-2-0', 'soil, column 3, row 1'],
+  ['cell-3-0', 'rock, column 4, row 1'],
+  ['cell-4-0', 'mud, column 5, row 1'],
+  ['cell-5-0', 'flowerbed, column 6, row 1'],
+  ['cell-6-0', 'trampled flowerbed, column 7, row 1'],
+  ['cell-0-1', 'grass, column 1, row 2'],
+  ['cell-1-1', 'tall grass, column 2, row 2'],
+  ['cell-2-1', 'soil, column 3, row 2'],
+  ['cell-3-1', 'rock, column 4, row 2'],
+  ['cell-4-1', 'mud, column 5, row 2'],
+  ['cell-5-1', 'flowerbed, column 6, row 2'],
+  ['cell-6-1', 'trampled flowerbed, column 7, row 2'],
+  ['sheep-0-selected', null],
+  ['sheep-0', 'Sheep 1, selected, column 3, row 1'],
+  ['sheep-1', 'Sheep 2, column 3, row 2'],
+];
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -167,36 +192,33 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-describe('Board with no look renders today\'s palette (AC7)', () => {
-  it('fence, soil, tiles, markers and sheep are the palette colours', async () => {
+describe('Board with no look renders the starter look (AC7)', () => {
+  it('fence, paper, tile pictures and sheep are the starter ones', async () => {
     await render();
     const fence = style(one('board'));
     expect(fence.borderColor).toBe(palette.fence);
-    expect(fence.backgroundColor).toBe(palette.soil);
-    expect([cellBg('grass', false), cellBg('grass', true)]).toEqual([palette.grass, palette.grassAlt]);
-    expect([cellBg('flowerbed', false), cellBg('flowerbed', true)]).toEqual([
-      palette.grass,
-      palette.grassAlt,
-    ]);
-    expect([cellBg('tall grass', false), cellBg('tall grass', true)]).toEqual([
-      palette.tall,
-      palette.tallAlt,
-    ]);
-    for (const k of ['soil', 'rock', 'mud'] as const) {
-      expect([cellBg(k, false), cellBg(k, true)]).toEqual([palette.soil, palette.soilAlt]);
-    }
-    expect(fixedMarks()).toEqual(EXPECTED_FIXED);
+    expect(fence.backgroundColor).toBe(palette.fence);
+    expect(paper()).toEqual({ backgroundColor: palette.paper, borderRadius: 8 });
+    expect(allFiles()).toEqual(expectedFiles('summer'));
     for (const id of ['sheep-0', 'sheep-1']) {
       expect([wool(id), face(id)]).toEqual([palette.wool, palette.sheepFace]);
     }
     expect(style(one('sheep-0-selected')).borderColor).toBe(palette.butter);
   });
 
+  it('no flat tile colour is left: cells have no background', async () => {
+    await render();
+    for (const c of BOARD.cells) {
+      const views = [one(c.testID), ...one(c.testID).queryAll(() => true)];
+      expect(views.map((n) => style(n)?.backgroundColor)).toEqual(views.map(() => undefined));
+    }
+  });
+
   it('passing STARTER_LOOK explicitly renders the same tree as no look', async () => {
     await render();
-    const before = root.container.queryAll(() => true).map((n) => StyleSheet.flatten(n.props.style));
+    const before = root.container.queryAll(() => true).map(drawn);
     await render(STARTER_LOOK);
-    const after = root.container.queryAll(() => true).map((n) => StyleSheet.flatten(n.props.style));
+    const after = root.container.queryAll(() => true).map(drawn);
     expect(after).toEqual(before);
   });
 
@@ -212,35 +234,134 @@ describe('Board with no look renders today\'s palette (AC7)', () => {
 });
 
 describe('Board with Autumn Field, Hawthorn Hedge and Black Sheep (AC7)', () => {
-  it('renders the themed grass, tall grass, soil, fence and sheep colours', async () => {
+  it('renders the Autumn pictures and paper, and the themed fence and sheep colours', async () => {
     await render(THEMED);
-    const p = PADDOCK_LOOKS['paddock-autumn'];
     const fence = style(one('board'));
     expect(fence.borderColor).toBe(FENCE_LOOKS['fence-hedge'].fence);
-    expect(fence.backgroundColor).toBe(p.soil);
-    expect([cellBg('grass', false), cellBg('grass', true)]).toEqual([p.grass, p.grassAlt]);
-    expect([cellBg('flowerbed', false), cellBg('flowerbed', true)]).toEqual([p.grass, p.grassAlt]);
-    expect([cellBg('tall grass', false), cellBg('tall grass', true)]).toEqual([p.tall, p.tallAlt]);
-    for (const k of ['soil', 'rock', 'mud'] as const) {
-      expect([cellBg(k, false), cellBg(k, true)]).toEqual([p.soil, p.soilAlt]);
-    }
+    expect(fence.backgroundColor).toBe(FENCE_LOOKS['fence-hedge'].fence);
+    expect(paper()).toEqual({ backgroundColor: PADDOCK_LOOKS['paddock-autumn'].paper, borderRadius: 8 });
+    // Rock, mud and flowerbed pictures are the same in every paddock, on themed soil.
+    expect(allFiles()).toEqual(expectedFiles('autumn'));
     const skin = SHEEP_LOOKS['skin-black'];
     for (const id of ['sheep-0', 'sheep-1']) {
       expect([wool(id), face(id)]).toEqual([skin.wool, skin.face]);
     }
   });
 
-  it('keeps rock, mud, flowerbed, trampled and ring colours at the palette', async () => {
+  it('keeps the ring colour at the palette', async () => {
     await render(THEMED);
-    expect(fixedMarks()).toEqual(EXPECTED_FIXED);
     expect(style(one('sheep-0-selected')).borderColor).toBe(palette.butter);
   });
 
   it('every testID and label equals the starter render\'s', async () => {
     await render();
     const starter = identities();
-    expect(starter.length).toBe(1 + BOARD.cells.length + BOARD.sheep.length + 1);
+    expect(starter).toEqual(IDENTITIES);
     await render(THEMED);
     expect(identities()).toEqual(starter);
+  });
+});
+
+describe('tile pictures (D10)', () => {
+  /** The test board with other kinds in some cells. */
+  const withKinds = (kinds: Record<string, CellKind>): BoardView => ({
+    ...BOARD,
+    cells: BOARD.cells.map((c) => ({ ...c, kind: kinds[c.testID] ?? c.kind })),
+  });
+
+  it('a grazed cell and its undo give the same pictures as a fresh board (AC3), on the same views (AC16)', async () => {
+    await render();
+    const before = allFiles();
+    const views = ['cell-0-0', 'cell-1-1'].map((id) => images(one(id))[0]);
+
+    await render(undefined, { board: withKinds({ 'cell-0-0': 'soil', 'cell-1-1': 'grass' }) });
+    expect(allFiles()).toEqual({
+      ...before,
+      'cell-0-0': ['summer-soil-0.png'],
+      'cell-1-1': ['summer-grass-0.png'],
+    });
+    // iOS keeps showing the old picture until the new one is ready only if the view is kept.
+    expect(images(one('cell-0-0'))[0] === views[0]).toBe(true);
+    expect(images(one('cell-1-1'))[0] === views[1]).toBe(true);
+
+    await render();
+    expect(allFiles()).toEqual(before);
+    expect(images(one('cell-0-0'))[0] === views[0]).toBe(true);
+
+    await act(async () => root.unmount());
+    root = createRoot();
+    await render();
+    expect(allFiles()).toEqual(before);
+  });
+
+  it('trampling a flowerbed and undoing it changes only the piece (AC15)', async () => {
+    await render();
+    const [ground, piece] = images(one('cell-5-0'));
+    const same = () => {
+      const now = images(one('cell-5-0'));
+      return now.length === 2 && now[0] === ground && now[1] === piece;
+    };
+    await render(undefined, { board: withKinds({ 'cell-5-0': 'trampled flowerbed' }) });
+    expect(filesIn('cell-5-0')).toEqual(['summer-soil-0.png', 'trampled-flowerbed.png']);
+    expect(same()).toBe(true);
+    await render();
+    expect(filesIn('cell-5-0')).toEqual(['summer-soil-0.png', 'flowerbed.png']);
+    expect(same()).toBe(true);
+  });
+
+  it('cells are drawn row by row from the top, then every sheep (AC4)', async () => {
+    await render();
+    const grid = hostChildren(one('board'))[0];
+    const drawnIds = hostChildren(grid).map((child) => {
+      const own = [child, ...child.queryAll(() => true)].map((n) => n.props.testID);
+      return own.find((id) => /^(cell-\d+-\d+|sheep-\d+)$/.test(id ?? ''));
+    });
+    expect(drawnIds).toEqual([
+      ...[0, 1, 2, 3, 4, 5, 6].map((x) => `cell-${x}-0`),
+      ...[0, 1, 2, 3, 4, 5, 6].map((x) => `cell-${x}-1`),
+      'sheep-0',
+      'sheep-1',
+    ]);
+    // Nothing overrides that order.
+    const all = root.container.queryAll(() => true);
+    expect(all.filter((n) => style(n)?.zIndex !== undefined)).toEqual([]);
+  });
+
+  it.each([
+    [76, { left: -8, top: -19, width: 92, height: 99 }],
+    [38, { left: -4, top: -9.5, width: 46, height: 49.5 }],
+  ])('at %i pt a picture covers its cell plus the margins, never fades, and is silent (AC12, AC16)', async (cell, box) => {
+    await render(undefined, { cell });
+    const pictures = images(root.container);
+    expect(pictures).toHaveLength(14 + 8);
+    for (const image of pictures) {
+      const { position, left, top, width, height } = style(image);
+      expect({ position, left, top, width, height }).toEqual({ position: 'absolute', ...box });
+      expect(image.props).toMatchObject({ fadeDuration: 0, accessible: false, resizeMode: 'stretch' });
+      for (const prop of ['testID', 'accessibilityLabel', 'alt']) {
+        expect(image.props[prop]).toBeUndefined();
+      }
+    }
+  });
+
+  it('the fence and cells do not clip; the overlay is clipped to the inside corners (AC8, AC17)', async () => {
+    await render(undefined, { overlay: <View testID="probe-overlay" /> });
+    const board = one('board');
+    const grid = hostChildren(board)[0];
+    for (const n of [board, grid, ...BOARD.cells.map((c) => one(c.testID))]) {
+      expect(style(n).overflow).toBeUndefined();
+    }
+    const clip = one('probe-overlay').parent!;
+    expect(hostChildren(grid).at(-1) === clip).toBe(true);
+    expect(style(clip)).toEqual({
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      overflow: 'hidden',
+      borderRadius: 8, // the fence's 14, less its 6 pt rail
+      pointerEvents: 'none',
+    });
   });
 });

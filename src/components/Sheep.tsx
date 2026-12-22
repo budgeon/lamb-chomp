@@ -223,8 +223,8 @@ export function Sheep({
       }
     : null;
 
-  // Ground ring: about 75% x 25% of the cell, its bottom at 92% of the cell, so the
-  // fence's `overflow: hidden` never clips it, even on the bottom row.
+  // Ground ring: about 75% x 25% of the cell, its bottom at 92% of the cell, so it
+  // stays inside the fence, even on the bottom row.
   const ringW = cell * 0.75;
   const ringH = cell * 0.25;
   const ringStroke = Math.max(3, cell * 0.06);

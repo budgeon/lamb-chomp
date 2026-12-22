@@ -36,7 +36,7 @@ interface Props {
   onOpenFields: () => void;
   /** False while the field list covers this screen: taps and swipes are then ignored. */
   active?: boolean;
-  /** Equipped cosmetics, passed to the board. Default: the starters (today's palette). */
+  /** Equipped cosmetics, passed to the board. Default: the starters. */
   look?: Look;
 }
 

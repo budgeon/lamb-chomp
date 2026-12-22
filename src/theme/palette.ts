@@ -1,5 +1,8 @@
 /**
- * Prototype palette (prototype/index.html `:root`). Not final art.
+ * The page, sheep and fence colours are still the prototype's (prototype/index.html
+ * `:root`), not final art. The tile colours are the signature colours of the drawn
+ * Ink and wash tiles (D10), checked against `assets/tiles/manifest.json`; the board
+ * itself shows the pictures (`tileImages.ts`).
  */
 export const palette = {
   page: '#12342c',
@@ -9,20 +12,15 @@ export const palette = {
   butter: '#f4c542',
   ink: '#23211f',
   fence: '#7a5230',
-  grass: '#6fbd4b',
-  grassAlt: '#66b344',
-  tall: '#2f8a3a',
-  tallAlt: '#2b8236',
-  soil: '#bb8d5c',
-  soilAlt: '#b38455',
-  mud: '#5a3b28',
-  rock: '#929a9e',
-  petal: '#f58aae',
-  /** Trampled flowerbed (not in the prototype palette): a crushed-petal tile tint, */
-  trampled: '#c98196',
-  trampledAlt: '#c07a8f',
-  /** ...with darker and pale petal fragments (pale is the prototype's `#fff6f9`). */
-  petalTrampled: '#9c4a68',
-  petalPale: '#fff6f9',
+  grass: '#7fc043',
+  tall: '#2f7430',
+  soil: '#bd8250',
+  /** Bare paper around and between the tiles. */
+  paper: '#f3dfb4',
+  mud: '#4b2d22',
+  rock: '#aebdc4',
+  /** The flowerbed's two reds. */
+  petal: '#ee4430',
+  petalAlt: '#ff6a45',
   sheepFace: '#2b2826',
 } as const;

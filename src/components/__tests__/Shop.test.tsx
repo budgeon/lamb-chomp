@@ -17,7 +17,7 @@ import type { Root, TestInstance } from 'test-renderer';
 
 import { defaultProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
-import { SHEEP_LOOKS } from '../../theme/cosmetics';
+import { PADDOCK_LOOKS, SHEEP_LOOKS } from '../../theme/cosmetics';
 import { palette } from '../../theme/palette';
 import { Shop } from '../Shop';
 
@@ -93,6 +93,90 @@ function previewWool(prefix = 'shop-preview-'): string {
   const body = sheep.children.find((c): c is TestInstance => typeof c !== 'string')!;
   return StyleSheet.flatten(body.props.style).backgroundColor as string;
 }
+
+/** The picture files a cell shows, bottom first. */
+const tileFiles = (cell: TestInstance) =>
+  cell
+    .queryAll((n) => n.props.source !== undefined)
+    .map((n) => ([n.props.source].flat()[0] as { testUri: string }).testUri.split('assets/tiles/')[1]);
+
+/** The preview's 12 cells in one paddock, row by row, as `cell-x-y` and its pictures. */
+const previewFiles = (paddock: string) => [
+  ['cell-0-0', `${paddock}-grass-0.png`],
+  ['cell-1-0', `${paddock}-tall-0.png`],
+  ['cell-2-0', `${paddock}-soil-2.png`],
+  ['cell-3-0', `${paddock}-soil-0.png`, 'rock-1.png'],
+  ['cell-0-1', `${paddock}-grass-2.png`],
+  ['cell-1-1', `${paddock}-soil-1.png`],
+  ['cell-2-1', `${paddock}-soil-0.png`, 'mud.png'],
+  ['cell-3-1', `${paddock}-grass-2.png`],
+  ['cell-0-2', `${paddock}-soil-2.png`],
+  ['cell-1-2', `${paddock}-grass-2.png`],
+  ['cell-2-2', `${paddock}-tall-0.png`],
+  ['cell-3-2', `${paddock}-soil-1.png`],
+];
+const shownFiles = (prefix: string) =>
+  previewFiles('').map(([cell]) => [cell, ...tileFiles(byTestID(`${prefix}${cell}`))]);
+
+/** testID and label of every element that has a testID, in tree order. */
+const identities = () =>
+  root.container
+    .queryAll((n) => isHost(n) && typeof n.props.testID === 'string')
+    .map((n) => [n.props.testID, n.props.accessibilityLabel ?? null]);
+
+/**
+ * What the Shop with 300 coins had before the tiles were drawn (AC12): the part
+ * above the rows, the same on every tab, then each tab's rows.
+ */
+const TOP_IDENTITIES = [
+  ['shop', null],
+  ['shop-back', 'Back'],
+  ['shop-coins', '300 coins'],
+  ['shop-preview', 'Preview: Classic Wool, Timber Rail, Summer Pasture'],
+  ['shop-preview-board', null],
+  ['shop-preview-cell-0-0', 'grass, column 1, row 1'],
+  ['shop-preview-cell-1-0', 'tall grass, column 2, row 1'],
+  ['shop-preview-cell-2-0', 'soil, column 3, row 1'],
+  ['shop-preview-cell-3-0', 'rock, column 4, row 1'],
+  ['shop-preview-cell-0-1', 'grass, column 1, row 2'],
+  ['shop-preview-cell-1-1', 'soil, column 2, row 2'],
+  ['shop-preview-cell-2-1', 'mud, column 3, row 2'],
+  ['shop-preview-cell-3-1', 'grass, column 4, row 2'],
+  ['shop-preview-cell-0-2', 'soil, column 1, row 3'],
+  ['shop-preview-cell-1-2', 'grass, column 2, row 3'],
+  ['shop-preview-cell-2-2', 'tall grass, column 3, row 3'],
+  ['shop-preview-cell-3-2', 'soil, column 4, row 3'],
+  ['shop-preview-sheep', 'Sheep, column 2, row 2'],
+  ['shop-tab-sheep', 'Sheep'],
+  ['shop-tab-fence', 'Fence'],
+  ['shop-tab-paddock', 'Paddock'],
+];
+const ROW_IDENTITIES = {
+  sheep: [
+    ['shop-item-skin-classic', 'Classic Wool, equipped'],
+    ['shop-action-skin-classic', 'Equipped'],
+    ['shop-item-skin-black', 'Black Sheep, 100 coins'],
+    ['shop-action-skin-black', 'Buy · 100'],
+    ['shop-item-skin-golden', 'Golden Fleece, 400 coins, need 100 more'],
+    ['shop-action-skin-golden', 'Need 100 more'],
+  ],
+  fence: [
+    ['shop-item-fence-timber', 'Timber Rail, equipped'],
+    ['shop-action-fence-timber', 'Equipped'],
+    ['shop-item-fence-picket', 'White Picket, 150 coins'],
+    ['shop-action-fence-picket', 'Buy · 150'],
+    ['shop-item-fence-hedge', 'Hawthorn Hedge, 250 coins'],
+    ['shop-action-fence-hedge', 'Buy · 250'],
+  ],
+  paddock: [
+    ['shop-item-paddock-summer', 'Summer Pasture, equipped'],
+    ['shop-action-paddock-summer', 'Equipped'],
+    ['shop-item-paddock-autumn', 'Autumn Field, 200 coins'],
+    ['shop-action-paddock-autumn', 'Buy · 200'],
+    ['shop-item-paddock-moonlit', 'Moonlit Pasture, 350 coins, need 50 more'],
+    ['shop-action-paddock-moonlit', 'Need 50 more'],
+  ],
+};
 
 function progressWith(over: Partial<Progress>): Progress {
   return { ...defaultProgress(), ...over };
@@ -342,4 +426,48 @@ describe('structure and accessibility (AC8)', () => {
     render(progressWith({ coins: 300 }));
     expect(root.container.queryAll((n) => n.type === 'RCTScrollView')).toHaveLength(0);
   });
+});
+
+describe('drawn tiles (D10)', () => {
+  it('trying on Autumn Field shows the Autumn pictures, and leaving the tab the equipped ones (AC18)', () => {
+    render(progressWith({ coins: 300 }));
+    expect(shownFiles('shop-preview-')).toEqual(previewFiles('summer'));
+    press('shop-tab-paddock');
+    press('shop-item-paddock-autumn');
+    expect(shownFiles('shop-preview-')).toEqual(previewFiles('autumn'));
+    press('shop-tab-sheep');
+    expect(shownFiles('shop-preview-')).toEqual(previewFiles('summer'));
+  });
+
+  it('the buy-confirm preview shows the pictures of the paddock being bought (AC18)', () => {
+    render(progressWith({ coins: 300 }));
+    press('shop-tab-paddock');
+    press('shop-action-paddock-autumn');
+    expect(shownFiles('shop-confirm-preview-')).toEqual(previewFiles('autumn'));
+  });
+
+  it('each paddock swatch has its grass, tall grass and soil colours (AC18)', () => {
+    render(progressWith({ coins: 300 }));
+    press('shop-tab-paddock');
+    const hosts = (n: TestInstance) =>
+      n.children.filter((c): c is TestInstance => typeof c !== 'string');
+    for (const id of ['paddock-summer', 'paddock-autumn', 'paddock-moonlit']) {
+      const stripes = hosts(hosts(byTestID(`shop-item-${id}`))[0]);
+      const { grass, tall, soil } = PADDOCK_LOOKS[id];
+      expect(stripes.map((s) => StyleSheet.flatten(s.props.style).backgroundColor)).toEqual([
+        grass,
+        tall,
+        soil,
+      ]);
+    }
+  });
+
+  it.each(['sheep', 'fence', 'paddock'] as const)(
+    'the %s tab has the same testIDs and labels in the same order as before (AC12)',
+    (tab) => {
+      render(progressWith({ coins: 300 }));
+      press(`shop-tab-${tab}`);
+      expect(identities()).toEqual([...TOP_IDENTITIES, ...ROW_IDENTITIES[tab]]);
+    },
+  );
 });

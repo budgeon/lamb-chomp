@@ -19,7 +19,7 @@ import 'react-native-gesture-handler/jestSetup';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act } from 'react';
-import { Settings, StyleSheet } from 'react-native';
+import { Settings } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 import type { TouchData, useManualGesture as UseManualGesture } from 'react-native-gesture-handler';
@@ -31,7 +31,7 @@ import type { Dir } from '../../game';
 import { defaultProgress, parseProgress, serializeProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
 import type { Run } from '../../play/session';
-import { PADDOCK_LOOKS, SHEEP_LOOKS, STARTER_LOOK } from '../../theme/cosmetics';
+import { SHEEP_LOOKS, STARTER_LOOK } from '../../theme/cosmetics';
 import type { SheepLook } from '../../theme/cosmetics';
 
 // jest-expo registers no native SettingsManager, so `Settings` (Settings.ios.js)
@@ -132,7 +132,11 @@ function textOf(id: string): string {
 
 const label = (id: string): string => byTestID(id).props.accessibilityLabel;
 const present = (id: string) => queryTestID(id).length > 0;
-const flatStyle = (n: TestInstance) => StyleSheet.flatten(n.props.style);
+/** The picture files a cell shows, bottom first. */
+const tileFiles = (cell: TestInstance) =>
+  cell
+    .queryAll((n) => n.props.source !== undefined)
+    .map((n) => ([n.props.source].flat()[0] as { testUri: string }).testUri.split('assets/tiles/')[1]);
 
 // TouchEventType values from RNGH: DOWN 1, MOVE 2, UP 3.
 const TOUCHES_DOWN = 1;
@@ -258,7 +262,7 @@ function fieldIdentities(): [string, string | null][] {
     .map((n) => [n.props.testID, n.props.accessibilityLabel ?? null]);
 }
 
-/** The field view's host cell `cell-x-y` (field 1, cell 0,0 is grass on the light shade). */
+/** The field view's host cell `cell-x-y` (field 1, cell 0,0 is grass). */
 function fieldCell(id: string): TestInstance {
   const found = queryTestID(id, byTestID('field-view')).filter((n) => typeof n.type === 'string');
   expect(found).toHaveLength(1);
@@ -446,7 +450,7 @@ describe('equipped looks reach the field (AC7)', () => {
     launch(save(0, { spent: 450, owned: ['paddock-moonlit', 'skin-black'] }));
     const starterIdentities = fieldIdentities();
     expect(mockSheep['sheep-0'].skin).toBe(STARTER_LOOK.sheep);
-    expect(flatStyle(fieldCell('cell-0-0')).backgroundColor).toBe(STARTER_LOOK.paddock.grass);
+    expect(tileFiles(fieldCell('cell-0-0'))).toEqual(['summer-grass-0.png']);
 
     openShop();
     press('shop-action-skin-black');
@@ -455,7 +459,7 @@ describe('equipped looks reach the field (AC7)', () => {
     backToField();
 
     expect(mockSheep['sheep-0'].skin).toBe(SHEEP_LOOKS['skin-black']);
-    expect(flatStyle(fieldCell('cell-0-0')).backgroundColor).toBe(PADDOCK_LOOKS['paddock-moonlit'].grass);
+    expect(tileFiles(fieldCell('cell-0-0'))).toEqual(['moonlit-grass-0.png']);
     expect(fieldIdentities()).toEqual(starterIdentities);
     expect(mockFile.writes).toHaveLength(2);
   });

@@ -1,0 +1,150 @@
+# seed: v1-550-coins.json
+# Journey: a player sees the drawn (Ink and wash) tiles in all three paddocks.
+# Tramples a flowerbed in Summer Pasture and undoes it, then buys Autumn Field
+# and Moonlit Pasture and returns to the same field each time. Covers ink-tiles
+# AC1, AC7, AC8, AC11, AC15 and AC18: the screenshots are the evidence for the
+# pictures (Maestro cannot read an image), the assertions for everything else.
+# The `# seed:` line makes scripts/maestro-flow.sh start from fields 1-22
+# cleared at par (22 x 25 = 550 coins), exactly Autumn (200) plus Moonlit
+# (350). No `clearState`: it would delete the seed.
+# Field 99 (w5-19) is opened with the `startField` launch argument. It has every
+# tile kind, tall grass in the top row (cell-4-0) and tall grass directly below
+# the selected sheep, and its 7 columns give the smallest cells (47 pt on the SE):
+#   #g.gGg#
+#   ggggm.g
+#   ggg#fgf   <- flowerbed at column 5, row 3 (cell-4-2)
+#   ggg.gG.
+#   ggggSGG   <- sheep 1, selected; UP crosses one cell and enters the bed
+#   #SggGgg
+appId: com.lambchomp.app
+name: Ink tiles - three paddocks, trampled bed and Shop previews
+tags:
+  - journey
+---
+# 1. AC1, AC7, AC8, AC11: field 99 in Summer Pasture, one label per tile kind.
+- launchApp:
+    arguments:
+      startField: 99
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 99"}
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 5"}
+- assertVisible: {id: "cell-0-0", text: "rock, column 1, row 1"}
+- assertVisible: {id: "cell-1-0", text: "grass, column 2, row 1"}
+- assertVisible: {id: "cell-2-0", text: "soil, column 3, row 1"}
+- assertVisible: {id: "cell-4-0", text: "tall grass, column 5, row 1"}
+- assertVisible: {id: "cell-4-1", text: "mud, column 5, row 2"}
+- assertVisible: {id: "cell-4-2", text: "flowerbed, column 5, row 3"}
+- assertVisible: {id: "cell-4-5", text: "tall grass, column 5, row 6"}
+- takeScreenshot: ink-field-summer
+
+# 2. AC15: UP (started on grass, so it moves the selected sheep) tramples the
+#    flowerbed; Undo brings the intact bed back.
+- swipe:
+    from: {id: "cell-2-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "field-failed"}
+    timeout: 3000
+- assertVisible: {id: "cell-4-2", text: "trampled flowerbed, column 5, row 3"}
+- assertVisible: {id: "cell-4-3", text: "soil, column 5, row 4"}
+- takeScreenshot: ink-trampled-summer
+- tapOn: {id: "undo-button"}
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "0"}
+    timeout: 3000
+- assertNotVisible: {id: "field-failed"}
+- assertVisible: {id: "cell-4-2", text: "flowerbed, column 5, row 3"}
+- assertVisible: {id: "cell-4-3", text: "grass, column 5, row 4"}
+- takeScreenshot: ink-undo-summer
+
+# 3. AC18: buy Autumn Field; the confirm panel, the Shop and the field show it.
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "550 coins"}
+- tapOn: {id: "shop-tab-paddock"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-paddock", selected: true}
+    timeout: 3000
+- takeScreenshot: ink-shop-summer
+- tapOn: {id: "shop-action-paddock-autumn"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-confirm-question", text: "Buy Autumn Field for 200 coins?"}
+- assertVisible:
+    id: "shop-confirm-preview"
+    text: "Preview: Classic Wool, Timber Rail, Autumn Field"
+- takeScreenshot: ink-confirm-autumn
+- tapOn: {id: "shop-confirm-buy"}
+- extendedWaitUntil:
+    visible: {id: "shop-coins", text: "350 coins"}
+    timeout: 3000
+- assertVisible: {id: "shop-action-paddock-autumn", text: "Equipped"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, Timber Rail, Autumn Field"
+- takeScreenshot: ink-shop-autumn
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- tapOn: {id: "field-list-back"}
+- extendedWaitUntil:
+    notVisible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "field-title", text: "Field 99"}
+- assertVisible: {id: "moves-count", text: "0"}
+- takeScreenshot: ink-field-autumn
+
+# 4. AC18: the same for Moonlit Pasture, which spends the last coin.
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "350 coins"}
+- tapOn: {id: "shop-tab-paddock"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-paddock", selected: true}
+    timeout: 3000
+- tapOn: {id: "shop-action-paddock-moonlit"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-confirm-question", text: "Buy Moonlit Pasture for 350 coins?"}
+- assertVisible:
+    id: "shop-confirm-preview"
+    text: "Preview: Classic Wool, Timber Rail, Moonlit Pasture"
+- takeScreenshot: ink-confirm-moonlit
+- tapOn: {id: "shop-confirm-buy"}
+- extendedWaitUntil:
+    visible: {id: "shop-coins", text: "0 coins"}
+    timeout: 3000
+- assertVisible: {id: "shop-action-paddock-moonlit", text: "Equipped"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, Timber Rail, Moonlit Pasture"
+- takeScreenshot: ink-shop-moonlit
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- tapOn: {id: "field-list-back"}
+- extendedWaitUntil:
+    notVisible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "field-title", text: "Field 99"}
+- assertVisible: {id: "moves-count", text: "0"}
+- takeScreenshot: ink-field-moonlit
