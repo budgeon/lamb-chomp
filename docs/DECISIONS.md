@@ -16,12 +16,17 @@ Newest first. Each entry says what was decided, why, and what is still open.
 - **Why:** the owner liked it best. It has the most personality of the six, and the sheep's expressions carry the joke of the game.
 - **Not chosen:** Storybook paddock (the runner-up), Cut paper, Toy farm, Block print, Felt and stitch, Storybook with a new sheep, and Ink and wash with either Storybook sheep.
 - **Costs accepted:** it is a busy style, so expressions are small at game size. New poses, hats and fences need careful drawing in the same line. Getting rounder must swap between drawn sizes, because stretching distorts the ink line.
+- **Settled with the tiles (first art run, 21 Dec 2026).** Only the tiles are built; sheep, fences, page and screens are still to come.
+  - **PNGs, not live SVG:** the paths are too detailed to draw every frame. `npm run art:tiles` exports 32 drawings at three scales from `ink_gen.py` to `assets/tiles/`, and Jest fails if the script and the pictures no longer match. The later art should be exported too.
+  - **Drawing order:** rows draw back to front with sheep on top, so tall grass never hides a sheep's feet or ring. Tall grass covers at most 20% of the cell above, enforced by Jest. The mockup's covered 22%, so its seed heads were shortened.
+  - **Top row:** seed heads there may cross the fence rail (owner's choice). Cutting them at the fence would leave a flat edge, and headroom inside the fence would have shrunk the cells on some fields.
+  - **Readability rule:** fixed floors on each tile's main colour, plus checks on the pixels of the pictures (owner's choice). The rule, its numbers and what it gives up are in `docs/GAME_DESIGN.md`.
+  - **Moonlit dark blade:** `#17595f` became `#1b6066` (owner's choice). Black Sheep wool on it was 1.493:1, just under the 1.5:1 floor; it is now 1.653:1.
+  - `play-screen.png` and `parts.png` stay as approved, so they show neither the shorter seed heads nor the new Moonlit blade.
 - **To settle while building:**
-  - Export the art as PNGs, not live SVG: the paths are too detailed to draw every frame.
-  - Draw rows back to front with sheep on top. Tall grass may cover at most about 20% of the cell above, and never a sheep's feet or ring (the mockup's covers slightly more).
   - The mockup's sheep faces left. Runs go four ways, so the build needs a facing rule.
   - Only Timber Rail is drawn all the way round a paddock. White Picket and Hawthorn Hedge need sides and corners.
-  - The readability rule in `docs/GAME_DESIGN.md` compares flat colours. It needs a version that fits drawn tiles, and must not be weakened.
+  - The drawn Black Sheep's wool (`#3b3f5c`) is too close to Moonlit tall grass: 1.28:1 on the old blade colour and 1.42:1 on the new one, against a floor of 1.5:1. The sheep run must change that colour or settle how its pale halo counts, without weakening the rule.
 
 ## D9. Cosmetics catalogue v1 and save v2
 
