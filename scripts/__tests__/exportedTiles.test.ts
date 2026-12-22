@@ -34,10 +34,11 @@ function pngSize(path: string): { width: number; height: number } {
 }
 
 describe('the pictures match the drawing script (AC20)', () => {
-  it('the manifest covers the drawing script and both export scripts, and none has changed since', () => {
+  it('the manifest covers the drawing script and all three export scripts, and none has changed since', () => {
     expect(Object.keys(manifest.sources).sort()).toEqual([
       'docs/art/ink-and-wash/export_tiles.py',
       'docs/art/ink-and-wash/ink_gen.py',
+      'scripts/artExport.ts',
       'scripts/export-tiles.ts',
     ]);
     const stale = Object.entries(manifest.sources)

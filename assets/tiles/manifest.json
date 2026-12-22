@@ -9,9 +9,10 @@
     "bottom": 4
   },
   "sources": {
-    "docs/art/ink-and-wash/ink_gen.py": "3d03fb152a647192d3f6233d3a503d26078888c3320311ce4f9c8d95f9258ddd",
     "docs/art/ink-and-wash/export_tiles.py": "0409a5a6eeafc725d13805fc8992ed3610c3ab733f38828ff4f56a26da3fc1bc",
-    "scripts/export-tiles.ts": "2bcc2f461030d921c1af5a5e4e5654b0bbb760e836b54fa0b1c6c2c4f37423a8"
+    "docs/art/ink-and-wash/ink_gen.py": "e024559310bf84a510deb552b9da017f17e5b233f1d6c0b5f21427d70ea92772",
+    "scripts/artExport.ts": "888dad591ebe6080c51b2e1ed0431ad796fd045e5e664285fa730292039d04f0",
+    "scripts/export-tiles.ts": "c02683412aab9e6efeec92c47b46fcce5f1ae16d52ae8b00b61045048f9ec3e3"
   },
   "signatures": {
     "summer": {

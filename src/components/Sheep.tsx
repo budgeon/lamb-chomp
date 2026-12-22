@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { AccessibilityActionEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -15,20 +15,27 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { SheepView } from '../play/boardView';
-import { CHEW_DEPTH, chewPlan } from '../play/chew';
+import { MUNCH, chewPlan, dipAt, munchPlan, nodDegrees } from '../play/chew';
 import { FINISH } from '../play/finish';
 import { STEP_MS } from '../play/session';
-import type { Run } from '../play/session';
+import type { Munch, Run } from '../play/session';
+import { HEAD_CENTRE, SHEEP_SIZES } from '../play/sheepArt';
+import type { SheepPose } from '../play/sheepPose';
 import type { SheepLook } from '../theme/cosmetics';
-import { palette } from '../theme/palette';
+import { RING_IMAGE, SHADOW_IMAGES, SHEEP_IMAGES } from '../theme/sheepImages';
+import { SheepPicture } from './SheepPicture';
 
 interface Props {
   view: SheepView;
   /**
-   * Wool and face colours of the equipped skin. Render-only: deliberately in no
-   * effect's dependency list, so changing it mid-run never restarts or ends the run.
+   * The equipped fleece. Render-only, like `size` and `side`: deliberately in no
+   * effect's dependency list, so changing them mid-run never restarts or ends the run.
    */
   skin: SheepLook;
+  /** How round the sheep is: which of the three drawn sizes shows. */
+  size: SheepPose['size'];
+  /** Which way it faces. The pictures face left; right is the same picture mirrored. */
+  side: SheepPose['side'];
   /** Cell side in points. */
   cell: number;
   /** Board width in cells (to turn `run.from` into a column and row). */
@@ -36,6 +43,10 @@ interface Props {
   /** The active run if it belongs to this sheep, otherwise null. */
   run: Run | null;
   onRunEnd: (runId: number) => void;
+  /** Set while this sheep's last run ate and nothing has moved since: it munches once per id. */
+  munch?: Munch | null;
+  /** Whether any sheep is running. A new run cuts the munches short. */
+  busy?: boolean;
   /**
    * Whether the selected sheep bobs: true only for the selected sheep of a
    * two-sheep field that is neither failed nor cleared (A5). Off with Reduce Motion.
@@ -59,8 +70,6 @@ const BOB_LIFT = 0.06;
 const BOB_EASING = Easing.inOut(Easing.sin);
 /** When the bob turns off, the sheep eases back to the ground over this long (#15). */
 const BOB_SETTLE_MS = 200;
-/** Ink (`palette.ink`) at about 35%: the ring's thin dark under-stroke. */
-const RING_EDGE = 'rgba(35, 33, 31, 0.35)';
 const ACTIVATE = [{ name: 'activate' }] as const;
 const NO_BITES: readonly number[] = [];
 const HOP_UP = { duration: FINISH.hopUpMs, easing: Easing.out(Easing.quad) };
@@ -72,20 +81,31 @@ const HOP_DOWN = { duration: FINISH.hopDownMs, easing: Easing.in(Easing.quad) };
  * `withTiming` on the UI thread (no per-frame React state). When the animation
  * ends, finished or interrupted, it hops to JS once with `runEnd(run.id)`.
  *
- * Structure (plan section 1): an outer view carries the run translation and holds
- * two siblings, the selection ring (two-sheep fields only) and the accessible sheep
- * (`sheep-N`), which bobs on its own shared value. The ring is a sibling, not a
- * child, because iOS hides the children of an accessible view from the
- * accessibility tree that Maestro reads. It travels with the run and stays on the
- * ground while the sheep bobs above it, as in the prototype.
+ * Structure: an outer view carries the run translation and holds, back to front, the
+ * shadow, the selection ring (two-sheep fields only) and the accessible sheep
+ * (`sheep-N`), which bobs and hops. The shadow and ring travel with the run but stay
+ * on the ground. The ring is a sibling, not a child, because iOS hides the children
+ * of an accessible view from the accessibility tree that Maestro reads.
+ *
+ * All three sizes stay mounted and only their opacity changes, in one commit, so
+ * body, head and shadow always change together and no frame waits for a picture to
+ * decode. Nothing is ever scaled except to mirror it.
+ *
+ * The head is its own layer: it dips for each bite during a run and munches with its
+ * eyes closed after a run that ate. Nothing waits for either, and neither calls back
+ * to JS.
  */
 export function Sheep({
   view,
   skin,
+  size,
+  side,
   cell,
   cols,
   run,
   onRunEnd,
+  munch = null,
+  busy = false,
   bob = false,
   onSelect,
   hop = false,
@@ -100,10 +120,8 @@ export function Sheep({
   const runBites = run ? run.bites : NO_BITES;
 
   // Read once at launch by Reanimated, so a Reduce Motion change applies after
-  // a relaunch. Turns off the bob and the chew.
+  // a relaunch. Turns off the bob, the dips and the munches.
   const reduced = useReducedMotion();
-  // The chew: the head's dip as a share of the cell (0 at rest, CHEW_DEPTH down).
-  const chew = useSharedValue(0);
 
   useEffect(() => {
     const toX = view.x * cell;
@@ -130,35 +148,84 @@ export function Sheep({
         ty.set(fromY);
         ty.set(withTiming(toY, config, done));
       }
-      // The chew: one finite sequence with a head dip per bite, all ending by the
-      // run end (src/play/chew.ts). No bites, or Reduce Motion: the head stays still.
-      if (!reduced && runBites.length > 0) {
-        const dips = chewPlan(runBites, runCells, STEP_MS).flatMap((d) => [
-          withDelay(d.wait, withTiming(CHEW_DEPTH, { duration: d.down })),
-          withTiming(0, { duration: d.up }),
-        ]);
-        chew.set(0);
-        chew.set(withSequence(...dips));
-      }
       return;
     }
 
     // No new run (idle, or the board was resized mid-run): snap to the committed
     // cell. Assigning cancels a running animation, whose callback still reports runEnd.
-    // The head goes back to rest by plain assignment, never cancelAnimation
-    // (Sheep.selection counts those calls).
     tx.set(toX);
     ty.set(toY);
-    chew.set(0);
-  }, [
-    runId, runFrom, runCells, runBites, reduced, cell, cols, view.x, view.y, onRunEnd, tx, ty, chew,
-  ]);
+  }, [runId, runFrom, runCells, cell, cols, view.x, view.y, onRunEnd, tx, ty]);
 
   const animated = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.get() }, { translateY: ty.get() }],
   }));
 
-  const chewed = useAnimatedStyle(() => ({ transform: [{ translateY: chew.get() * cell }] }));
+  // The munches: how far down the head is, as a share of the cell, and whether the
+  // eyes are closed (1) or open (0). The munch already set when the sheep mounts
+  // counts as played, so a remounted board does not replay it.
+  const munchV = useSharedValue(0);
+  const shut = useSharedValue(0);
+  const munchId = munch ? munch.id : null;
+  const munchBites = munch ? munch.bites : 0;
+  const startedMunch = useRef<number | null>(munchId);
+  useEffect(() => {
+    if (munchId !== null && munchId !== startedMunch.current) {
+      startedMunch.current = munchId;
+      if (reduced) return;
+      const steps = munchPlan(munchBites);
+      // Reanimated calls this when the last step ends and also when any later
+      // assignment to `munchV` cancels the sequence (also on unmount), so the eyes
+      // are never left closed.
+      const open = () => {
+        'worklet';
+        shut.set(0);
+      };
+      munchV.set(
+        withSequence(
+          ...steps.map(({ to, ms }, k) =>
+            withTiming(to, { duration: ms }, k === steps.length - 1 ? open : undefined),
+          ),
+        ),
+      );
+      // After the sequence starts: replacing an older one opens the eyes first.
+      shut.set(1);
+      return;
+    }
+    // Everything below cancels a running munch by plain assignment, never
+    // cancelAnimation (Sheep.selection counts those calls).
+    if (busy) {
+      // A new run, of either sheep: at rest before its first dip (42 ms at the earliest).
+      munchV.set(withTiming(0, { duration: MUNCH.cutMs }));
+    } else {
+      // Undo, restart or a resize (`cell`): at rest at once.
+      munchV.set(0);
+    }
+  }, [munchId, munchBites, busy, reduced, cell, munchV, shut]);
+
+  // The dips have no animation of their own: they follow from how far the sheep has
+  // run, so they cannot drift from it, and with no run there are none. This hook must
+  // stay below the run effect. When the run changes, Reanimated then stops the old
+  // style, the effect moves `tx`/`ty` to the new start, and only after that does the
+  // new style start, so it never sees the new run with the old position.
+  const dips = useMemo(
+    () => chewPlan(reduced ? NO_BITES : runBites, runCells, STEP_MS),
+    [reduced, runBites, runCells],
+  );
+  const startX = (runFrom % cols) * cell;
+  const startY = Math.floor(runFrom / cols) * cell;
+  const chewed = useAnimatedStyle(() => {
+    const cells = (Math.abs(tx.get() - startX) + Math.abs(ty.get() - startY)) / cell;
+    const down = munchV.get();
+    return {
+      transform: [
+        { translateY: (dipAt(dips, cells * STEP_MS) + down) * cell },
+        { rotate: `${nodDegrees(down)}deg` },
+      ],
+    };
+  });
+  const eyesOpen = useAnimatedStyle(() => ({ opacity: 1 - shut.get() }));
+  const eyesShut = useAnimatedStyle(() => ({ opacity: shut.get() }));
 
   // The bob: a repeating withTiming on the UI thread, never JS timers. On every
   // bob-off (fail, clear, the selection moving to the other sheep) the repeat is
@@ -187,8 +254,9 @@ export function Sheep({
   // The celebration hop: its own shared value, added to the bob's, so the bob
   // stopping on the clear (cancelAnimation(lift)) never cancels the hop. One
   // finite up-and-down after FINISH.hopDelayMs. At most hopLift (12%) of a cell:
-  // the head's top sits at 20% of the cell, so a top-row sheep stays inside the
-  // fence. Off: plain assignment cancels a running hop and lands the sheep at once.
+  // the drawing's top sits at 4.8% to 8.8% of the cell for a full sheep, so in the
+  // top row the wool may cover part of the fence's rail, never more. Off: plain
+  // assignment cancels a running hop and lands the sheep at once.
   const hopV = useSharedValue(0);
   useEffect(() => {
     if (hop) {
@@ -223,32 +291,23 @@ export function Sheep({
       }
     : null;
 
-  // Ground ring: about 75% x 25% of the cell, its bottom at 92% of the cell, so it
-  // stays inside the fence, even on the bottom row.
-  const ringW = cell * 0.75;
-  const ringH = cell * 0.25;
-  const ringStroke = Math.max(3, cell * 0.06);
-
-  const body = Math.round(cell * 0.62);
-  const head = Math.round(cell * 0.3);
+  // The canvas has equal side margins, so this turns about the middle of the cell.
+  const facing = { transform: [{ scaleX: side === 'right' ? -1 : 1 }] };
+  const images = SHEEP_IMAGES[skin.id];
+  // The nod turns about the head's centre. The head layer is exactly the cell (its
+  // pictures reach outside it), so shares of the cell need no canvas margins.
+  const [headX, headY] = HEAD_CENTRE[size];
+  const neck = { transformOrigin: [(headX / 100) * cell, (headY / 100) * cell, 0] };
   return (
     <Animated.View style={[styles.sheep, { width: cell, height: cell }, animated]}>
+      <View style={[styles.fill, facing]}>
+        {SHEEP_SIZES.map((s) => (
+          <SheepPicture key={s} source={SHADOW_IMAGES[s]} cell={cell} visible={s === size} />
+        ))}
+      </View>
       {selectable && selected ? (
-        <View
-          testID={`${view.testID}-selected`}
-          style={[
-            styles.ring,
-            {
-              width: ringW,
-              height: ringH,
-              left: (cell - ringW) / 2,
-              top: cell * 0.92 - ringH,
-              borderRadius: ringH / 2,
-              borderWidth: ringStroke,
-            },
-          ]}
-        >
-          <View style={[styles.ringEdge, { borderRadius: Math.max(0, ringH / 2 - ringStroke) }]} />
+        <View testID={`${view.testID}-selected`} style={styles.ring}>
+          <SheepPicture source={RING_IMAGE} cell={cell} />
         </View>
       ) : null}
       <Animated.View
@@ -256,25 +315,26 @@ export function Sheep({
         accessible
         accessibilityLabel={view.label}
         {...choose}
-        style={[styles.inner, bobbed]}
+        style={[styles.fill, bobbed]}
       >
-        <View
-          style={{ width: body, height: body * 0.85, borderRadius: body / 2, backgroundColor: skin.wool }}
-        />
-        <Animated.View
-          style={[
-            styles.head,
-            {
-              width: head,
-              height: head * 1.15,
-              borderRadius: head / 2,
-              top: cell * 0.2,
-              left: cell * 0.6,
-              backgroundColor: skin.face,
-            },
-            chewed,
-          ]}
-        />
+        <View style={[styles.fill, facing]}>
+          {SHEEP_SIZES.map((s) => (
+            <SheepPicture key={s} source={images[s].body} cell={cell} visible={s === size} />
+          ))}
+          <Animated.View style={[styles.fill, neck, chewed]}>
+            <Animated.View style={[styles.fill, eyesOpen]}>
+              {SHEEP_SIZES.map((s) => (
+                <SheepPicture key={s} source={images[s].head} cell={cell} visible={s === size} />
+              ))}
+            </Animated.View>
+            {/* Eyes closed: hidden until the munches show it. */}
+            <Animated.View style={[styles.fill, styles.hidden, eyesShut]}>
+              {SHEEP_SIZES.map((s) => (
+                <SheepPicture key={s} source={images[s].munch} cell={cell} visible={s === size} />
+              ))}
+            </Animated.View>
+          </Animated.View>
+        </View>
       </Animated.View>
     </Animated.View>
   );
@@ -286,16 +346,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
   },
-  inner: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ring: { position: 'absolute', borderColor: palette.butter, pointerEvents: 'none' },
-  ringEdge: {
-    ...StyleSheet.absoluteFill,
-    borderWidth: 1,
-    borderColor: RING_EDGE,
-  },
-  head: { position: 'absolute' },
+  fill: { ...StyleSheet.absoluteFill },
+  ring: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
+  hidden: { opacity: 0 },
 });

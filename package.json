@@ -41,7 +41,8 @@
     "gate:economy": "tsx scripts/gates/economy.ts",
     "gate": "tsx scripts/gate.ts",
     "levelgen": "tsx scripts/levelgen.ts",
-    "art:tiles": "tsx scripts/export-tiles.ts"
+    "art:tiles": "tsx scripts/export-tiles.ts",
+    "art:sheep": "tsx scripts/export-sheep.ts"
   },
   "private": true,
   "jest": {

@@ -13,6 +13,7 @@ import { cellSize } from '../play/layout';
 import type { ClearOutcome, FieldBest } from '../play/progress';
 import { gestureAction, sheepAt } from '../play/selection';
 import { initialSession, sessionReducer } from '../play/session';
+import { sheepPoses } from '../play/sheepPose';
 import { STARTER_LOOK } from '../theme/cosmetics';
 import type { Look } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
@@ -65,6 +66,9 @@ export function FieldScreen({
     () => buildBoardView(session.game, session.selected),
     [session.game, session.selected],
   );
+  // Works through every counted move, so it is not repeated on other re-renders
+  // (a layout, the card).
+  const poses = useMemo(() => sheepPoses(session), [session]);
   const cleared = isCleared(session.game);
   // The fail message waits for the fatal run to finish, so the player sees the
   // sheep reach the flowerbed first.
@@ -255,8 +259,10 @@ export function FieldScreen({
               cell={cell}
               run={session.run}
               onRunEnd={onRunEnd}
+              munch={session.munch}
               onSelect={onSelect}
               playable={!session.game.failed && !cleared}
+              poses={poses}
               look={look}
               celebrate={celebrating}
               overlay={celebrating ? <FinishWash onDone={endCelebration} /> : null}

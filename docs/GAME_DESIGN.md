@@ -98,11 +98,12 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
 | Paddock | `paddock-autumn` | Autumn Field | 200 |
 | Paddock | `paddock-moonlit` | Moonlit Pasture | 350 |
 
-- Starters are always owned, never stored in the save, and equipped on a new save. The starter sheep and fence keep the prototype's colours; Summer Pasture is drawn (see below).
+- Starters are always owned, never stored in the save, and equipped on a new save. The starter fence keeps the prototype's colour; Classic Wool and Summer Pasture are drawn (see below).
 - Buying a look also equips it. Tapping a row tries the look on in the Shop's preview without changing anything; leaving the Shop resets the preview.
 - `npm run gate:economy` checks the catalogue against the 100 shipped levels: the cheapest look within World 1 (15 fields), every look and the whole set within 100 fields. A typical player affords the first look at field 6 and the whole set by field 89 of 100; a player who clears every field at par has it all by field 58.
 - Parked for a later catalogue update (ids reserved): `skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`.
-- Paddocks are drawn in the Ink and wash style (D10): each has its own grass, tall grass and soil pictures, and the rock, mud and flowerbed drawings are shared. The pictures are in `assets/tiles/`, exported from `docs/art/ink-and-wash/` with `npm run art:tiles`. Sheep and fences are still flat placeholder colours (`src/theme/cosmetics.ts`) until their art is built.
+- Paddocks are drawn in the Ink and wash style (D10): each has its own grass, tall grass and soil pictures, and the rock, mud and flowerbed drawings are shared. The pictures are in `assets/tiles/`, exported from `docs/art/ink-and-wash/` with `npm run art:tiles`. Fences are still flat placeholder colours (`src/theme/cosmetics.ts`) until their art is built.
+- Sheep are drawn too (D10). Each fleece has a body, a head and a closed-eye head in three sizes; the shadows and the selection ring are shared. The pictures are in `assets/sheep/`, exported with `npm run art:sheep`. The Shop's previews and fleece swatches show the sheep half full, facing left.
 - Which drawing a cell shows depends only on its kind, column and row (`src/play/tiles.ts`), so undo and restart always bring back the same picture. Hoof prints and leftover tufts on soil are decoration. Tiles draw row by row from the top, with sheep above all of them. Tall grass covers at most 20% of the cell above (Jest), and in the top row its seed heads cross the fence rail.
 - **Readability rule** (Jest, `src/theme/__tests__/readability.test.ts`). A player must be able to tell grass, tall grass, soil, rock, mud and flowerbed apart in every paddock, and see every sheep on them. A drawn tile has many colours, so each kind has a **signature colour**, its main colour in the drawing script, and the committed pictures are measured pixel by pixel. The floors are fixed numbers. They never move with the art and must not be lowered to make a tile pass.
 
@@ -112,14 +113,16 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
   | R1 | The same pairs: WCAG contrast | 1.00801:1 | 1.142 | 1.123 | 1.064 |
   | R2 | Share of the cell within ΔE 10 of its signature colour | 12.5% | 13.98% | 13.98% | 13.98% |
   | R3 | Share of the cell where two kinds, lined up, differ by at least ΔE 23.779 | 40% | 45.36% | 47.56% | 42.70% |
-  | R4 | Contrast of every wool with grass, tall grass and soil, for both the signature colour and the picture's average colour | 1.5:1 | 1.582 | 1.741 | 1.653 |
-  | R5 | Share of the central area of grass and soil that reaches 1.5:1 against every wool | 85% | 87.08% | 89.81% | 89.95% |
+  | R4 | Contrast of every wool with grass, tall grass and soil, for both the signature colour and the picture's average colour | 1.5:1 | 1.530 | 1.620 | 1.538 |
+  | R5 | Share of the central area of grass and soil that reaches 1.5:1 against every wool | 85% | 86.66% | 87.82% | 88.15% |
 
   - Signature colours of grass / tall grass / soil: Summer `#7fc043` / `#2f7430` / `#bd8250`, Autumn `#e58f35` / `#97401d` / `#8a6274`, Moonlit `#4fae9d` / `#1b6066` / `#7f8cc4`. Shared: rock `#aebdc4`, mud `#4b2d22`, flowerbed `#ee4430` and `#ff6a45`. R1 checks each flowerbed red on its own; R2 counts them together.
   - The R1 floors are the least distinct pairs of the flat Summer colours the drawings replaced. R4 keeps the old 1.5:1. R2, R3 and R5 are new.
   - R1 to R4 use the whole cell, including the bare paper at its edge. **R5 uses only the central area:** the cell without a strip along each side, 8 of its 152 pixels at 2x (about 5%). That strip is mostly paper, which draws the grid line and is always close to Golden Fleece. With it included, the lowest results (Golden Fleece on grass) would be 82–83%, under the floor.
   - **What changed for the player:** flat grass and tall grass differed by the ΔE floor in every pixel. Drawn, they do so in about half: the lowest pair of drawings is 45% in Summer, 49% in Autumn and 43% in Moonlit. Shape, blades against tall stalks with seed heads, carries the rest. The average colours of whole drawn tiles would not meet the old ΔE floor for some kinds (in Summer, mud and flowerbed are 5.6 apart and grass and tall grass 10.8, against 23.779), which is why the rule uses signature colours plus pixel checks.
-  - Golden Fleece is a pale gold because of this rule: a deep gold sat too close to the summer grass.
+  - The wools are Classic Wool `#fffaf0`, Black Sheep `#363a55` and Golden Fleece `#ffd24a`. Their lowest R4 results are 2.119, 1.538 (Moonlit tall grass) and 1.530 (Summer grass). Their lowest R5 results are 99.5%, 94.2% and 86.7%.
+  - Black Sheep is slightly darker than first drawn because of this rule: `#3b3f5c` was 1.419 on Moonlit tall grass and 1.495 on Autumn tall grass (#50). Jest keeps it as an example that must fail.
+- **Selection ring** (Jest, `src/theme/__tests__/cosmetics.test.ts`). Golden Fleece is nearly the ring's yellow, so the ring's ink lines keep the two apart. The ink on both sides must have at least 3:1 contrast to the yellow, and a sheep at rest must leave at least 65% of the yellow uncovered, for every fleece, size and side. The lowest measured are 8.9:1 and 69.7%.
 
 **Save v2.** `progress.json` (version 2) holds, in this key order:
 
@@ -172,10 +175,13 @@ Things that worked in the prototype and should survive:
 
 Built in the app:
 
-- **Chew.** The sheep's head dips once for each cell it eats on a run (grass to soil, or tall grass to grass). Soil, mud and flowerbeds are not bites. Each dip starts at the prototype's tile pop moment, 0.6 of a step into the cell, and every dip ends by the time the sheep stops. Timing lives in `src/play/chew.ts`.
+- **Fattening.** Each sheep is drawn thin, half full or full. It turns half full at 1/3 of its fair share and full at 2/3. The fair share is the field's grass divided by the number of sheep, and tall grass counts twice. The size changes when the run ends, by swapping pictures, never by stretching. On a cleared field at least one sheep is full; with two sheep, each shows what it ate itself. Undo and restart bring the earlier size back.
+- **Facing.** Sheep start facing left. A run to the left or right turns the sheep as the run starts; up and down keep the side. A blocked swipe does not turn it, and undo brings the earlier side back. Size and side are worked out from the moves made (`src/play/sheepPose.ts`), so neither is saved.
+- **Chew.** The sheep's head dips by 14% of the cell once for each cell it eats on a run (grass to soil, or tall grass to grass). Soil, mud and flowerbeds are not bites. Each dip starts at the prototype's tile pop moment, 0.6 of a step into the cell, and every dip ends by the time the sheep stops. Depth and timing live in `src/play/chew.ts`.
+- **Munches.** After a run that ate, the sheep munches with its eyes closed: twice after one or two bites, three times after more, for 0.56 or 0.82 seconds. The head goes down 22% of the cell with a 10 degree nod. Nothing waits for the munches. A new move cuts them short, and undo or restart ends them at once. There are none after a run that clears the field or ends in a flowerbed, or when a buffered swipe starts the next run straight away.
 - **Cleared-field finish.** When the last grass goes, a butter wash brightens the paddock and fades (0–400 ms), every sheep hops once (350–850 ms), and the cleared card fades in at about 0.9 s (200 ms fade). A tap anywhere during the celebration skips straight to the card; the tap does nothing else. Undo and re-clear celebrates again. Timeline in `src/play/finish.ts`.
 - **Recorded first.** The save, stars and coins are written the moment the field is cleared, before the celebration, so skipping it or leaving the screen never loses a clear.
-- **Reduce Motion.** With the system setting on (read at launch) there is no chew, no bob, no wash and no hop. The card mounts as soon as the field is cleared and keeps only its 200 ms fade.
+- **Reduce Motion.** With the system setting on (read at launch) there are no dips or munches, no bob, no wash and no hop. The sheep still changes size and side. The card mounts as soon as the field is cleared and keeps only its 200 ms fade.
 
 Still to add: tiles popping as they are eaten (a follow-up to the chew, timed to its bites), haptics on each bite, sound.
 

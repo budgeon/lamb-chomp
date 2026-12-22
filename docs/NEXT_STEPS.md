@@ -17,7 +17,8 @@ The order agreed in the planning session. Steps 2 and 3 are the foundation; the 
 4. [ ] **Wire monetization** according to the decision above. Solver-backed hints are the natural thing to sell or gate behind an ad. Coin packs and remove-ads come in their own native run through RevenueCat (D4, D9); the v2 save's `purchased` counter is ready for coin packs.
 5. [ ] **Add the feel.** Final art style, chewing and fattening animations, haptics on each bite, sound, a cleared-field finish.
    - Done (21 Dec 2026): the chew and the cleared-field finish (#47); the art style is chosen, Ink and wash (D10); its tiles are built, in all three paddocks.
-   - Still to come: the rest of the Ink and wash art (sheep, fences and page, screens), a clearer chew, tiles popping as they are eaten, haptics, sound.
+   - Done (22 Dec 2026): the drawn sheep in all three fleeces. They get rounder as they eat, turn left and right, dip deeper for each bite and munch after a run. The owner still has to judge the chew on a phone.
+   - Still to come: the rest of the Ink and wash art (fences and page, screens), tiles popping as they are eaten, haptics, sound.
 6. [ ] **Add a reason to return.** Stars and world progression first, then the coin economy and cosmetics shop (in v1 scope). A daily field after launch.
    - Done: stars, the shepherd's best badge and saved progress (D7); the field list grouped by world (D8).
    - Done (20 Dec 2026) for earned coins: the coin shop with catalogue v1 (3 free starters, 6 paid looks, 1450 coins, all reachable by play alone) and save v2 (D9).

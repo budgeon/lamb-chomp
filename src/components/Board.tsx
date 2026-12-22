@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import type { BoardView } from '../play/boardView';
 import { FENCE } from '../play/layout';
-import type { Run } from '../play/session';
+import type { Munch, Run } from '../play/session';
+import type { SheepPose } from '../play/sheepPose';
 import { STARTER_LOOK } from '../theme/cosmetics';
 import type { Look } from '../theme/cosmetics';
 import { Cell } from './Cell';
@@ -14,10 +15,14 @@ interface Props {
   cell: number;
   run: Run | null;
   onRunEnd: (runId: number) => void;
+  /** The session's munch mark: the sheep that just ate munches. Default: none. */
+  munch?: Munch | null;
   /** VoiceOver `activate` on a two-sheep field's sheep: choose that sheep. */
   onSelect?: (i: number) => void;
   /** False once the field is failed or cleared: the selected sheep stops bobbing (A5). */
   playable?: boolean;
+  /** Size and side of each sheep, in scan order. Default: thin and facing left. */
+  poses?: readonly SheepPose[];
   /** Equipped sheep, fence and paddock looks. Default: the starters. */
   look?: Look;
   /** Default `board`; the shop preview gives its own. */
@@ -31,6 +36,8 @@ interface Props {
 /** The fence's outer corner radius, and the radius inside its rail. */
 const FENCE_RADIUS = 14;
 const INNER_RADIUS = FENCE_RADIUS - FENCE;
+/** How every sheep starts a field. */
+const START_POSE: SheepPose = { size: 'thin', side: 'left' };
 
 /**
  * The fenced grid. Tiles render from the committed state, row by row from the top,
@@ -44,8 +51,10 @@ export function Board({
   cell,
   run,
   onRunEnd,
+  munch = null,
   onSelect,
   playable = true,
+  poses,
   look = STARTER_LOOK,
   testID = 'board',
   celebrate = false,
@@ -81,20 +90,27 @@ export function Board({
             label={c.label}
           />
         ))}
-        {board.sheep.map((s) => (
-          <Sheep
-            key={s.i}
-            view={s}
-            skin={look.sheep}
-            cell={cell}
-            cols={board.width}
-            run={run && run.sheep === s.i ? run : null}
-            onRunEnd={onRunEnd}
-            bob={s.selected && playable}
-            onSelect={onSelect}
-            hop={celebrate}
-          />
-        ))}
+        {board.sheep.map((s) => {
+          const { size, side } = poses?.[s.i] ?? START_POSE;
+          return (
+            <Sheep
+              key={s.i}
+              view={s}
+              skin={look.sheep}
+              size={size}
+              side={side}
+              cell={cell}
+              cols={board.width}
+              run={run && run.sheep === s.i ? run : null}
+              onRunEnd={onRunEnd}
+              munch={munch && munch.sheep === s.i ? munch : null}
+              busy={run !== null}
+              bob={s.selected && playable}
+              onSelect={onSelect}
+              hop={celebrate}
+            />
+          );
+        })}
         {overlay ? <View style={styles.overlay}>{overlay}</View> : null}
       </View>
     </View>

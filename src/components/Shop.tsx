@@ -8,10 +8,17 @@ import type { Cosmetic, CosmeticCategory } from '../economy/config';
 import type { Progress } from '../play/progress';
 import { actionText, itemsIn, previewLabel, rowLabel, rowState } from '../play/shop';
 import type { RowState } from '../play/shop';
-import { previewBoard, previewCellSize, shownLooks, shownNames } from '../play/shopPreview';
+import {
+  PREVIEW_POSES,
+  previewBoard,
+  previewCellSize,
+  shownLooks,
+  shownNames,
+} from '../play/shopPreview';
 import { FENCE_LOOKS, PADDOCK_LOOKS, SHEEP_LOOKS, resolveLook } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 import { Board } from './Board';
+import { SheepThumbnail } from './SheepPicture';
 
 interface Props {
   progress: Progress;
@@ -172,6 +179,7 @@ export function Shop({ progress, onBuy, onEquip, onBack }: Props) {
             run={null}
             onRunEnd={noRunEnd}
             playable={false}
+            poses={PREVIEW_POSES}
             look={look}
             testID="shop-preview-board"
           />
@@ -272,6 +280,7 @@ function ConfirmPanel({ item, coins, cell, equipped, onBuy, onCancel }: ConfirmP
             run={null}
             onRunEnd={noRunEnd}
             playable={false}
+            poses={PREVIEW_POSES}
             look={look}
             testID="shop-confirm-preview-board"
           />
@@ -315,8 +324,7 @@ function Swatch({ item }: { item: Cosmetic }) {
     const s = SHEEP_LOOKS[item.id] ?? SHEEP_LOOKS['skin-classic'];
     return (
       <View style={styles.swatch}>
-        <View style={[styles.swatchWool, { backgroundColor: s.wool }]} />
-        <View style={[styles.swatchFace, { backgroundColor: s.face }]} />
+        <SheepThumbnail skin={s} cell={SWATCH} />
       </View>
     );
   }
@@ -484,19 +492,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.grass,
-  },
-  swatchWool: {
-    width: 22,
-    height: 19,
-    borderRadius: 11,
-  },
-  swatchFace: {
-    position: 'absolute',
-    width: 10,
-    height: 12,
-    borderRadius: 5,
-    top: 6,
-    left: 19,
   },
   swatchFence: {
     borderWidth: 6,
