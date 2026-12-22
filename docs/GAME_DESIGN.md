@@ -98,12 +98,21 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
 | Paddock | `paddock-autumn` | Autumn Field | 200 |
 | Paddock | `paddock-moonlit` | Moonlit Pasture | 350 |
 
-- Starters are always owned, never stored in the save, and equipped on a new save. The starter fence keeps the prototype's colour; Classic Wool and Summer Pasture are drawn (see below).
+- Starters are always owned, never stored in the save, and equipped on a new save. Every look is drawn (see below).
 - Buying a look also equips it. Tapping a row tries the look on in the Shop's preview without changing anything; leaving the Shop resets the preview.
 - `npm run gate:economy` checks the catalogue against the 100 shipped levels: the cheapest look within World 1 (15 fields), every look and the whole set within 100 fields. A typical player affords the first look at field 6 and the whole set by field 89 of 100; a player who clears every field at par has it all by field 58.
 - Parked for a later catalogue update (ids reserved): `skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`.
-- Paddocks are drawn in the Ink and wash style (D10): each has its own grass, tall grass and soil pictures, and the rock, mud and flowerbed drawings are shared. The pictures are in `assets/tiles/`, exported from `docs/art/ink-and-wash/` with `npm run art:tiles`. Fences are still flat placeholder colours (`src/theme/cosmetics.ts`) until their art is built.
+- Paddocks are drawn in the Ink and wash style (D10): each has its own grass, tall grass and soil pictures, and the rock, mud and flowerbed drawings are shared. The pictures are in `assets/tiles/`, exported from `docs/art/ink-and-wash/` with `npm run art:tiles`.
 - Sheep are drawn too (D10). Each fleece has a body, a head and a closed-eye head in three sizes; the shadows and the selection ring are shared. The pictures are in `assets/sheep/`, exported with `npm run art:sheep`. The Shop's previews and fleece swatches show the sheep half full, facing left.
+- Fences are drawn all the way round the grid (D10). The pictures are in `assets/fences/`, exported with `npm run art:fences`, and `src/play/fenceArt.ts` works out where each part goes.
+  - A fence has a fixed size in points. Long strips are cut to length, pickets and flowers show whole, and posts and corners are placed. Nothing is stretched.
+  - It lies outside the grid and reaches at most 23 pt from it at the sides and 26 pt above and below (Jest). `cellSize()` does not read these numbers. Its 6 pt `FENCE` is only the margin that keeps cells the size they were in the prototype.
+  - Paint order: a strip of grass, the far row and sides, the paper, the near row over the paper's 2 pt rim, the tiles, the sheep.
+  - The Shop's previews show the whole fence. A fence swatch shows a piece of the near row at full size.
+- The page behind the field screen is a dawn landscape (D10), the same for every look. The pictures are in `assets/page/`, exported with `npm run art:page`, and `src/play/pageArt.ts` places them.
+  - The horizon is 2 pt below the measured top of the paddock area, so it is in the same place on every field. The foreground follows the buttons, and flat meadow fills the space between.
+  - Pictures are never scaled. A window narrower than 480 pt crops them about the centre. A wider one repeats them, every second copy mirrored.
+  - The field list, Shop and cleared card keep the prototype's dark colours for now.
 - Which drawing a cell shows depends only on its kind, column and row (`src/play/tiles.ts`), so undo and restart always bring back the same picture. Hoof prints and leftover tufts on soil are decoration. Tiles draw row by row from the top, with sheep above all of them. Tall grass covers at most 20% of the cell above (Jest), and in the top row its seed heads cross the fence rail.
 - **Readability rule** (Jest, `src/theme/__tests__/readability.test.ts`). A player must be able to tell grass, tall grass, soil, rock, mud and flowerbed apart in every paddock, and see every sheep on them. A drawn tile has many colours, so each kind has a **signature colour**, its main colour in the drawing script, and the committed pictures are measured pixel by pixel. The floors are fixed numbers. They never move with the art and must not be lowered to make a tile pass.
 
@@ -123,6 +132,10 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
   - The wools are Classic Wool `#fffaf0`, Black Sheep `#363a55` and Golden Fleece `#ffd24a`. Their lowest R4 results are 2.119, 1.538 (Moonlit tall grass) and 1.530 (Summer grass). Their lowest R5 results are 99.5%, 94.2% and 86.7%.
   - Black Sheep is slightly darker than first drawn because of this rule: `#3b3f5c` was 1.419 on Moonlit tall grass and 1.495 on Autumn tall grass (#50). Jest keeps it as an example that must fail.
 - **Selection ring** (Jest, `src/theme/__tests__/cosmetics.test.ts`). Golden Fleece is nearly the ring's yellow, so the ring's ink lines keep the two apart. The ink on both sides must have at least 3:1 contrast to the yellow, and a sheep at rest must leave at least 65% of the yellow uncovered, for every fleece, size and side. The lowest measured are 8.9:1 and 69.7%.
+- **Text on the page** (Jest, `src/theme/__tests__/pageContrast.test.ts`). Text on the field screen must have at least 4.5:1 WCAG contrast with every pixel of the landscape behind it. The test puts the exported pictures together at iPhone SE and Pro Max size and measures a box around each text. No box may overlap the sun or trees.
+  - The ink is `#1c2333`; its lowest result is 5.42:1, on the star targets and best result, where they cross the edge of the hills.
+  - "Field N" and the captions MOVES and SHEPHERD'S BEST use the softer `#2f3a52`, lowest 6.17:1. On the star targets row it would be 3.92:1, so that row uses the dark ink. Jest keeps this as an example that must fail.
+  - Button text has the same floor: 8.48:1 enabled, 9.87:1 on the butter Undo and 5.16:1 disabled. A disabled button is a solid `#8fb39f` with `#1f3d2e` text, so the page never shows through. The text of the cleared card also has the 4.5:1 floor, on its own solid background.
 
 **Save v2.** `progress.json` (version 2) holds, in this key order:
 
