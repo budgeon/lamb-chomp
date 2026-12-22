@@ -18,20 +18,26 @@ interface Props {
   onSelect?: (i: number) => void;
   /** False once the field is failed or cleared: the selected sheep stops bobbing (A5). */
   playable?: boolean;
-  /** Equipped sheep, fence and paddock colours. Default: the starters (today's palette). */
+  /** Equipped sheep, fence and paddock looks. Default: the starters. */
   look?: Look;
   /** Default `board`; the shop preview gives its own. */
   testID?: string;
   /** The cleared-field celebration: every sheep hops once (never set under Reduce Motion). */
   celebrate?: boolean;
-  /** Drawn over the tiles and sheep as the grid's last child, so the fence clips it. */
+  /** Drawn over the tiles and sheep, clipped to the fence's rounded inside corners. */
   overlay?: ReactNode;
 }
 
+/** The fence's outer corner radius, and the radius inside its rail. */
+const FENCE_RADIUS = 14;
+const INNER_RADIUS = FENCE_RADIUS - FENCE;
+
 /**
- * The fenced grid. Tiles render from the committed state; sheep are positioned
- * absolutely over them. Not an accessibility element itself, so every cell and
- * sheep stays visible to Maestro.
+ * The fenced grid. Tiles render from the committed state, row by row from the top,
+ * so tall grass overlaps the cell above it; sheep are positioned absolutely over
+ * every tile. The fence does not clip: seed heads in the top row cross its rail.
+ * Not an accessibility element itself, so every cell and sheep stays visible to
+ * Maestro.
  */
 export function Board({
   board,
@@ -55,17 +61,21 @@ export function Board({
         {
           width: innerW + 2 * FENCE,
           borderColor: look.fence.fence,
-          backgroundColor: look.paddock.soil,
+          // The rail's own colour, so nothing paler shows in its rounded corners' edge pixels.
+          backgroundColor: look.fence.fence,
         },
       ]}
     >
-      <View style={[styles.grid, { width: innerW, height: innerH }]}>
+      <View
+        style={[styles.grid, { width: innerW, height: innerH, backgroundColor: look.paddock.paper }]}
+      >
         {board.cells.map((c) => (
           <Cell
             key={c.p}
             kind={c.kind}
+            x={c.x}
+            y={c.y}
             paddock={look.paddock}
-            alt={(c.x + c.y) % 2 === 1}
             size={cell}
             testID={c.testID}
             label={c.label}
@@ -85,7 +95,7 @@ export function Board({
             hop={celebrate}
           />
         ))}
-        {overlay}
+        {overlay ? <View style={styles.overlay}>{overlay}</View> : null}
       </View>
     </View>
   );
@@ -94,11 +104,17 @@ export function Board({
 const styles = StyleSheet.create({
   fence: {
     borderWidth: FENCE,
-    borderRadius: 14,
-    overflow: 'hidden',
+    borderRadius: FENCE_RADIUS,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    borderRadius: INNER_RADIUS,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: INNER_RADIUS,
+    overflow: 'hidden',
+    pointerEvents: 'none',
   },
 });
