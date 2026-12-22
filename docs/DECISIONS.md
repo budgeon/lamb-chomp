@@ -2,6 +2,27 @@
 
 Newest first. Each entry says what was decided, why, and what is still open.
 
+## D10. Final art style: Ink and wash
+
+- **Date:** 21 Dec 2026
+- **Status:** Decided by the owner, after comparing six styles and three mixes on the same field.
+- **Decision:** the final art is **Ink and wash**, in its first version and with its own sheep. The approved pictures and the script that draws them are in `docs/art/ink-and-wash/`.
+  - **Technique:** a sketchbook look. Tapered dark ink lines (`#1c2333`), flat washes that pool darker at the edges, and slivers of bare paper that also draw the grid. No blur, gradients or blend modes.
+  - **Page:** a dawn sky, misty hills and an inked sun. This replaces the prototype's dark spruce page. Butter yellow (`#ffd23f`) stays the accent.
+  - **Sheep:** scribbled wool, a long pale face, dot eyes and sideways ears. Doubtful when thin, content when half full, smug when full, eyes closed when chewing. It gets rounder as it eats, which the app does not do yet.
+  - **Tiles:** each kind has its own shape as well as its own colour: tufted grass, tall grass with seed heads, bare soil, cross-hatched rock, glossy mud, and poppies and daisies in a twig frame.
+  - **Lettering:** Caveat Brush for the title, headings, buttons and numbers; Kalam Bold for the rest.
+  - **Shop looks:** the same nine ids and prices (D9), redrawn in this style.
+- **Why:** the owner liked it best. It has the most personality of the six, and the sheep's expressions carry the joke of the game.
+- **Not chosen:** Storybook paddock (the runner-up), Cut paper, Toy farm, Block print, Felt and stitch, Storybook with a new sheep, and Ink and wash with either Storybook sheep.
+- **Costs accepted:** it is a busy style, so expressions are small at game size. New poses, hats and fences need careful drawing in the same line. Getting rounder must swap between drawn sizes, because stretching distorts the ink line.
+- **To settle while building:**
+  - Export the art as PNGs, not live SVG: the paths are too detailed to draw every frame.
+  - Draw rows back to front with sheep on top. Tall grass may cover at most about 20% of the cell above, and never a sheep's feet or ring (the mockup's covers slightly more).
+  - The mockup's sheep faces left. Runs go four ways, so the build needs a facing rule.
+  - Only Timber Rail is drawn all the way round a paddock. White Picket and Hawthorn Hedge need sides and corners.
+  - The readability rule in `docs/GAME_DESIGN.md` compares flat colours. It needs a version that fits drawn tiles, and must not be weakened.
+
 ## D9. Cosmetics catalogue v1 and save v2
 
 - **Date:** 20 Dec 2026

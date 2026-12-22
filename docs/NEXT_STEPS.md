@@ -16,6 +16,8 @@ The order agreed in the planning session. Steps 2 and 3 are the foundation; the 
 3. [x] **Build the level pipeline.** Turn `tools/gen.js` into a script that outputs candidates with a difficulty score, then hand-pick. Target about 100 levels, in worlds of 15–20 that each introduce one component. Done (19 Dec 2026): `scripts/levelgen.ts` (`npm run levelgen`), all five worlds built, 100 levels (D8).
 4. [ ] **Wire monetization** according to the decision above. Solver-backed hints are the natural thing to sell or gate behind an ad. Coin packs and remove-ads come in their own native run through RevenueCat (D4, D9); the v2 save's `purchased` counter is ready for coin packs.
 5. [ ] **Add the feel.** Final art style, chewing and fattening animations, haptics on each bite, sound, a cleared-field finish.
+   - Done (21 Dec 2026): the chew and the cleared-field finish (#47); the art style is chosen, Ink and wash (D10).
+   - Still to come: building the Ink and wash art (tiles, sheep, fences and page, screens), a clearer chew, tiles popping as they are eaten, haptics, sound.
 6. [ ] **Add a reason to return.** Stars and world progression first, then the coin economy and cosmetics shop (in v1 scope). A daily field after launch.
    - Done: stars, the shepherd's best badge and saved progress (D7); the field list grouped by world (D8).
    - Done (20 Dec 2026) for earned coins: the coin shop with catalogue v1 (3 free starters, 6 paid looks, 1450 coins, all reachable by play alone) and save v2 (D9).
