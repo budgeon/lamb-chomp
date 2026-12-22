@@ -1,16 +1,17 @@
 /**
  * Colours for the cosmetics catalogue (D9). Keyed by catalogue id, one table per
- * slot. The starter fence and paddock are the `palette` colours. Paddocks are drawn
+ * slot. The starter paddock has the `palette` colours. Paddocks are drawn
  * (D10): a paddock's `id` picks its tile pictures in `tileImages.ts`, `paper` shows
  * between them, and `grass`, `tall` and `soil` are their signature colours, used by
  * the Shop's swatch. Sheep are drawn too: a sheep's `id` picks its pictures in
  * `sheepImages.ts`, and `wool` is their signature colour, which the readability
- * rule measures. Fences are still flat colours until their art run.
+ * rule measures. A fence's `id` picks its pictures in `fenceImages.ts`.
  * `__tests__/readability.test.ts` keeps every theme readable.
  *
  * Rock, mud, flowerbed and trampled drawings are not themed.
  */
 import type { Equipped } from '../economy/catalog';
+import type { FenceId } from '../play/fenceArt';
 import { palette } from './palette';
 
 /** The fleeces that have drawn sheep: the catalogue's sheep ids. */
@@ -24,7 +25,8 @@ export interface SheepLook {
 }
 
 export interface FenceLook {
-  fence: string;
+  /** Picks the fence pictures. */
+  id: FenceId;
 }
 
 /** The paddocks that have drawn tiles: the catalogue's paddock ids. */
@@ -56,9 +58,9 @@ export const SHEEP_LOOKS: Readonly<Record<string, SheepLook>> = Object.freeze({
 });
 
 export const FENCE_LOOKS: Readonly<Record<string, FenceLook>> = Object.freeze({
-  'fence-timber': Object.freeze({ fence: palette.fence }),
-  'fence-picket': Object.freeze({ fence: '#efe9dc' }),
-  'fence-hedge': Object.freeze({ fence: '#2e5d34' }),
+  'fence-timber': Object.freeze({ id: 'fence-timber' }),
+  'fence-picket': Object.freeze({ id: 'fence-picket' }),
+  'fence-hedge': Object.freeze({ id: 'fence-hedge' }),
 });
 
 export const PADDOCK_LOOKS: Readonly<Record<string, PaddockLook>> = Object.freeze({

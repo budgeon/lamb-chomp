@@ -14,6 +14,7 @@ import manifest from '../../../assets/tiles/manifest.json';
 import { ECONOMY } from '../../economy/config';
 import type { CosmeticCategory } from '../../economy/config';
 import { defaultEquipped } from '../../economy/catalog';
+import { FENCE_IDS } from '../../play/fenceArt';
 import { SHEEP_FLEECES, SHEEP_SIZES } from '../../play/sheepArt';
 import {
   FENCE_LOOKS,
@@ -42,10 +43,10 @@ const idsOf = (category: CosmeticCategory) =>
   ECONOMY.catalog.filter((c) => c.category === category).map((c) => c.id).sort();
 
 describe('starter looks (AC7)', () => {
-  it('STARTER_LOOK is Classic Wool and the palette colours exactly', () => {
+  it('STARTER_LOOK is Classic Wool, Timber Rail and the palette colours exactly', () => {
     expect(STARTER_LOOK).toEqual({
       sheep: { id: 'skin-classic', wool: '#fffaf0' },
-      fence: { fence: palette.fence },
+      fence: { id: 'fence-timber' },
       paddock: {
         id: 'paddock-summer',
         grass: palette.grass,
@@ -73,10 +74,13 @@ describe('coverage (spec 5.6)', () => {
     expect(Object.keys(table).sort()).toEqual(idsOf(cat));
   });
 
+  it('every fence look is the drawn fence of its own id (AC5)', () => {
+    expect(FENCE_LOOKS).toEqual(Object.fromEntries(FENCE_IDS.map((id) => [id, { id }])));
+  });
+
   it('every colour is a #rrggbb hex', () => {
     const all = [
       ...Object.values(SHEEP_LOOKS).map((l) => l.wool),
-      ...Object.values(FENCE_LOOKS).map((l) => l.fence),
       ...Object.values(PADDOCK_LOOKS).flatMap((l) => [l.grass, l.tall, l.soil, l.paper]),
       ...Object.values(palette),
     ];

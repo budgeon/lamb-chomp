@@ -1,6 +1,7 @@
 /// <reference types="jest" />
 import * as fc from 'fast-check';
 
+import { LEVELS } from '../../game';
 import { CELL_MAX, CELL_MIN, FENCE, cellSize } from '../layout';
 
 describe('cellSize (AC3 sizing)', () => {
@@ -68,5 +69,32 @@ describe('cellSize (AC3 sizing)', () => {
         }
       }),
     );
+  });
+});
+
+// AC1 of art run 3: the drawn fence must not change a single cell. The areas are the
+// paddock's on each phone, measured before the fence was drawn.
+describe('cell sizes are frozen on both phones (AC1)', () => {
+  const SIZES: Record<string, { se: number; max: number }> = {
+    '5x5': { se: 65, max: 76 },
+    '5x6': { se: 61, max: 76 },
+    '6x5': { se: 54, max: 65 },
+    '6x6': { se: 54, max: 65 },
+    '6x7': { se: 52, max: 65 },
+    '7x6': { se: 47, max: 56 },
+    '7x7': { se: 47, max: 56 },
+  };
+
+  it.each([
+    ['se', 343, 396],
+    ['max', 408, 600],
+  ] as const)('%s: all 100 fields', (phone, w, h) => {
+    expect(LEVELS).toHaveLength(100);
+    const shapes = LEVELS.map(({ rows }) => ({ cols: rows[0].length, rows: rows.length }));
+    expect([...new Set(shapes.map((s) => `${s.cols}x${s.rows}`))].sort()).toEqual(Object.keys(SIZES));
+    const wrong = shapes
+      .map((s, i) => ({ field: i + 1, shape: `${s.cols}x${s.rows}`, cell: cellSize(w, h, s.cols, s.rows) }))
+      .filter(({ shape, cell }) => cell !== SIZES[shape][phone]);
+    expect(wrong).toEqual([]);
   });
 });

@@ -17,6 +17,8 @@ import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
 import type { BoardView, CellKind } from '../../play/boardView';
+import { fenceLayout } from '../../play/fenceArt';
+import type { FenceId } from '../../play/fenceArt';
 import { FENCE_LOOKS, PADDOCK_LOOKS, SHEEP_LOOKS, STARTER_LOOK } from '../../theme/cosmetics';
 import type { Look } from '../../theme/cosmetics';
 import { palette } from '../../theme/palette';
@@ -114,19 +116,37 @@ const one = (id: string): TestInstance => {
 const style = (n: TestInstance) => StyleSheet.flatten(n.props.style);
 const hostChildren = (n: TestInstance) =>
   n.children.filter((c): c is TestInstance => typeof c !== 'string');
-/** The paper behind the tiles is the grid's, inside the rail: on the fence it would fringe the outer corners. */
+/** The board's layers, in paint order: far fence, paper, near fence, grid (tiles, sheep, overlay). */
+const layers = () => {
+  const all = hostChildren(one('board'));
+  expect(all).toHaveLength(4);
+  const [back, paper, front, grid] = all;
+  return { back, paper, front, grid };
+};
+/** The paper behind the tiles: it shows between them and 2 pt round the grid. */
 const paper = () => {
-  const { backgroundColor, borderRadius } = style(hostChildren(one('board'))[0]);
+  const { backgroundColor, borderRadius } = style(layers().paper);
   return { backgroundColor, borderRadius };
 };
 /** The pictures inside a view, in paint order. */
 const images = (n: TestInstance) => n.queryAll((c) => c.props.source !== undefined);
 const fileOf = (image: TestInstance) => {
   const { testUri } = [image.props.source].flat()[0] as { testUri: string };
-  return testUri.split(/assets\/(?:tiles|sheep)\//)[1];
+  return testUri.split(/assets\/(?:tiles|sheep|fences)\//)[1];
 };
-const isTile = (image: TestInstance) =>
-  ([image.props.source].flat()[0] as { testUri: string }).testUri.includes('assets/tiles/');
+const isFrom = (folder: string) => (image: TestInstance) =>
+  ([image.props.source].flat()[0] as { testUri: string }).testUri.includes(`assets/${folder}/`);
+const isTile = isFrom('tiles');
+const isSheep = isFrom('sheep');
+/** The files of a fence round the test board, as its layout orders them. */
+const fenceFiles = (id: FenceId) => {
+  const { back, front } = fenceLayout(id, BOARD.width * CELL, BOARD.height * CELL, 2);
+  return { back: back.map((p) => `${p.part}.png`), front: front.map((p) => `${p.part}.png`) };
+};
+const shownFence = () => {
+  const { back, front } = layers();
+  return { back: images(back).map(fileOf), front: images(front).map(fileOf) };
+};
 /** Whether a picture shows: neither it nor a view around it is hidden. */
 const shows = (image: TestInstance) => {
   for (let n: TestInstance | null = image; n; n = n.parent) {
@@ -212,10 +232,8 @@ afterEach(async () => {
 describe('Board with no look renders the starter look (AC7)', () => {
   it('fence, paper, tile pictures and sheep are the starter ones', async () => {
     await render();
-    const fence = style(one('board'));
-    expect(fence.borderColor).toBe(palette.fence);
-    expect(fence.backgroundColor).toBe(palette.fence);
-    expect(paper()).toEqual({ backgroundColor: palette.paper, borderRadius: 8 });
+    expect(shownFence()).toEqual(fenceFiles('fence-timber'));
+    expect(paper()).toEqual({ backgroundColor: palette.paper, borderRadius: 6 });
     expect(allFiles()).toEqual(expectedFiles('summer'));
     // With no poses, a sheep is thin.
     expect(sheepFiles('sheep-0')).toEqual([
@@ -262,10 +280,8 @@ describe('Board with no look renders the starter look (AC7)', () => {
 describe('Board with Autumn Field, Hawthorn Hedge and Black Sheep (AC7)', () => {
   it('renders the Autumn pictures and paper, and the themed fence and sheep', async () => {
     await render(THEMED);
-    const fence = style(one('board'));
-    expect(fence.borderColor).toBe(FENCE_LOOKS['fence-hedge'].fence);
-    expect(fence.backgroundColor).toBe(FENCE_LOOKS['fence-hedge'].fence);
-    expect(paper()).toEqual({ backgroundColor: PADDOCK_LOOKS['paddock-autumn'].paper, borderRadius: 8 });
+    expect(shownFence()).toEqual(fenceFiles('fence-hedge'));
+    expect(paper()).toEqual({ backgroundColor: PADDOCK_LOOKS['paddock-autumn'].paper, borderRadius: 6 });
     // Rock, mud and flowerbed pictures are the same in every paddock, on themed soil.
     expect(allFiles()).toEqual(expectedFiles('autumn'));
     expect(sheepFiles('sheep-0')).toEqual([
@@ -344,7 +360,7 @@ describe('tile pictures (D10)', () => {
 
   it('cells are drawn row by row from the top, then every sheep (AC4)', async () => {
     await render();
-    const grid = hostChildren(one('board'))[0];
+    const { grid } = layers();
     const drawnIds = hostChildren(grid).map((child) => {
       const own = [child, ...child.queryAll(() => true)].map((n) => n.props.testID);
       return own.find((id) => /^(cell-\d+-\d+|sheep-\d+)$/.test(id ?? ''));
@@ -382,7 +398,7 @@ describe('tile pictures (D10)', () => {
     [38, { left: -4, top: -2, width: 46, height: 43 }],
   ])('at %i pt a sheep picture covers its cell plus the margins, never fades, and is silent (AC20)', async (cell, box) => {
     await render(undefined, { cell });
-    const pictures = images(root.container).filter((n) => !isTile(n));
+    const pictures = images(root.container).filter(isSheep);
     // Per sheep: shadow, body, head and closed-eye head in three sizes. One ring.
     expect(pictures).toHaveLength(2 * 12 + 1);
     for (const image of pictures) {
@@ -398,8 +414,8 @@ describe('tile pictures (D10)', () => {
   it('the fence and cells do not clip; the overlay is clipped to the inside corners (AC8, AC17)', async () => {
     await render(undefined, { overlay: <View testID="probe-overlay" /> });
     const board = one('board');
-    const grid = hostChildren(board)[0];
-    for (const n of [board, grid, ...BOARD.cells.map((c) => one(c.testID))]) {
+    const { back, paper: sheet, front, grid } = layers();
+    for (const n of [board, back, sheet, front, grid, ...BOARD.cells.map((c) => one(c.testID))]) {
       expect(style(n).overflow).toBeUndefined();
     }
     const clip = one('probe-overlay').parent!;
@@ -411,8 +427,35 @@ describe('tile pictures (D10)', () => {
       bottom: 0,
       left: 0,
       overflow: 'hidden',
-      borderRadius: 8, // the fence's 14, less its 6 pt rail
+      borderRadius: 4, // the paper's 6, less its 2 pt rim
       pointerEvents: 'none',
     });
+  });
+});
+
+describe('drawn fence (D10, art run 3)', () => {
+  it('the grid sits 6 pt inside the board, and the board keeps its size (AC1)', async () => {
+    await render();
+    const { back, paper: sheet, front, grid } = layers();
+    expect(style(one('board'))).toEqual({ padding: 6, width: 7 * CELL + 12, height: 2 * CELL + 12 });
+    expect(style(grid)).toEqual({ flexDirection: 'row', flexWrap: 'wrap', width: 7 * CELL, height: 2 * CELL });
+    // Absolute views start at the board's corner, not inside its padding.
+    for (const layer of [back, front]) {
+      expect(style(layer)).toMatchObject({ position: 'absolute', left: 6, top: 6, width: 7 * CELL, height: 2 * CELL });
+    }
+    expect(style(sheet)).toMatchObject({ position: 'absolute', left: 4, top: 4, width: 7 * CELL + 4, height: 2 * CELL + 4 });
+  });
+
+  it('the fence is behind the tiles: far fence, paper, near fence, then the grid with the overlay last (AC9)', async () => {
+    await render(undefined, { overlay: <View testID="probe-overlay" /> });
+    const { back, paper: sheet, front, grid } = layers();
+    expect(images(back).filter(isFrom('fences')).length).toBeGreaterThan(0);
+    expect(images(back).every(isFrom('fences'))).toBe(true);
+    expect(images(sheet)).toEqual([]);
+    expect(style(sheet).backgroundColor).toBe(palette.paper);
+    expect(images(front).filter(isFrom('fences')).length).toBeGreaterThan(0);
+    expect(images(front).every(isFrom('fences'))).toBe(true);
+    expect(images(grid).some(isFrom('fences'))).toBe(false);
+    expect(hostChildren(grid).at(-1) === one('probe-overlay').parent).toBe(true);
   });
 });

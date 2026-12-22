@@ -1,17 +1,21 @@
 /**
  * Cell sizing for the paddock. Same formula as the prototype's `size()`:
  *   clamp(floor(min((areaW - 14) / cols, (areaH - 26) / rows)), 28, 76)
- * where 14 and 26 are the fence on both sides plus padding. Pure, no platform code.
+ * where 14 and 26 are the board's own margin on both sides plus padding. Pure, no platform code.
  */
 
-/** Fence thickness per side, in points (prototype board border 6px). */
+/**
+ * Board margin per side, in points: the prototype's 6px fence, kept so that cells
+ * keep their size. It is not the drawn fence's thickness: that reaches `FENCE_REACH`
+ * (`fenceArt.ts`) past the grid and never affects sizing.
+ */
 export const FENCE = 6;
 export const CELL_MIN = 28;
 export const CELL_MAX = 76;
 
-/** Extra horizontal room kept beside the fenced board (prototype: 14 - 2*6). */
+/** Extra horizontal room kept beside the board (prototype: 14 - 2*6). */
 export const PAD_W = 2;
-/** Extra vertical room kept around the fenced board (prototype: 26 - 2*6). */
+/** Extra vertical room kept around the board (prototype: 26 - 2*6). */
 export const PAD_H = 14;
 
 /**

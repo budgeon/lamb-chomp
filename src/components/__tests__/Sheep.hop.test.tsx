@@ -184,8 +184,9 @@ describe('the overlay', () => {
     await render();
     const board = one('board');
     const overlay = one('probe-overlay');
-    const grid = hostChildren(board)[0];
-    expect(hostChildren(board)).toHaveLength(1);
+    // Far fence, paper, near fence, grid.
+    expect(hostChildren(board)).toHaveLength(4);
+    const grid = hostChildren(board)[3];
     // The overlay sits in the Board's clipping wrapper.
     expect(overlay.parent!.parent).toBe(grid);
     expect(hostChildren(grid).at(-1)).toBe(overlay.parent);
@@ -193,7 +194,7 @@ describe('the overlay', () => {
 
   it('no overlay by default: the grid ends with the sheep', async () => {
     await render();
-    const grid = hostChildren(one('board'))[0];
+    const grid = hostChildren(one('board'))[3];
     const last = hostChildren(grid).at(-1)!;
     expect(hostChildren(last).some((c) => c.props.testID === 'sheep-1')).toBe(true);
   });
