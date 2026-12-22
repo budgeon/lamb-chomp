@@ -40,8 +40,8 @@ afterEach(() => {
 const style = (n: TestInstance) => StyleSheet.flatten(n.props.style);
 const isPicture = (n: TestInstance) => n.props.source !== undefined;
 
-function renderPage({ width, height, scale, bottom }: (typeof WINDOWS)[number]): TestInstance {
-  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale, fontScale: 1 });
+function renderPage({ width, height, scale, bottom }: (typeof WINDOWS)[number], fontScale = 1): TestInstance {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale, fontScale });
   const metrics = { frame: { x: 0, y: 0, width, height }, insets: { top: 20, left: 0, right: 0, bottom } };
   act(() =>
     root.render(
@@ -107,4 +107,31 @@ describe.each(WINDOWS)('the page on $name', (win) => {
 it('the iPad page has mirrored copies', () => {
   const flipped = (renderPage(WINDOWS[2]).children as TestInstance[]).map(read).filter((i) => 'flipX' in i);
   expect(flipped.length).toBeGreaterThan(0);
+});
+
+describe('the system text size (AC13)', () => {
+  const [se] = WINDOWS;
+  const shown = (page: TestInstance) => (page.children as TestInstance[]).map(read);
+  const hasSun = (page: TestInstance) => shown(page).some((i) => 'part' in i && i.part === 'page-sun');
+
+  it('reaches the layout: larger text has no sun behind it', () => {
+    const page = renderPage(se, 1.235);
+    expect(hasSun(page)).toBe(false);
+    expect(shown(page)).toEqual(pageLayout(se, HORIZON, se.scale, 1.235));
+  });
+
+  it('a change while the app is open takes the sun away and brings it back', () => {
+    const page = renderPage(se);
+    const { width, height, scale } = se;
+    const setTextSize = (fontScale: number) => {
+      const window = { width, height, scale, fontScale };
+      jest.mocked(Dimensions.get).mockReturnValue(window);
+      act(() => Dimensions.set({ window, screen: window }));
+    };
+    expect(hasSun(page)).toBe(true);
+    setTextSize(1.118);
+    expect(hasSun(page)).toBe(false);
+    setTextSize(1);
+    expect(hasSun(page)).toBe(true);
+  });
 });

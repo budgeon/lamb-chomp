@@ -39,6 +39,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Cells keep their size:** the fence lies outside the grid and is not part of the cell size formula. It reaches at most 23 pt from the grid at the sides and 26 pt above and below, enforced by Jest. The hedge has no room to grow at the sides of a 7-column field on an iPhone SE.
   - **Drawing order:** the far row and the sides go behind the paper, and the near row goes over the paper's 2 pt rim. The whole fence is behind the tiles and sheep.
   - **Page:** a dawn landscape behind the field screen, the same for every paddock and fence. The horizon is at the top of the paddock area, so it stays put from field to field. A window wider than 480 pt repeats the pictures, every second copy mirrored.
+  - **Text size and narrow windows:** the sun is left out when the system text size is not the default or the window is narrower than 375 pt, so it is never behind text. With smaller text or a narrower window the star row is drawn 2 pt higher, clear of the fence.
   - **Differences from `play-screen.png`:** a smaller sun beside the move counts, one group of trees, and no birds or robin. The title is plain dark ink until the lettering run.
   - **Text:** dark ink, at least 4.5:1 on every pixel behind it (lowest measured 5.42). Disabled buttons are a solid colour instead of see-through. The rule is in `docs/GAME_DESIGN.md`.
   - **Shop:** the previews show the whole fence, and the fence swatches show a piece of it at full size.

@@ -28,3 +28,19 @@ export function cellSize(areaW: number, areaH: number, cols: number, rows: numbe
   const byH = (areaH - 2 * FENCE - PAD_H) / rows;
   return Math.max(CELL_MIN, Math.min(CELL_MAX, Math.floor(Math.min(byW, byH))));
 }
+
+/** The narrowest window (iPhone SE) the header and page are drawn for. */
+export const FULL_WIDTH = 375;
+/** Text sizes this close to 1 are the default: the system's number may be a rounding error off. */
+export const TEXT_SIZE_TOLERANCE = 0.01;
+
+/**
+ * How far the star row is drawn above its place in the layout, in points. The fence
+ * reaches 26 pt above the grid (`FENCE_REACH`) and the grid may be only 13 pt below
+ * the paddock's top, so a back row can come 13 pt into the header. Small letters end
+ * 12.4 pt above the paddock; 2 is the smallest whole number that leaves 1 pt between.
+ * Narrow windows have the least room at the default size. Elsewhere nothing moves.
+ */
+export function starRowLift(windowWidth: number, fontScale: number): number {
+  return windowWidth < FULL_WIDTH || fontScale < 1 - TEXT_SIZE_TOLERANCE ? 2 : 0;
+}

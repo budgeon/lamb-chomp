@@ -111,6 +111,38 @@ describe('the page covers the window (AC11)', () => {
   });
 });
 
+describe('the sun shows only where it is clear of the text (AC13)', () => {
+  const win = { width: 375, height: 667, bottom: 0 };
+  const withoutSun = (items: Item[]) => items.filter((i) => !(isPicture(i) && i.part === 'page-sun'));
+
+  it('shows the sun at the default text size, also a rounding error away from it', () => {
+    const page = pageLayout(win, 149, 2);
+    expect(page.filter((i) => isPicture(i) && i.part === 'page-sun')).toHaveLength(1);
+    for (const fontScale of [1, 1 + 1e-6, 1 - 1e-6]) expect(pageLayout(win, 149, 2, fontScale)).toEqual(page);
+  });
+
+  // The multipliers React Native uses for iOS's text sizes (`RCTUtils.mm`), and one accessibility size.
+  it.each([0.823, 0.882, 0.941, 1.118, 1.235, 1.353, 3.571])('leaves out only the sun at text size %d', (fontScale) => {
+    const page = pageLayout(win, 149, 2);
+    const resized = pageLayout(win, 149, 2, fontScale);
+    expect(resized).toHaveLength(page.length - 1);
+    expect(resized).toEqual(withoutSun(page));
+  });
+
+  it.each([
+    [320, false],
+    [360, false],
+    [374, false],
+    [375, true],
+    [393, true],
+    [1032, true],
+  ])('at %d pt wide the sun shows: %s', (width, sun) => {
+    const items = pageLayout({ ...win, width }, 149, 2);
+    expect(items.some((i) => isPicture(i) && i.part === 'page-sun')).toBe(sun);
+    expect(items.filter((i) => isPicture(i) && i.part === 'page-trees')).toHaveLength(1);
+  });
+});
+
 describe('the horizon follows the paddock (AC10)', () => {
   const win = { width: 440, height: 956, bottom: 34 };
   /** Where the top of a whole picture is, or would be if it were not cropped. */
@@ -128,15 +160,15 @@ describe('the horizon follows the paddock (AC10)', () => {
     expect(tops(260)).toEqual({ sky: 260 - 240, sun: 260 - 78, trees: 260 - 24, front: 956 - 34 - 16 - 185 });
   });
 
-  it('the sun is 48 from the right edge and the trees near the middle, at any width', () => {
-    for (const width of [320, 440, 1032]) {
+  it('the sun is 48 from the right edge, where it shows, and the trees near the middle, at any width', () => {
+    for (const width of [320, 375, 440, 1032]) {
       const items = pageLayout({ ...win, width }, 191, 2).filter(isPicture);
       const middle = (part: PagePart) => {
         const all = items.filter((i) => i.part === part);
         expect(all).toHaveLength(1);
         return all[0].left + all[0].width / 2;
       };
-      expect(middle('page-sun')).toBe(width - 48);
+      if (width >= 375) expect(middle('page-sun')).toBe(width - 48);
       expect(Math.abs(middle('page-trees') - width * 0.53)).toBeLessThanOrEqual(0.25);
     }
   });

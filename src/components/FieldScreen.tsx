@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { HostInstance, LayoutChangeEvent } from 'react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,7 @@ import type { Level, State } from '../game';
 import { FingerTracker } from '../input/gesture';
 import { buildBoardView } from '../play/boardView';
 import { cellAt } from '../play/hitTest';
-import { cellSize } from '../play/layout';
+import { cellSize, starRowLift } from '../play/layout';
 import { BUTTON_GAP } from '../play/pageArt';
 import type { ClearOutcome, FieldBest } from '../play/progress';
 import { gestureAction, sheepAt } from '../play/selection';
@@ -67,6 +67,8 @@ export function FieldScreen({
   look = STARTER_LOOK,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const lift = starRowLift(width, fontScale);
   const [session, dispatch] = useReducer(sessionReducer, level, initialSession);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
 
@@ -246,7 +248,8 @@ export function FieldScreen({
         </View>
       </View>
 
-      <View style={styles.subStrip}>
+      {/* A transform, so the paddock, its cells and the horizon stay where they are. */}
+      <View style={[styles.subStrip, lift > 0 && { transform: [{ translateY: -lift }] }]}>
         <Text
           testID="star-targets"
           accessibilityLabel={`Three stars in ${limits.three} moves or fewer, two stars in ${limits.two} or fewer`}

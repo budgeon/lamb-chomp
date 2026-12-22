@@ -14,7 +14,7 @@
 import 'react-native-gesture-handler/jestSetup';
 
 import { act } from 'react';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import type { TextStyle } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
@@ -391,6 +391,36 @@ describe('text on the dawn page (AC13)', () => {
     expect(flatStyle('star-targets').fontSize).toBe(13);
     expect(StyleSheet.flatten(byTestID('star-targets').parent!.props.style).marginTop).toBe(-6);
     expect(flatStyle('undo-button').height).toBe(48);
+  });
+});
+
+describe('the star row near the fence (AC8)', () => {
+  const setWindow = (width: number, fontScale: number) => {
+    const window = { width, height: 667, scale: 2, fontScale };
+    jest.mocked(Dimensions.get).mockReturnValue(window);
+    act(() => Dimensions.set({ window, screen: window }));
+  };
+  const row = () => StyleSheet.flatten(byTestID('star-targets').parent!.props.style);
+  /** Everything in the row's style but the lift. */
+  const place = () => ({ ...row(), transform: undefined });
+
+  beforeEach(() => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is drawn 2 pt higher with small text or in a narrow window, also when that changes in play', () => {
+    mount(LEVELS[0], 0);
+    const before = place();
+    expect(row()).not.toHaveProperty('transform');
+    for (const [width, size] of [[375, 0.823], [320, 1]]) {
+      setWindow(width, size);
+      expect(row().transform).toEqual([{ translateY: -2 }]);
+      // Only the drawing moves: the layout is the same, so the paddock is too.
+      expect(place()).toEqual(before);
+      setWindow(375, 1);
+      expect(row()).not.toHaveProperty('transform');
+    }
   });
 });
 
