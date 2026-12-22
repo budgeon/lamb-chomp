@@ -1,0 +1,526 @@
+{
+  "command": "npm run art:tiles",
+  "chrome": "159.0.8154.113",
+  "geometry": {
+    "cell": 76,
+    "left": 8,
+    "right": 8,
+    "top": 19,
+    "bottom": 4
+  },
+  "sources": {
+    "docs/art/ink-and-wash/ink_gen.py": "3d03fb152a647192d3f6233d3a503d26078888c3320311ce4f9c8d95f9258ddd",
+    "docs/art/ink-and-wash/export_tiles.py": "0409a5a6eeafc725d13805fc8992ed3610c3ab733f38828ff4f56a26da3fc1bc",
+    "scripts/export-tiles.ts": "44583c04e5e085f6b8c8be5db29b226456d36fd05c1524c06ec2c7fce449774d"
+  },
+  "signatures": {
+    "summer": {
+      "grass": "#7fc043",
+      "tall": "#2f7430",
+      "soil": "#bd8250",
+      "paper": "#f3dfb4"
+    },
+    "autumn": {
+      "grass": "#e58f35",
+      "tall": "#97401d",
+      "soil": "#8a6274",
+      "paper": "#f3dcc4"
+    },
+    "moonlit": {
+      "grass": "#4fae9d",
+      "tall": "#1b6066",
+      "soil": "#7f8cc4",
+      "paper": "#dbe4f5"
+    },
+    "shared": {
+      "rock": "#aebdc4",
+      "mud": "#4b2d22",
+      "flowerbed": [
+        "#ee4430",
+        "#ff6a45"
+      ]
+    }
+  },
+  "files": {
+    "autumn-grass-0.png": {
+      "sha256": "66b36b6935ca1e45b46e6d7b82f65670a4357a7be21e1db823825153d167501a",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-grass-0@2x.png": {
+      "sha256": "7e5f7475222614b68be0f2c2cb0d67e27a6308348d705f1a39b02fd85c0e4732",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-grass-0@3x.png": {
+      "sha256": "aa45fd1388f40cc37a7794e5969efaa0061c6b60fbcb3618c1065e2441584ca1",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-grass-1.png": {
+      "sha256": "fa42ce958f9307a74270a5c5e362a797502b9b57237ee104e03d25e52ea2fe36",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-grass-1@2x.png": {
+      "sha256": "c1b630c0e3992c2c829d44ad92fb01886f9b94c2c50e9bca760fe706b005676f",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-grass-1@3x.png": {
+      "sha256": "2d3bd548b5db0fff9c81bbf519ec81ca3277c3960e734372d8d579bde6159772",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-grass-2.png": {
+      "sha256": "37a74f3b5ca66df1d67d4b4bf24033251f3c5eeb60608ad807e1168133ba4b46",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-grass-2@2x.png": {
+      "sha256": "c9b5691de7bf9b0fc2fc40e4a1f300720b575eb886d3777cff6852c282131e9d",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-grass-2@3x.png": {
+      "sha256": "f184652003ab1ca27820c1ebaad80558f95e8825cd4ec08514512d7d1b706c49",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-soil-0.png": {
+      "sha256": "75044f67e8f661f836063e8224e20aa7b23b78e7dd45b58d0060f275f686c46b",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-soil-0@2x.png": {
+      "sha256": "170e282d1c4b5e8451d0c1b5431f33a2d45066ec08c9a5b11f3377dd11dccacc",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-soil-0@3x.png": {
+      "sha256": "0d1c8965ade8c086e1a82ac2c895614ba6cb4a8fed9c5626b667f0eb52cd04b8",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-soil-1.png": {
+      "sha256": "da4ef2aeca3c76c9c3b6ddef295be9fb537e5e611d88392ca9b18840248a0113",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-soil-1@2x.png": {
+      "sha256": "2464312d472d2085bff23310609f41999b254309412f4f3723039ed82321ed0e",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-soil-1@3x.png": {
+      "sha256": "444b934d14917ab4186ad892902259c9277fa3620a35a035039f5d499b1ae665",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-soil-2.png": {
+      "sha256": "2f03b1a81d7dc1e0c4d95d5604d4341cdd949ae77cc0bf79491b9a9f4cdddf32",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-soil-2@2x.png": {
+      "sha256": "8d0d3f3b2b1b1ab8dceac50f8cdab2c3b062c6765efb5fb854e72f92dc12f3e8",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-soil-2@3x.png": {
+      "sha256": "5823ab692a6f8511d6b2301ae5f831b5e13ebe81c69589b9461eb9b35974e98a",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-soil-3.png": {
+      "sha256": "50ed1930f00b5b9b69f431e6cbf7b9c6d8b03ec743b1d0fe4093964182331d47",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-soil-3@2x.png": {
+      "sha256": "9b27b3744aab40b0f2c9bc65c489f6674a51c5f01dc556aff6a47dc497c0f549",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-soil-3@3x.png": {
+      "sha256": "b41cb82e72a6416f78fe48aa1c7579be11670756358dd2d8d2af8459c46b82a6",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-tall-0.png": {
+      "sha256": "bd4ff3f23e74dd7bc236e2dd909d09aa142390d13348cdc32571a5b86c22ab8b",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-tall-0@2x.png": {
+      "sha256": "2627c54f0716eb7bebbe6234c809f31b6112b0ca56bf6f9fbbbbadc46e0fd4dc",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-tall-0@3x.png": {
+      "sha256": "9d8e1bb06a923792fe30f965c62453e710123b027b6ac4828666c15def0dba8b",
+      "width": 276,
+      "height": 297
+    },
+    "autumn-tall-1.png": {
+      "sha256": "d9f68a6e97afe3563b43c262453e671365a35aaf7e2bbd9aceed1adaeee4fc13",
+      "width": 92,
+      "height": 99
+    },
+    "autumn-tall-1@2x.png": {
+      "sha256": "87ceb6f41fb1b3351e08d783da616a967176276c8b153adea95c509290283ca4",
+      "width": 184,
+      "height": 198
+    },
+    "autumn-tall-1@3x.png": {
+      "sha256": "d6b796c0f40238c255ff67fd2cafc19db250649b6b1d2effb9cf24740013b25c",
+      "width": 276,
+      "height": 297
+    },
+    "flowerbed.png": {
+      "sha256": "1dcfa62a7735ff69abe3a471b9d58336cbae1c57fa70d53c7e47785051dbee27",
+      "width": 92,
+      "height": 99
+    },
+    "flowerbed@2x.png": {
+      "sha256": "b65d7d43dab4d4a3767889881439c5d3a266646c30663b2b9ca9774804d40dee",
+      "width": 184,
+      "height": 198
+    },
+    "flowerbed@3x.png": {
+      "sha256": "a039c523fdbde71f4f9f3167679cdc36045fa257d035435ed58b5f7a557557cc",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-grass-0.png": {
+      "sha256": "e817214546e2c2be0cbf6fe5eedccd104a717687ecd05d2a1f58ca39322f642d",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-grass-0@2x.png": {
+      "sha256": "e1035f5acdcfcff3ef9a0e9db8a962de4810a77dcd7d1b34cd5c416dc0d6dd5b",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-grass-0@3x.png": {
+      "sha256": "464b352672b63b2a7ba6aa9e7256813d6114be092d7cd60ae4e1c5803d3a8929",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-grass-1.png": {
+      "sha256": "869ce29570f6b92fe7c1d792e4406e8e65ad8523d99d068b3073b49c85a13fd4",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-grass-1@2x.png": {
+      "sha256": "a141124f82ac5099dc18722564ef2f28c95f7ea8041a5f0decd8914293faeb27",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-grass-1@3x.png": {
+      "sha256": "6c2ed77980a76b628f2b27579af84ff04c868231a5d5a17849e7726bfa1f062c",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-grass-2.png": {
+      "sha256": "ab73d1a99aa0ccde9bfe460b933859e3d6cc8a0b6b63f90deb28b1bfffdd3011",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-grass-2@2x.png": {
+      "sha256": "e89f99f16a7beade4b348c7e39268f0caa0c014ee147743dafcbc58ac9d35423",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-grass-2@3x.png": {
+      "sha256": "d209c9c9338efa52f2df44fd969da89cc59ed06e066c1f10ad7a63d673fff2d4",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-soil-0.png": {
+      "sha256": "27ff4d3a2021552f3c0ed19cbc0e5c12fac1ee0fc7add778f967c981e6e2ab25",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-soil-0@2x.png": {
+      "sha256": "02b1fc4536423374111c499a90ff25ad11e53d99dbc95c81aba0739056b53335",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-soil-0@3x.png": {
+      "sha256": "f6d85042237842b16d55daec5a77d8f9ddac40a0aac0d83bb95dc07129f12755",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-soil-1.png": {
+      "sha256": "1b009f6fcac70001170c257aaf3d7c3a4a010addfd7fe70b273a222c64c5f4a1",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-soil-1@2x.png": {
+      "sha256": "10b9790683344ba67c3ad77811cea9258c3d276e1a5eaa945cabca1fd3854fb5",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-soil-1@3x.png": {
+      "sha256": "5ecc93d06bf77da675b4de59dc61c0eb50cb5181adbd4c87d5379cdff6ec9865",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-soil-2.png": {
+      "sha256": "8348e4eadbaa36275039d4120c6b7bb91e95effa7c50862434510f075ed3b361",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-soil-2@2x.png": {
+      "sha256": "97bc9113a1398754f08501c650264cbdfab74f3838ca4dcb5b6ebe7827cdd54c",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-soil-2@3x.png": {
+      "sha256": "3f7d304b089354e2fe3e3b7e8999729080e81900d434dce99b125931b2688aac",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-soil-3.png": {
+      "sha256": "bf2eed67f073e519f00362fcaf2db3c5742eb9f545ecd6429c5c5106fde3c0a5",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-soil-3@2x.png": {
+      "sha256": "769e37fc4914e269036a73a9423b96b1b40ba1bfbe01772c1f45dfdb424e0fe2",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-soil-3@3x.png": {
+      "sha256": "ad97ab579d6fc000c10f770b0808d42f128a702aa8922ec888ecc97ee5dd7633",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-tall-0.png": {
+      "sha256": "2f37261b2cab3228b428ebbd1a32b5e6d92ba8c20c40c2cc3733b40981467122",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-tall-0@2x.png": {
+      "sha256": "746c5c979c882821f8ace6ff75ebad7a7b9715cd19369639fc2f11c5f83e9ed0",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-tall-0@3x.png": {
+      "sha256": "e8b661353b2bf926a91156d714329f06f4531f1b3c3d692270e9f4fd2233d9fa",
+      "width": 276,
+      "height": 297
+    },
+    "moonlit-tall-1.png": {
+      "sha256": "46b03eba4db64d53e90a1c34795856b19c2b308f161c12900cc953b838422c84",
+      "width": 92,
+      "height": 99
+    },
+    "moonlit-tall-1@2x.png": {
+      "sha256": "3b16cd973b7edfd24cc161af6ddc957239f5ee4d239c25c4156cf8f00b3286d6",
+      "width": 184,
+      "height": 198
+    },
+    "moonlit-tall-1@3x.png": {
+      "sha256": "b858fff14273e23df9f5888f268b4a0782cd5d0c385e566181fa9bcd3028b250",
+      "width": 276,
+      "height": 297
+    },
+    "mud.png": {
+      "sha256": "bf5a5780ad83376f9d3903bcdb27a3b89f0bcb865901880d0bdd446a7247e5ee",
+      "width": 92,
+      "height": 99
+    },
+    "mud@2x.png": {
+      "sha256": "dde67f55f05492febaecf092cda04848a3e5252be216894f1977d617c5d08009",
+      "width": 184,
+      "height": 198
+    },
+    "mud@3x.png": {
+      "sha256": "fdaa03e5747a0a79d346287bd60eb772dd3dea9466b98302b23cccac41adf300",
+      "width": 276,
+      "height": 297
+    },
+    "rock-0.png": {
+      "sha256": "491361f8a7b31d41d3fb445a28f2a5fb9515988a13b430c578b237130d3cb0e3",
+      "width": 92,
+      "height": 99
+    },
+    "rock-0@2x.png": {
+      "sha256": "6a4d1d442dbc1738eb08567a7812d6cc15e0754908f4e6c3b7891aeb77be3000",
+      "width": 184,
+      "height": 198
+    },
+    "rock-0@3x.png": {
+      "sha256": "732b53bd5959f09f0b48efd0c863ea2a0cff7f266a691811dded0de819c40f2e",
+      "width": 276,
+      "height": 297
+    },
+    "rock-1.png": {
+      "sha256": "17d82d0a62a30d5dcc3fdae5bb47855529474be7a348b83e09d32fb7ed19e816",
+      "width": 92,
+      "height": 99
+    },
+    "rock-1@2x.png": {
+      "sha256": "da19d2c2aa6b6ec76694f628cba73a3e4d60cb0b926a0ba4b2216ada2c250b2a",
+      "width": 184,
+      "height": 198
+    },
+    "rock-1@3x.png": {
+      "sha256": "e75215cfb23fc7ba66a46c97935d2ecbee9649b9cb0f60cbe2f17152c53be86d",
+      "width": 276,
+      "height": 297
+    },
+    "summer-grass-0.png": {
+      "sha256": "26fe07d615c1f13235e36f4bd9f0f720433d21ff20713721ee10be50bb1d7e7d",
+      "width": 92,
+      "height": 99
+    },
+    "summer-grass-0@2x.png": {
+      "sha256": "c753933c5a6b4239a0d8c8fb6a7c546e9964ed50a75926f3ae20a4226fcbf272",
+      "width": 184,
+      "height": 198
+    },
+    "summer-grass-0@3x.png": {
+      "sha256": "354576412b63b8a73459fd80796998f010a71174158daf181d1040fc3aedd239",
+      "width": 276,
+      "height": 297
+    },
+    "summer-grass-1.png": {
+      "sha256": "26be6391f2d043fcc6a72e2693cf94534496a32fc53626c1f80fde5e6135d5d1",
+      "width": 92,
+      "height": 99
+    },
+    "summer-grass-1@2x.png": {
+      "sha256": "6c61af30c80d26e709b618a40886edb12b03a30e7c0fa776d805d29a02310979",
+      "width": 184,
+      "height": 198
+    },
+    "summer-grass-1@3x.png": {
+      "sha256": "03ec442fecd7303942c33eb08c3634af766e14d43754769adbcf2ae7fc3a81ea",
+      "width": 276,
+      "height": 297
+    },
+    "summer-grass-2.png": {
+      "sha256": "65dab35f43be0b60842a0b57813281ec373a42698d239d781b8b52cee5950576",
+      "width": 92,
+      "height": 99
+    },
+    "summer-grass-2@2x.png": {
+      "sha256": "dcd673a63ba33e068c566efb827077502481332750c75bc44f052c60fa6d3709",
+      "width": 184,
+      "height": 198
+    },
+    "summer-grass-2@3x.png": {
+      "sha256": "cea7b5f0afa83772991f2d885e47fdfd7e626dfdb9958ec44446bb8a45f92833",
+      "width": 276,
+      "height": 297
+    },
+    "summer-soil-0.png": {
+      "sha256": "ad344553918547769d093a9e0c5117f68f5df59de0a542bde2ea528440f5ed37",
+      "width": 92,
+      "height": 99
+    },
+    "summer-soil-0@2x.png": {
+      "sha256": "608ec59f0d020253e7d2a8f7a8020546a71907ebd0b0a5aa3f87ed2d1c61c98d",
+      "width": 184,
+      "height": 198
+    },
+    "summer-soil-0@3x.png": {
+      "sha256": "8d4849cffeb933fe4baaab5cf93967574be5d9dc205c388ce08388bf1a371a1d",
+      "width": 276,
+      "height": 297
+    },
+    "summer-soil-1.png": {
+      "sha256": "6cd27ad38a5eb504aa3517fe92cf26b987f33bd7f56ea60dc7a94c316078b39f",
+      "width": 92,
+      "height": 99
+    },
+    "summer-soil-1@2x.png": {
+      "sha256": "d9092376265b8b0b466f4410356156cebe12f15918649dd5aa7c89c98d77b9a3",
+      "width": 184,
+      "height": 198
+    },
+    "summer-soil-1@3x.png": {
+      "sha256": "f35272dfa0b0556e7ac08cc86db525fe999dfad6d14856da80a884a1882f6dd3",
+      "width": 276,
+      "height": 297
+    },
+    "summer-soil-2.png": {
+      "sha256": "64471e2cf40104e667c8a53d4c182596d04ae9541fbefe4ef4a6651e821cea44",
+      "width": 92,
+      "height": 99
+    },
+    "summer-soil-2@2x.png": {
+      "sha256": "ed7f269cc209f4d1111d725a0b36c6830183f2f2aa0f6ad474fd5340a458faaf",
+      "width": 184,
+      "height": 198
+    },
+    "summer-soil-2@3x.png": {
+      "sha256": "26dfc0efca276a11c22716570a6ead5b6505f3058b7392733d032e3c83c98bf2",
+      "width": 276,
+      "height": 297
+    },
+    "summer-soil-3.png": {
+      "sha256": "99e1b21e292c49d691f2d594edd34343a3878f748e18ad519213a855193ba171",
+      "width": 92,
+      "height": 99
+    },
+    "summer-soil-3@2x.png": {
+      "sha256": "a250d8ee62d03185cfc46ac1044b573b5659314b10405e621599872d58f2528c",
+      "width": 184,
+      "height": 198
+    },
+    "summer-soil-3@3x.png": {
+      "sha256": "1892a40c1664efd34983c0cc3555c377e8a28aaa0b462d850057f5236cfb0618",
+      "width": 276,
+      "height": 297
+    },
+    "summer-tall-0.png": {
+      "sha256": "e3e151f37710b0d693d47e9caaecbd1482c94411b52bfe79c213b62f890f47ef",
+      "width": 92,
+      "height": 99
+    },
+    "summer-tall-0@2x.png": {
+      "sha256": "c731c4df894cf50ff713b4de8af409255806b7503489fa7495bab6df83660078",
+      "width": 184,
+      "height": 198
+    },
+    "summer-tall-0@3x.png": {
+      "sha256": "8cf411249631edbef60d21624350e3b17fc7de5acd544d98c99d0797bc703358",
+      "width": 276,
+      "height": 297
+    },
+    "summer-tall-1.png": {
+      "sha256": "02d1651874390f085c40f452dc18d65aa707e85de1b0bc1bdd0364156a2c3695",
+      "width": 92,
+      "height": 99
+    },
+    "summer-tall-1@2x.png": {
+      "sha256": "f9908bfd0e020d3cf6c5535379bc2acf7416248087d9b41be7bd208bca232fa3",
+      "width": 184,
+      "height": 198
+    },
+    "summer-tall-1@3x.png": {
+      "sha256": "0b806ecada5ba34a0960caa0beb0d14b6d04fd09d0ed89c8132b5ced17b314f7",
+      "width": 276,
+      "height": 297
+    },
+    "trampled-flowerbed.png": {
+      "sha256": "8505ba5f2695defc16d89e53b6f248d644943522507ba434c965c924156571e9",
+      "width": 92,
+      "height": 99
+    },
+    "trampled-flowerbed@2x.png": {
+      "sha256": "f0e5bb4eea6fec2f8a783aeca62bd0f08bcf0b83d164e7291039ea91e2405563",
+      "width": 184,
+      "height": 198
+    },
+    "trampled-flowerbed@3x.png": {
+      "sha256": "f7d6c596c2d88678bc6dba207544cad1568347f12797c50989670de6d55130a6",
+      "width": 276,
+      "height": 297
+    }
+  }
+}

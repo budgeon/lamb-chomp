@@ -92,7 +92,7 @@ def cell(R,i=2,j=1.3):
 
 SUMMER=dict(g='#7fc043',g2='#58a02f',gl='#b3dc5e',gd='#2f7430',gi='#164226',seed='#f4c542',s='#bd8250',s2='#a0673a',sl='#d6a272',si='#5a321d',gap='#f3dfb4')
 AUTUMN=dict(g='#e58f35',g2='#c96a22',gl='#f7bd5c',gd='#97401d',gi='#5a2113',seed='#ffe28a',s='#8a6274',s2='#6f4a60',sl='#a88093',si='#3a2136',gap='#f3dcc4')
-MOON=dict(g='#4fae9d',g2='#2f8a84',gl='#8fd6bd',gd='#17595f',gi='#0c323f',seed='#f7e7a0',s='#7f8cc4',s2='#6371ad',sl='#a3aedb',si='#2b3468',gap='#dbe4f5')
+MOON=dict(g='#4fae9d',g2='#2f8a84',gl='#8fd6bd',gd='#1b6066',gi='#0c323f',seed='#f7e7a0',s='#7f8cc4',s2='#6371ad',sl='#a3aedb',si='#2b3468',gap='#dbe4f5')
 S=SUMMER
 # ---------- ground ----------
 def bloom(x,y,rx,ry,c,R,op=.3):
@@ -144,7 +144,7 @@ def tall(p,seed):
     for i in range(6): o+=blade(18+i*13,R.uniform(62,86),(i-2.5)*5+R.uniform(-5,5),9,p['g'])
     for i in range(5): o+=blade(20+i*15,R.uniform(36,60),(i-2)*5+R.uniform(-4,4),7.5,p['gl'])
     for i in range(8): o+=blade(10+i*11.4,R.uniform(62,98),(i-4)*2.6+R.uniform(-6,6),2.9,p['gi'])
-    for x,h,l in((30,106,-9),(54,113,3),(74,105,8)):
+    for x,h,l in((30,104,-9),(54,109.5,3),(74,103,8)):
         o+=pen([(x,92),(x+l*.2,92-h*.5),(x+l,95-h+8)],2.6,p['gi'],R,step=26,lo=.5)
         for k in range(4):
             yy=95-h+k*6; xx=x+l*(1-k*.1)
