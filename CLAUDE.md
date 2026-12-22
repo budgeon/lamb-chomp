@@ -45,6 +45,7 @@ scripts/levelgen.ts     seeded level generator and scorer: candidates + shortlis
 docs/WORKFLOW.md        how features are delivered: stages, gates, impact flags
 docs/DECISIONS.md       decision log, including the name
 docs/GAME_DESIGN.md     rules, components, level format, parked ideas
+docs/art/ink-and-wash/   the approved final art style (D10): pictures and the script that draws them
 docs/MARKET_NOTES.md    market research summary with sources
 docs/NEXT_STEPS.md      roadmap to a shippable v1
 prototype/index.html    playable prototype (open in a browser)
@@ -84,5 +85,5 @@ All feature work goes through `/deliver-feature`, bugs through `/fix-bug`, new l
 - Keep the rules in one pure module with no rendering or platform code, and cover it with tests. Whatever the stack, port `slide()` first and prove it against `tools/check.js` solutions.
 - Every shipped level must be verified solvable by the solver, with par stored alongside it.
 - v1 scope is frozen (25 Nov 2026, D2) at: rocks, tall grass, mud, flowerbeds, two sheep, stars against par, undo, restart, ~100 levels, coin economy and cosmetics shop. Regrowing grass, gates and pressure plates, wolves, cliffs and herding are parked for later updates.
-- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was liked but is not a final art style.
+- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was a starting point. The final art style is **Ink and wash** (D10); the approved pictures are in `docs/art/ink-and-wash/`. Until it is built, the app still shows the prototype look.
 - Explain game-engine specifics, not general programming.

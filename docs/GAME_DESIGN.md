@@ -102,7 +102,7 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
 - Buying a look also equips it. Tapping a row tries the look on in the Shop's preview without changing anything; leaving the Shop resets the preview.
 - `npm run gate:economy` checks the catalogue against the 100 shipped levels: the cheapest look within World 1 (15 fields), every look and the whole set within 100 fields. A typical player affords the first look at field 6 and the whole set by field 89 of 100; a player who clears every field at par has it all by field 58.
 - Parked for a later catalogue update (ids reserved): `skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`.
-- All looks are drawn in code from colours (`src/theme/cosmetics.ts`); the colours are placeholder art.
+- All looks are drawn in code from colours (`src/theme/cosmetics.ts`); the colours are placeholder art until the Ink and wash art is built (D10, `docs/art/ink-and-wash/`).
 - **Readability rule** (Jest). In every paddock theme, grass, tall grass, soil, rock, mud and flowerbed must be at least as distinct from each other as the starter theme's least distinct pair, both by WCAG contrast ratio and by CIE76 colour distance (ΔE). Every sheep skin's wool must reach at least 1.5:1 contrast against every theme's grass, tall grass and soil (both checkerboard shades). This is why Golden Fleece is a pale gold: a deep gold sat too close to the summer grass.
 
 **Save v2.** `progress.json` (version 2) holds, in this key order:
