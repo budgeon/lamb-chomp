@@ -20,7 +20,7 @@ maestro studio                               # inspect the view hierarchy and bu
 ```
 
 Workflow runs (Verify, bug reproduction, implementers trying flows) always use the two scripts rather than bare `maestro test`:
-- **Time limit:** each attempt has a hard limit (`timeout -k`, 240 s by default) and runs under `caffeinate`, because macOS `timeout` stops counting while the Mac sleeps. An attempt that overruns anyway is logged as `SLEPT` and rerun.
+- **Time limit:** each attempt has a hard limit (`timeout -k`, 240 s by default, 480 s for the bob check) and runs under `caffeinate`, because macOS `timeout` stops counting while the Mac sleeps. An attempt that overruns anyway is logged as `SLEPT` and rerun.
 - **Hang recovery:** after a driver hang, the script kills the leftover driver processes and reruns the flow once.
 - **Log:** every attempt is logged to `<out-dir>/runs.tsv`.
 - **Java:** the scripts find Homebrew's Java 17 themselves.

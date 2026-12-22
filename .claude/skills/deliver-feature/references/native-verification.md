@@ -85,7 +85,7 @@ Never run bare `maestro`, and never wait on Maestro with `until ! pgrep -f …` 
   - After a timeout, `SLEPT` or a driver error (`DeviceUnreachable`, `Timed out while requesting screenshot`, and the like), the wrapper kills this simulator's leftover Maestro JVM, `xcodebuild test-without-building` process and on-device driver, then reruns the flow once. An assertion failure is not rerun.
   - Exit codes: `0` pass, `1` flow failed, `2` driver timeout or error on both attempts.
   - It appends one line per attempt to `<out-dir>/runs.tsv` (time, device, flow, attempt, result, seconds). The result is `PASS`, `FAIL`, `TIMEOUT`, `SLEPT` or `DRIVER`. Each attempt's Maestro output, `console.log` and `report.xml` go to `<out-dir>/<flow>/attempt<N>/`.
-  - Its worst case is under 10 minutes, so it fits in one foreground Bash call.
+  - With the default limit its worst case is under 10 minutes, so it fits in one foreground Bash call. The bob check's 480 s limit does not: run that one in the background.
 - **The whole suite:** `scripts/maestro-suite.sh <udid> <out-dir> [limit-seconds]`
   - Runs the uncounted warm-up, then every `.maestro/*.yaml` through `maestro-flow.sh`, one at a time, and prints a summary.
   - It takes longer than one Bash call allows (about 8 minutes on a healthy simulator), so run it in the background and read `<out-dir>/runs.tsv` as it grows.
@@ -155,7 +155,7 @@ Run from the worktree. Record every command with exit code. Work through one sim
 
    Run it in the background and follow `.delivery/evidence/maestro-<se|max>/runs.tsv`. Record each flow's attempts, result and duration from `runs.tsv` in `verify.md`. Flows use `takeScreenshot`; screenshots land in each attempt's output directory. To look at one failure more closely, rerun that flow with `scripts/maestro-flow.sh`.
 
-   **Bob check (SE only):** after the suite, turn Reduce Motion off (`xcrun simctl spawn <se-udid> defaults write com.apple.Accessibility ReduceMotionEnabled -bool false`). Run `scripts/maestro-flow.sh <se-udid> .maestro/two-sheep.yaml .delivery/evidence/maestro-se-bob`; the flow relaunches the app, so the bob is back. Then turn Reduce Motion on again. This is the only counted flow with the selected sheep bobbing. It is held to the same rules as any other flow.
+   **Bob check (SE only):** after the suite, turn Reduce Motion off (`xcrun simctl spawn <se-udid> defaults write com.apple.Accessibility ReduceMotionEnabled -bool false`). Run `scripts/maestro-flow.sh <se-udid> .maestro/two-sheep.yaml .delivery/evidence/maestro-se-bob 480` in the background; the flow relaunches the app, so the bob is back. The 480 s limit is for this check only (#51): Maestro calls a screen settled when two screenshots differ by at most 0.005%, which a bobbing drawn sheep almost never does, so most waits run to their 15 s cap. The flow took 301 and 312 s with the drawn sheep; report a time well above that. Then turn Reduce Motion on again. This is the only counted flow with the selected sheep bobbing. Apart from the limit, it is held to the same rules as any other flow.
 4. Flow-specific checks for each AC. If a flow does not exist yet, write a run-only flow in `.delivery/flows/` (never in `.maestro/`, which is product code owned by the implementer).
 5. Extra screenshots when needed: `xcrun simctl io <udid> screenshot .delivery/evidence/<ac-or-check>-<se|max>.png`.
 6. Look at every screenshot. Check clipping, overlap, safe areas, unreadable text, and that the full paddock is visible on SE.
