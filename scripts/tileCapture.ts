@@ -1,10 +1,11 @@
 /**
- * Checks that a tile export is complete. Used by `scripts/export-tiles.ts`
- * before it writes anything, and by Jest on the committed files.
+ * Checks that an export of tiles or sheep is complete. Used by
+ * `scripts/artExport.ts` before it writes anything, and by Jest on the committed
+ * files.
  *
  * Why: Chrome paints a page in blocks (about 510 px) and on a busy Mac can take
  * the screenshot before every block is painted. The missing blocks are
- * transparent, so the sheet has the right size but tiles are cut off.
+ * transparent, so the sheet has the right size but drawings are cut off.
  */
 import { TILE } from '../src/play/tiles';
 
@@ -13,6 +14,15 @@ export interface Picture {
   width: number;
   height: number;
   data: Uint8Array;
+}
+
+/** A picture in points: one cell plus the margins drawn around it. */
+export interface Geometry {
+  readonly cell: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
 }
 
 export const MAX_CAPTURES = 6;
@@ -29,9 +39,6 @@ export function captureUntilStable(capture: () => Buffer, what: string): Buffer 
   throw new Error(`${what}: no two captures in a row were the same in ${MAX_CAPTURES} tries. Try again when the Mac is less busy.`);
 }
 
-const WIDTH = TILE.left + TILE.cell + TILE.right;
-const HEIGHT = TILE.top + TILE.cell + TILE.bottom;
-
 /** Alpha (0..255) above which a pixel counts as painted, as in the tall grass test. */
 const PAINTED = 8;
 /** One 1x pixel. The complete export differs by at most 0.67 pt between scales. */
@@ -39,14 +46,15 @@ export const BOUNDS_TOLERANCE = 1;
 /**
  * Side of the squares whose average colours are compared, in points, and the
  * largest difference allowed (0..255). Edge smoothing makes complete pictures
- * differ by up to 36.4. A transparent hole of 2 x 2 pt covers at least a
- * quarter of one square wherever it falls, which is 64 in a solid area.
+ * differ by up to 36.4 (tiles) and 47.9 (sheep). A transparent hole of 2 x 2 pt
+ * covers at least a quarter of one square wherever it falls, which is 64 in a
+ * solid area.
  */
 const BLOCK = 2;
 export const BLOCK_TOLERANCE = 60;
 
-const BLOCK_COLS = Math.ceil(WIDTH / BLOCK);
-const BLOCK_ROWS = Math.ceil(HEIGHT / BLOCK);
+/** Squares in one row of a picture. */
+const blockCols = (p: Picture, scale: number) => Math.ceil(p.width / scale / BLOCK);
 
 /** Edges of the painted area, in points. */
 function paintedBounds(p: Picture, scale: number): Record<'left' | 'top' | 'right' | 'bottom', number> {
@@ -65,13 +73,15 @@ function paintedBounds(p: Picture, scale: number): Record<'left' | 'top' | 'righ
 
 /** Average colour (times alpha) and alpha of every square, four numbers each. */
 function blocks(p: Picture, scale: number): Float64Array {
-  const sums = new Float64Array(BLOCK_COLS * BLOCK_ROWS * 4);
-  const counts = new Float64Array(BLOCK_COLS * BLOCK_ROWS);
+  const cols = blockCols(p, scale);
+  const rows = Math.ceil(p.height / scale / BLOCK);
+  const sums = new Float64Array(cols * rows * 4);
+  const counts = new Float64Array(cols * rows);
   const side = BLOCK * scale;
   for (let y = 0; y < p.height; y++) {
     for (let x = 0; x < p.width; x++) {
       const i = (y * p.width + x) * 4;
-      const b = Math.floor(y / side) * BLOCK_COLS + Math.floor(x / side);
+      const b = Math.floor(y / side) * cols + Math.floor(x / side);
       const alpha = p.data[i + 3];
       counts[b]++;
       for (let c = 0; c < 3; c++) sums[b * 4 + c] += (p.data[i + c] * alpha) / 255;
@@ -86,10 +96,16 @@ function blocks(p: Picture, scale: number): Float64Array {
  * the same thing, so a part missing at one scale shows up as a difference.
  * Returns what is wrong, or an empty list.
  */
-export function scaleProblems(name: string, pictures: Record<1 | 2 | 3, Picture>): string[] {
+export function scaleProblems(
+  name: string,
+  pictures: Record<1 | 2 | 3, Picture>,
+  geometry: Geometry = TILE,
+): string[] {
   const problems: string[] = [];
+  const width = geometry.left + geometry.cell + geometry.right;
+  const height = geometry.top + geometry.cell + geometry.bottom;
   const wrongSize = ([1, 2, 3] as const).filter(
-    (s) => pictures[s].width !== WIDTH * s || pictures[s].height !== HEIGHT * s,
+    (s) => pictures[s].width !== width * s || pictures[s].height !== height * s,
   );
   if (wrongSize.length) return wrongSize.map((s) => `${name} has the wrong size at ${s}x`);
 
@@ -112,7 +128,8 @@ export function scaleProblems(name: string, pictures: Record<1 | 2 | 3, Picture>
     const difference = Math.abs(other[worst] - blocks2[worst]);
     if (difference > BLOCK_TOLERANCE) {
       const b = worst >> 2;
-      const at = `${(b % BLOCK_COLS) * BLOCK},${Math.floor(b / BLOCK_COLS) * BLOCK}`;
+      const cols = blockCols(pictures[2], 2);
+      const at = `${(b % cols) * BLOCK},${Math.floor(b / cols) * BLOCK}`;
       problems.push(`${name}: ${scale}x and 2x differ by ${difference.toFixed(0)} of 255 at ${at} pt`);
     }
   }

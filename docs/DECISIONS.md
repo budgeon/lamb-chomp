@@ -9,24 +9,32 @@ Newest first. Each entry says what was decided, why, and what is still open.
 - **Decision:** the final art is **Ink and wash**, in its first version and with its own sheep. The approved pictures and the script that draws them are in `docs/art/ink-and-wash/`.
   - **Technique:** a sketchbook look. Tapered dark ink lines (`#1c2333`), flat washes that pool darker at the edges, and slivers of bare paper that also draw the grid. No blur, gradients or blend modes.
   - **Page:** a dawn sky, misty hills and an inked sun. This replaces the prototype's dark spruce page. Butter yellow (`#ffd23f`) stays the accent.
-  - **Sheep:** scribbled wool, a long pale face, dot eyes and sideways ears. Doubtful when thin, content when half full, smug when full, eyes closed when chewing. It gets rounder as it eats, which the app does not do yet.
+  - **Sheep:** scribbled wool, a long pale face, dot eyes and sideways ears. Doubtful when thin, content when half full, smug when full, eyes closed when chewing. It gets rounder as it eats.
   - **Tiles:** each kind has its own shape as well as its own colour: tufted grass, tall grass with seed heads, bare soil, cross-hatched rock, glossy mud, and poppies and daisies in a twig frame.
   - **Lettering:** Caveat Brush for the title, headings, buttons and numbers; Kalam Bold for the rest.
   - **Shop looks:** the same nine ids and prices (D9), redrawn in this style.
 - **Why:** the owner liked it best. It has the most personality of the six, and the sheep's expressions carry the joke of the game.
 - **Not chosen:** Storybook paddock (the runner-up), Cut paper, Toy farm, Block print, Felt and stitch, Storybook with a new sheep, and Ink and wash with either Storybook sheep.
 - **Costs accepted:** it is a busy style, so expressions are small at game size. New poses, hats and fences need careful drawing in the same line. Getting rounder must swap between drawn sizes, because stretching distorts the ink line.
-- **Settled with the tiles (first art run, 21 Dec 2026).** Only the tiles are built; sheep, fences, page and screens are still to come.
+- **Settled with the tiles (first art run, 21 Dec 2026).** That run built only the tiles.
   - **PNGs, not live SVG:** the paths are too detailed to draw every frame. `npm run art:tiles` exports 32 drawings at three scales from `ink_gen.py` to `assets/tiles/`, and Jest fails if the script and the pictures no longer match. The later art should be exported too.
   - **Drawing order:** rows draw back to front with sheep on top, so tall grass never hides a sheep's feet or ring. Tall grass covers at most 20% of the cell above, enforced by Jest. The mockup's covered 22%, so its seed heads were shortened.
   - **Top row:** seed heads there may cross the fence rail (owner's choice). Cutting them at the fence would leave a flat edge, and headroom inside the fence would have shrunk the cells on some fields.
   - **Readability rule:** fixed floors on each tile's main colour, plus checks on the pixels of the pictures (owner's choice). The rule, its numbers and what it gives up are in `docs/GAME_DESIGN.md`.
-  - **Moonlit dark blade:** `#17595f` became `#1b6066` (owner's choice). Black Sheep wool on it was 1.493:1, just under the 1.5:1 floor; it is now 1.653:1.
+  - **Moonlit dark blade:** `#17595f` became `#1b6066` (owner's choice). The flat Black Sheep wool of that time was 1.493:1 on it, just under the 1.5:1 floor, and 1.653:1 on the new blade.
   - `play-screen.png` and `parts.png` stay as approved, so they show neither the shorter seed heads nor the new Moonlit blade.
+- **Settled with the sheep (second art run, 22 Dec 2026).** The owner approved these choices from pictures. How the chew feels still has to be judged on a phone. Fences, page and screens are still to come.
+  - **Facing:** the drawing faces left, and a run to the right mirrors it. Up and down keep the last side, so no new art is needed. Sheep start a field facing left. A blocked swipe does not turn the sheep, and undo brings the earlier side back.
+  - **Size:** thin, half full from 1/3 of a fair share, full from 2/3. The fair share is the field's grass divided by the number of sheep, with tall grass counted twice. Each sheep shows what it ate itself, so on a two-sheep field one may finish less than full. The size changes when a run ends, by swapping pictures. Nothing is stretched, and nothing is saved.
+  - **Chew:** the head is a separate picture over the body. It dips 14% of the cell for each bite (it was 5%). After a run that ate, the sheep munches two or three times with its eyes closed, and a new move cuts that short. The drawn chewing pose is not used, because it exists in one size only.
+  - **Black Sheep (#50):** the wool `#3b3f5c` became `#363a55`. The first colour was 1.419:1 on Moonlit tall grass and 1.495:1 on Autumn tall grass, under the 1.5:1 floor. The new one is at least 1.538:1. The readability rule did not change.
+  - **Golden Fleece:** keeps the approved `#ffd24a`. That is nearly the selection ring's yellow, which an older test forbade. The owner agreed to replace that test: the ring must have ink on both sides with at least 3:1 contrast to its yellow (lowest measured 8.9), and a sheep at rest must leave at least 65% of the yellow uncovered (lowest measured 69.7%).
+  - **Selection ring:** the drawn ring, yellow with an ink line on each side, under the sheep and over its shadow.
+  - **Shop:** the previews and the fleece swatches show the drawn sheep half full, facing left.
+  - **Export:** `npm run art:sheep` writes 31 drawings at three scales to `assets/sheep/`, with the same checks as the tiles.
+  - `play-screen.png` and `parts.png` stay as approved, so they show the first Black Sheep colour.
 - **To settle while building:**
-  - The mockup's sheep faces left. Runs go four ways, so the build needs a facing rule.
   - Only Timber Rail is drawn all the way round a paddock. White Picket and Hawthorn Hedge need sides and corners.
-  - The drawn Black Sheep's wool (`#3b3f5c`) is too close to Moonlit tall grass: 1.28:1 on the old blade colour and 1.42:1 on the new one, against a floor of 1.5:1. The sheep run must change that colour or settle how its pale halo counts, without weakening the rule.
 
 ## D9. Cosmetics catalogue v1 and save v2
 

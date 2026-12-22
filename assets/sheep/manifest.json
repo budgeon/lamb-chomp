@@ -1,0 +1,509 @@
+{
+  "command": "npm run art:sheep",
+  "chrome": "159.0.8154.113",
+  "geometry": {
+    "cell": 76,
+    "left": 8,
+    "right": 8,
+    "top": 4,
+    "bottom": 6
+  },
+  "sources": {
+    "docs/art/ink-and-wash/export_sheep.py": "2cb53f41ff69e526208ebdcfabfc82df108f45e15cfbe9391f6b2eabb99f5fa1",
+    "docs/art/ink-and-wash/ink_gen.py": "e024559310bf84a510deb552b9da017f17e5b233f1d6c0b5f21427d70ea92772",
+    "scripts/artExport.ts": "888dad591ebe6080c51b2e1ed0431ad796fd045e5e664285fa730292039d04f0",
+    "scripts/export-sheep.ts": "7900a0d9daa702eea947c43251a9943d07c86ecd718e5c327c9b91c541d65a0d"
+  },
+  "signatures": {
+    "wools": {
+      "skin-classic": "#fffaf0",
+      "skin-black": "#363a55",
+      "skin-golden": "#ffd24a"
+    },
+    "ring": {
+      "yellow": "#ffd02e",
+      "ink": "#1c2333"
+    }
+  },
+  "heads": {
+    "thin": [
+      36,
+      41
+    ],
+    "half": [
+      29,
+      47
+    ],
+    "full": [
+      27,
+      50
+    ]
+  },
+  "files": {
+    "black-full-body.png": {
+      "sha256": "274ab87fdc69c9c58cf8a9f5549095ea1b367f0c97086a8f946b57e9a3a2b0df",
+      "width": 92,
+      "height": 86
+    },
+    "black-full-body@2x.png": {
+      "sha256": "75a6f5ec98aba5623cea5c81e27a8729895a534f7e0d2d3b406f5f83d90d21c3",
+      "width": 184,
+      "height": 172
+    },
+    "black-full-body@3x.png": {
+      "sha256": "88f034a97bf46a06d3d75a619b8657ec9942ba93b6b9020ea973397432594d49",
+      "width": 276,
+      "height": 258
+    },
+    "black-full-head.png": {
+      "sha256": "8b15e52e6dc70d21caea02c9b0e9db546bdeba0399b9102bf142fb6f8d19f5a6",
+      "width": 92,
+      "height": 86
+    },
+    "black-full-head@2x.png": {
+      "sha256": "501851d92553e396525c46d33dc04d6cd43e0f0730ff6d257ffcc9e8b8e3885e",
+      "width": 184,
+      "height": 172
+    },
+    "black-full-head@3x.png": {
+      "sha256": "e053791bf7b08e8f2679591bcb5e20c97f631bda575ecc86a04c5b00a0b2f32c",
+      "width": 276,
+      "height": 258
+    },
+    "black-full-munch.png": {
+      "sha256": "d9bda6efa0a2c684b3b45422f8aabdfe91827e0af1adc5e831e1ea953f8cc9ae",
+      "width": 92,
+      "height": 86
+    },
+    "black-full-munch@2x.png": {
+      "sha256": "44c5ce5a453c0defa86aea258b643195f538d03c9e29cf28b7afdbf920713ad7",
+      "width": 184,
+      "height": 172
+    },
+    "black-full-munch@3x.png": {
+      "sha256": "79200e5d39b273e09949ad337dc81aa9c91aa6241b19039be3334d57f870a753",
+      "width": 276,
+      "height": 258
+    },
+    "black-half-body.png": {
+      "sha256": "a10f9de552ce0793b3e46a1e461a8174f3072e009e45cdb007937f347ecf2d1e",
+      "width": 92,
+      "height": 86
+    },
+    "black-half-body@2x.png": {
+      "sha256": "d76a34634c6b5d4a9b93e2e09bfa5159e2691b5ffac81b71a9bb8cf246509e85",
+      "width": 184,
+      "height": 172
+    },
+    "black-half-body@3x.png": {
+      "sha256": "6c3ffc5b16120efa5b5bdfda379939733995529908f31eaf5eb0e69dfab05934",
+      "width": 276,
+      "height": 258
+    },
+    "black-half-head.png": {
+      "sha256": "f8cd4000d86598351a0c9509f999669db49b5fcfb44bc1e51d1c678683b9856c",
+      "width": 92,
+      "height": 86
+    },
+    "black-half-head@2x.png": {
+      "sha256": "a19dbda4e49faff57e5570ae874238a69e526c75628ec12cc4e5ad3573a3080b",
+      "width": 184,
+      "height": 172
+    },
+    "black-half-head@3x.png": {
+      "sha256": "202d72835443800f327470ae1da8b995fdfc70d98f69cfe05a4df0266b391177",
+      "width": 276,
+      "height": 258
+    },
+    "black-half-munch.png": {
+      "sha256": "51ac818057fe7ab4488ccdff1c9d87003067ab81ca948c4f10731eb0574334d2",
+      "width": 92,
+      "height": 86
+    },
+    "black-half-munch@2x.png": {
+      "sha256": "1af077545c37ded9bec83551508cc82ea58a2d48c6d647ff23a97965edb63d73",
+      "width": 184,
+      "height": 172
+    },
+    "black-half-munch@3x.png": {
+      "sha256": "7cb299754c96fea6ef7fce24f14bc89998fd50196906f9e2e3725952236196de",
+      "width": 276,
+      "height": 258
+    },
+    "black-thin-body.png": {
+      "sha256": "a367406b3980d365c0ec391219163d96d3dd2fbcad75cc38b5c189be3ee7be69",
+      "width": 92,
+      "height": 86
+    },
+    "black-thin-body@2x.png": {
+      "sha256": "cfd2efb9eb3193d058c5729a89b0fdd1e41d0f47bb9fd6132f0f558fcd48328d",
+      "width": 184,
+      "height": 172
+    },
+    "black-thin-body@3x.png": {
+      "sha256": "ecaa676285477b94f24bd6f810d9be3cbe0bd04bfa64c900ae4c9a2ceeed9dc8",
+      "width": 276,
+      "height": 258
+    },
+    "black-thin-head.png": {
+      "sha256": "39a0dfe6781edf5ebfd7f01e97ddd31176fe42a69cf979335d70236152e17131",
+      "width": 92,
+      "height": 86
+    },
+    "black-thin-head@2x.png": {
+      "sha256": "438a41f863914aee29fefd91776b76dc264dfdbd522ac37e2993654878918574",
+      "width": 184,
+      "height": 172
+    },
+    "black-thin-head@3x.png": {
+      "sha256": "ff1c7b8d0d51727a3570157a8c8c80a0afb2fe45a8b627dc4f7898208a9c9b59",
+      "width": 276,
+      "height": 258
+    },
+    "black-thin-munch.png": {
+      "sha256": "8036aa18d5b3c56d2e1d26e1f89d4aa2ca9a3c2ef47702e5c0bd4d4c3c9ff001",
+      "width": 92,
+      "height": 86
+    },
+    "black-thin-munch@2x.png": {
+      "sha256": "030f2acf8cbd232be05e270e0086c345d434b3e9a7ab7028340376502ee2123a",
+      "width": 184,
+      "height": 172
+    },
+    "black-thin-munch@3x.png": {
+      "sha256": "af34b061371baacc3c4e3f4b1e019cf7adea7caf0d1e0d42ee6271e8130ef0d8",
+      "width": 276,
+      "height": 258
+    },
+    "classic-full-body.png": {
+      "sha256": "468b7effbd0563132bafdf67c1d7b032628a62253ef5e54b50c2a10ff0e62dcf",
+      "width": 92,
+      "height": 86
+    },
+    "classic-full-body@2x.png": {
+      "sha256": "41d75aec956b32576ca2b0bbfe7a95624d8b6d79f39d275a124b9dafebc033a5",
+      "width": 184,
+      "height": 172
+    },
+    "classic-full-body@3x.png": {
+      "sha256": "2dfcdf24662c66f7dcbe8996e260a60c7cbbb720510b40a9459abc6f03e0dd93",
+      "width": 276,
+      "height": 258
+    },
+    "classic-full-head.png": {
+      "sha256": "d7e335d4b2d70555c1a61b7445dda496f5d4c84c8b5db7a67517bc2ae6dc7037",
+      "width": 92,
+      "height": 86
+    },
+    "classic-full-head@2x.png": {
+      "sha256": "ce02a658cca037307b04eaa964c134f3928655d33846b18c9c940deab0d27a75",
+      "width": 184,
+      "height": 172
+    },
+    "classic-full-head@3x.png": {
+      "sha256": "c7c6bdb21a6841e4a7863326d01fa0b3113ad80cf600ddab751f65e4d2eaca4e",
+      "width": 276,
+      "height": 258
+    },
+    "classic-full-munch.png": {
+      "sha256": "26b0ad5e177c9ca2ee09ae998f09f45b906427b49a8856392dd1e3367d68d7bb",
+      "width": 92,
+      "height": 86
+    },
+    "classic-full-munch@2x.png": {
+      "sha256": "c3d8473a66220a820720a1f2685c0b6c70dfb7a54ff40f79006b060790f2e555",
+      "width": 184,
+      "height": 172
+    },
+    "classic-full-munch@3x.png": {
+      "sha256": "b8ded135f2a0aaa9ee2fc1baf2f5064d24cf6fb001d724f7afd9f43d64292a6b",
+      "width": 276,
+      "height": 258
+    },
+    "classic-half-body.png": {
+      "sha256": "745548192e1eaaadb353bac7c109308f1649b4c76f6bc5f68d996069415d0bfa",
+      "width": 92,
+      "height": 86
+    },
+    "classic-half-body@2x.png": {
+      "sha256": "94ef70cd1a486fd88fb129d30b9cdfe3f1e3f2859743c21da2540c614e751586",
+      "width": 184,
+      "height": 172
+    },
+    "classic-half-body@3x.png": {
+      "sha256": "47112a9b8c07557d0e030dd8752f1655cbc2ef04a3188e725a47ce12437a74e9",
+      "width": 276,
+      "height": 258
+    },
+    "classic-half-head.png": {
+      "sha256": "4253fca7ed33fecb1a53bd08e9a4c8c3cfd6980fb25ba7c38bf0a068c0d8d771",
+      "width": 92,
+      "height": 86
+    },
+    "classic-half-head@2x.png": {
+      "sha256": "c2168b88417c18abe85ee6f97e82484d0761d6b8cbcca2e548f596036aa64330",
+      "width": 184,
+      "height": 172
+    },
+    "classic-half-head@3x.png": {
+      "sha256": "dd7e6df6a4205daee2d5a14f146614a5fc47891c5c7ce9d1f59486b06e1598bb",
+      "width": 276,
+      "height": 258
+    },
+    "classic-half-munch.png": {
+      "sha256": "4160ae90674f1a98969d758646ffe604aba6c73df70f548e3220810a3edf90dd",
+      "width": 92,
+      "height": 86
+    },
+    "classic-half-munch@2x.png": {
+      "sha256": "d3fd7428a1cd62b80d49649ca3e4d5c6b2b15b68f4cccbf24f33fe77113774e8",
+      "width": 184,
+      "height": 172
+    },
+    "classic-half-munch@3x.png": {
+      "sha256": "a18735741a0e3494f5f7681ddc015828af372f4d406d76bd3ff96d2a800dd87c",
+      "width": 276,
+      "height": 258
+    },
+    "classic-thin-body.png": {
+      "sha256": "2075a18514775b504c2065f0b9a69cf28d39f1de4c0f6c372ccf1e3f81158729",
+      "width": 92,
+      "height": 86
+    },
+    "classic-thin-body@2x.png": {
+      "sha256": "4c7a541ba7b90372d188dfaf29e1c005fcfd03b882393d75ea63367d0ec93275",
+      "width": 184,
+      "height": 172
+    },
+    "classic-thin-body@3x.png": {
+      "sha256": "404c9cb0ce5f6a74344526c061598e2bdf701e730c628acb51af7b5587815b29",
+      "width": 276,
+      "height": 258
+    },
+    "classic-thin-head.png": {
+      "sha256": "61d1a5af40f1b7b622d38e74d2d5e0e459a571b4067ceed229bd306baccc17d5",
+      "width": 92,
+      "height": 86
+    },
+    "classic-thin-head@2x.png": {
+      "sha256": "a0f16bec3d193cdbb502b672f8334294e583ae4cb78a868e4afad755e44dcc85",
+      "width": 184,
+      "height": 172
+    },
+    "classic-thin-head@3x.png": {
+      "sha256": "ede2eff3311e0d4af70291c9b16e0f5a01eb0f4119407bed8c0d3020a06adfaa",
+      "width": 276,
+      "height": 258
+    },
+    "classic-thin-munch.png": {
+      "sha256": "ab7f3bce160a1dd3d8da3f3eca66d9c53d09661ce6fcaf1481e7913d15b2bfda",
+      "width": 92,
+      "height": 86
+    },
+    "classic-thin-munch@2x.png": {
+      "sha256": "99f0d4c86e34e221719e8e7f8f0e23eea7467956731794dc281190d281174be5",
+      "width": 184,
+      "height": 172
+    },
+    "classic-thin-munch@3x.png": {
+      "sha256": "78421c591bed64bf7292de0de4ab114d2f55885b38a2fb0ab86d07d56f5dc051",
+      "width": 276,
+      "height": 258
+    },
+    "golden-full-body.png": {
+      "sha256": "5270a810240ce591b9fea964f83483607d1618763570ce3193a7f152de30d6ab",
+      "width": 92,
+      "height": 86
+    },
+    "golden-full-body@2x.png": {
+      "sha256": "db4e97cb99f8f6638f3cbf24f79565463b65bd029bb85f1c7f12c5a5e90cf2b1",
+      "width": 184,
+      "height": 172
+    },
+    "golden-full-body@3x.png": {
+      "sha256": "91ee0542034f9098ea85246cbd172d571b70ffd97f5c77999775277b2eae4374",
+      "width": 276,
+      "height": 258
+    },
+    "golden-full-head.png": {
+      "sha256": "50360f47ad0ba41b97b2ec9f71dda51bfad116d324b50fcd7333967c009cc735",
+      "width": 92,
+      "height": 86
+    },
+    "golden-full-head@2x.png": {
+      "sha256": "657e8d3890c7100979f92f97d2a94e5eb833a07eed5adf56d3e57144f0caf378",
+      "width": 184,
+      "height": 172
+    },
+    "golden-full-head@3x.png": {
+      "sha256": "85f6fbf3a1e204a3170e9c388ce9843ee79f78ec5d9ef4471141183a7493d3a4",
+      "width": 276,
+      "height": 258
+    },
+    "golden-full-munch.png": {
+      "sha256": "ea8dd84dcc27cdf60aa68417cf49c9afb12efc94d13165b0f3c99c44cc5b6992",
+      "width": 92,
+      "height": 86
+    },
+    "golden-full-munch@2x.png": {
+      "sha256": "b2604d444370ab83a67b0803a6a4429332ef6189214c4f0b1517c8551fbf9ccd",
+      "width": 184,
+      "height": 172
+    },
+    "golden-full-munch@3x.png": {
+      "sha256": "05c43f00aa8138cc92cd4e88be008ad45b7ade545e29850018106867cc0ff5ca",
+      "width": 276,
+      "height": 258
+    },
+    "golden-half-body.png": {
+      "sha256": "fe0bc5da83f3f22dddaa9b369c500adcdf78b4934c670f66a65fe1a5c367ea42",
+      "width": 92,
+      "height": 86
+    },
+    "golden-half-body@2x.png": {
+      "sha256": "6153e25c29a57411fcc826cecc6c0b48f52898bdb3544458946a9e1adf9fc81b",
+      "width": 184,
+      "height": 172
+    },
+    "golden-half-body@3x.png": {
+      "sha256": "556c4e06319b250aee62aabcddb993b876a35f03932ea1bf89e223879a51f842",
+      "width": 276,
+      "height": 258
+    },
+    "golden-half-head.png": {
+      "sha256": "ba32d135e4c7474ebef32923c2d3f73bed8ed27f7bad578a5690c037693101b0",
+      "width": 92,
+      "height": 86
+    },
+    "golden-half-head@2x.png": {
+      "sha256": "98a87f2297d5c1ac68aa43d362b844c0ee8927d182dd5781f2e126cfb2197973",
+      "width": 184,
+      "height": 172
+    },
+    "golden-half-head@3x.png": {
+      "sha256": "16783d639438099f7712861089c52d67568e484c4f7eec1fc88387446159ff4a",
+      "width": 276,
+      "height": 258
+    },
+    "golden-half-munch.png": {
+      "sha256": "8944fb07af533a78e66fb6cc85ffe6f500883c2713417f1c1562b6bb6e6e9aad",
+      "width": 92,
+      "height": 86
+    },
+    "golden-half-munch@2x.png": {
+      "sha256": "545efe40fa01f2a3ca0d6b6be383f87ba527c15bfda3dd4b9f9a17a1ab9e2cab",
+      "width": 184,
+      "height": 172
+    },
+    "golden-half-munch@3x.png": {
+      "sha256": "d417d3dd94050ea52ecba5be7e94bdd05928eb4909eae300e501d9eb0cad7c36",
+      "width": 276,
+      "height": 258
+    },
+    "golden-thin-body.png": {
+      "sha256": "e0c9c0bb39f7af0e6062bb05faa08e89c57cfcbe58caf4f559a51065cd218cc9",
+      "width": 92,
+      "height": 86
+    },
+    "golden-thin-body@2x.png": {
+      "sha256": "06e2557e19da1f382dbf623b663680baddd6cb7ce517f53f8123a5c0f0e3702e",
+      "width": 184,
+      "height": 172
+    },
+    "golden-thin-body@3x.png": {
+      "sha256": "9a9ae28f8821f512c3296652520f5c9c01fa691690b5179347b46301b5c2bddb",
+      "width": 276,
+      "height": 258
+    },
+    "golden-thin-head.png": {
+      "sha256": "fc7af95aa91dd53d8e203f0c27f6d4911bfe802b92845c65590a93a6604f4e34",
+      "width": 92,
+      "height": 86
+    },
+    "golden-thin-head@2x.png": {
+      "sha256": "8817d59f352f03261e32208b0a7f9e70b09851515c7d93138e53d8fb5af0e7f7",
+      "width": 184,
+      "height": 172
+    },
+    "golden-thin-head@3x.png": {
+      "sha256": "d08cbd482ceed43f0425375449d11a10f7bc8d6ee389e9819631a5ae818abd87",
+      "width": 276,
+      "height": 258
+    },
+    "golden-thin-munch.png": {
+      "sha256": "5efb961791f73403725062f76a7f56ce3d4ac99e67ea0defdfa9e59d4a1642b7",
+      "width": 92,
+      "height": 86
+    },
+    "golden-thin-munch@2x.png": {
+      "sha256": "74b9b64002fceb7ffacff61abc192e33e89339d99d8ba161c74bfe570d460030",
+      "width": 184,
+      "height": 172
+    },
+    "golden-thin-munch@3x.png": {
+      "sha256": "5d1ec85bf5d383926f8038a9db2d51c3dcdb8e87ed714cf2d16161dc157cfbd4",
+      "width": 276,
+      "height": 258
+    },
+    "ring.png": {
+      "sha256": "292d71ddaa64039dab46435da5161ce151dfe0d070fe90bea6998e63708698a9",
+      "width": 92,
+      "height": 86
+    },
+    "ring@2x.png": {
+      "sha256": "6007f4d3d0e0488602c86619deb5f672d81478e10e0988a35b5ee4465d1109f8",
+      "width": 184,
+      "height": 172
+    },
+    "ring@3x.png": {
+      "sha256": "5ac6a37bcfa33f75b2dffa696942df6974c7fc1512319dc90dd5f8d981376a40",
+      "width": 276,
+      "height": 258
+    },
+    "shadow-full.png": {
+      "sha256": "ea4571d575cc7efc474fb73fcbe426399943a288be2d2d9f71164d7c83e5e42d",
+      "width": 92,
+      "height": 86
+    },
+    "shadow-full@2x.png": {
+      "sha256": "1f5576d0b7f22c2f6e771554d8c83fa27a25f6c75d0a74d77499cfa74b1d3c85",
+      "width": 184,
+      "height": 172
+    },
+    "shadow-full@3x.png": {
+      "sha256": "9ea877ec38f6387ebd2dbc5156f9207bb1cb4d3f8813424a24dbf32be4d2d0a4",
+      "width": 276,
+      "height": 258
+    },
+    "shadow-half.png": {
+      "sha256": "9ccd142c272913d31d175e4b2b231e5d4410334ce88c7b217f18de889185d8ae",
+      "width": 92,
+      "height": 86
+    },
+    "shadow-half@2x.png": {
+      "sha256": "7bae12b23e07ae2a6afdcea28fd8a5703e6cec21daa04e1b88e3107d7c93643b",
+      "width": 184,
+      "height": 172
+    },
+    "shadow-half@3x.png": {
+      "sha256": "8c625c744695da201fa2a8ccd61ee0c42cd264b9ce772c9fb522671acfc6f882",
+      "width": 276,
+      "height": 258
+    },
+    "shadow-thin.png": {
+      "sha256": "79510ba9a9c139d65b6c5b441956b9e5b8b0e7364027e313717875e26b333aa0",
+      "width": 92,
+      "height": 86
+    },
+    "shadow-thin@2x.png": {
+      "sha256": "64d07f0f732441c83c7bd5e23bc9f904548651ab3aef819f5ba4d18bc9a35f82",
+      "width": 184,
+      "height": 172
+    },
+    "shadow-thin@3x.png": {
+      "sha256": "f78d0973c3ee61f20a2ac453fee7477d1d8d15c6aaec699a9c49c3508b9c413b",
+      "width": 276,
+      "height": 258
+    }
+  }
+}

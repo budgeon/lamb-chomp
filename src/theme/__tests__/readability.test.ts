@@ -153,6 +153,22 @@ describe('the drawn tiles are readable (AC9)', () => {
   });
 });
 
+describe('the rule rejects the first Black Sheep wool (AC14, #50)', () => {
+  it('#3b3f5c fails R4 on Moonlit and Autumn tall grass, and nowhere else', () => {
+    const wools = { 'first black': '#3b3f5c' };
+    const failed = PADDOCKS.flatMap((paddock) =>
+      failures([...measureR4(KINDS[paddock], wools), ...measureR5(KINDS[paddock], wools)]).map(
+        ({ check, subject, value }) => ({ paddock, check, subject, value: Number(value.toFixed(3)) }),
+      ),
+    );
+    const subject = 'first black on tall';
+    expect(failed).toEqual([
+      { paddock: 'autumn', check: 'R4 signature', subject, value: 1.495 },
+      { paddock: 'moonlit', check: 'R4 signature', subject, value: 1.419 },
+    ]);
+  });
+});
+
 describe('the rule rejects bad tiles (AC10)', () => {
   const grass = KINDS.summer.find((k) => k.kind === 'grass')!;
 
@@ -191,6 +207,6 @@ describe('the rule rejects bad tiles (AC10)', () => {
     const bad = withKind(KINDS.moonlit, 'tall', { signatures: ['#17595f'] });
     const failed = failures(measureR4(bad, WOOLS));
     expect(failed.map((f) => [f.check, f.subject])).toEqual([['R4 signature', 'skin-black on tall']]);
-    expect(failed[0].value).toBeCloseTo(1.493, 3);
+    expect(failed[0].value).toBeCloseTo(1.389, 3);
   });
 });

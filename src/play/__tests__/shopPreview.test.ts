@@ -7,6 +7,7 @@ import { ECONOMY } from '../../economy/config';
 import {
   PREVIEW_CELL_MAX,
   PREVIEW_CELL_MIN,
+  PREVIEW_POSES,
   previewBoard,
   previewCellSize,
   shownLooks,
@@ -52,6 +53,13 @@ describe('previewBoard (AC8)', () => {
     const confirm = previewBoard('shop-confirm-preview-');
     expect(confirm.cells.every((c) => c.testID.startsWith('shop-confirm-preview-cell-'))).toBe(true);
     expect(confirm.sheep[0].testID).toBe('shop-confirm-preview-sheep');
+  });
+});
+
+describe('PREVIEW_POSES (AC1)', () => {
+  it('one pose per preview sheep: half full, facing left', () => {
+    expect(PREVIEW_POSES).toEqual([{ size: 'half', side: 'left' }]);
+    expect(PREVIEW_POSES).toHaveLength(previewBoard('shop-preview-').sheep.length);
   });
 });
 

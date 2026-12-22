@@ -1,9 +1,11 @@
 /**
  * Colours for the cosmetics catalogue (D9). Keyed by catalogue id, one table per
- * slot. The starters are the `palette` colours. Paddocks are drawn (D10): a
- * paddock's `id` picks its tile pictures in `tileImages.ts`, `paper` shows between
- * them, and `grass`, `tall` and `soil` are their signature colours, used by the
- * Shop's swatch. Sheep and fences are still flat colours until their art runs.
+ * slot. The starter fence and paddock are the `palette` colours. Paddocks are drawn
+ * (D10): a paddock's `id` picks its tile pictures in `tileImages.ts`, `paper` shows
+ * between them, and `grass`, `tall` and `soil` are their signature colours, used by
+ * the Shop's swatch. Sheep are drawn too: a sheep's `id` picks its pictures in
+ * `sheepImages.ts`, and `wool` is their signature colour, which the readability
+ * rule measures. Fences are still flat colours until their art run.
  * `__tests__/readability.test.ts` keeps every theme readable.
  *
  * Rock, mud, flowerbed and trampled drawings are not themed.
@@ -11,9 +13,14 @@
 import type { Equipped } from '../economy/catalog';
 import { palette } from './palette';
 
+/** The fleeces that have drawn sheep: the catalogue's sheep ids. */
+export type SheepSkinId = 'skin-classic' | 'skin-black' | 'skin-golden';
+
 export interface SheepLook {
+  /** Picks the sheep pictures. */
+  id: SheepSkinId;
+  /** Signature colour of the wool in the drawings. */
   wool: string;
-  face: string;
 }
 
 export interface FenceLook {
@@ -41,10 +48,11 @@ export interface Look {
 }
 
 export const SHEEP_LOOKS: Readonly<Record<string, SheepLook>> = Object.freeze({
-  'skin-classic': Object.freeze({ wool: palette.wool, face: palette.sheepFace }),
-  'skin-black': Object.freeze({ wool: '#3b3633', face: '#1d1b1a' }),
-  // Pale gold, not the spec's #d9a441, which is only 1.03:1 on Summer grass (plan design note 2).
-  'skin-golden': Object.freeze({ wool: '#f2d98a', face: palette.sheepFace }),
+  'skin-classic': Object.freeze({ id: 'skin-classic', wool: '#fffaf0' }),
+  // Darker than the first drawing's #3b3f5c, which was too close to the tall grass
+  // of Moonlit Pasture and Autumn Field (#50).
+  'skin-black': Object.freeze({ id: 'skin-black', wool: '#363a55' }),
+  'skin-golden': Object.freeze({ id: 'skin-golden', wool: '#ffd24a' }),
 });
 
 export const FENCE_LOOKS: Readonly<Record<string, FenceLook>> = Object.freeze({

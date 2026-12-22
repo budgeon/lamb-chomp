@@ -228,7 +228,7 @@ def bed(bad=False):
     return o+twigs(True)
 # ---------- sheep ----------
 FL=dict(classic=dict(w='#fffaf0',sh='#b9cbdc',sh2='#8ea6c2',ln=INK,face='#f3c79d',fs='#d8956a',ear='#ef9a86',leg='#e3ab7e',halo=0),
- black=dict(w='#3b3f5c',sh='#262a43',sh2='#171a2d',ln='#e3e6f5',face='#f7dcc0',fs='#dba784',ear='#ef9a86',leg='#f0cba6',halo=6),
+ black=dict(w='#363a55',sh='#262a43',sh2='#171a2d',ln='#e3e6f5',face='#f7dcc0',fs='#dba784',ear='#ef9a86',leg='#f0cba6',halo=6),
  gold=dict(w='#ffd24a',sh='#e59a22',sh2='#c06f14',ln=INK,face='#fbe6c4',fs='#dfa777',ear='#ef9a86',leg='#ecc393',halo=0))
 def woolpts(cx,cy,rx,ry,n,l,seed,per=6):
     """Scribbled wool: a trochoid, so each bump ends in a little inward loop."""
@@ -285,23 +285,31 @@ def head(x,y,s,rot,mood,F,sprig=True):
 def leg(pts,F,seed): 
     x,y=pts[-1]
     return limb(pts,4.8,F['leg'],seed,3,.85)+pen([(x-3.4,y-1.6),(x-.4,y-3),(x+3.2,y-1.4)],6.4,INK,rnd(seed),lo=.7)
-def sheep(F,kind):
-    sh=lambda rx:wash(blob(54+4,89,rx,7,rnd(2),10,.05),INK,op=.34)
-    def tail(x,y,r): 
-        q=woolpts(x,y,5*r,6*r,6,1.6*r,4,6); return (P(qpath(q),F['sh'],stroke='#fff6df',stroke_width=F['halo']+1) if F['halo'] else P(qpath(q),F['sh']))+pen(q+q[:2],2.3,INK,rnd(1),raw=True,lo=.6)
+HEADS=dict(thin=(36,41,1.08,-5),half=(29,47,1.1,-4),full=(27,50,1.13,-6))   # x, y, scale, tilt
+def shade(rx): return wash(blob(54+4,89,rx,7,rnd(2),10,.05),INK,op=.34)
+def tail(F,x,y,r):
+    q=woolpts(x,y,5*r,6*r,6,1.6*r,4,6); return (P(qpath(q),F['sh'],stroke='#fff6df',stroke_width=F['halo']+1) if F['halo'] else P(qpath(q),F['sh']))+pen(q+q[:2],2.3,INK,rnd(1),raw=True,lo=.6)
+# The sheep in three layers, back to front, so the app can move the head over the body.
+def sheep_shadow(kind): return shade(dict(thin=33,half=40,full=45)[kind])
+def sheep_body(F,kind):
+    """Tail, legs and wool."""
     if kind=='thin':   # knock-kneed and all neck
-        o=sh(33)+tail(81,52,.8)
+        o=tail(F,81,52,.8)
         o+=leg([(54,62),(55,76),(53,88)],F,1)+leg([(76,62),(78,76),(75,87)],F,2)+leg([(46,62),(49,77),(45,91)],F,3)+leg([(68,64),(66,78),(69,91)],F,4)
-        return o+wool(60,56,18.5,13,9,3.7,F,21,curls=((62,54,4.6),(72,58,3.6)))+head(36,41,1.08,-5,'thin',F)
+        return o+wool(60,56,18.5,13,9,3.7,F,21,curls=((62,54,4.6),(72,58,3.6)))
     if kind=='half':
-        o=sh(40)+tail(89,56,.95)
+        o=tail(F,89,56,.95)
         o+=leg([(48,72),(49,88)],F,1)+leg([(76,72),(76,87)],F,2)+leg([(40,72),(41,91)],F,3)+leg([(67,72),(67,91)],F,4)
-        return o+wool(58,52,26.5,21,11,4.5,F,22,curls=((66,44,5),(74,56,4.6),(58,60,4.4)))+head(29,47,1.1,-4,'half',F)
-    if kind=='full':
-        o=sh(45)+tail(97,56,1)
-        o+=leg([(46,76),(46,89)],F,1)+leg([(74,76),(74,88)],F,2)+leg([(37,76),(37,92)],F,3)+leg([(64,76),(64,92)],F,4)
-        return o+wool(56,44,36.5,30.5,14,4.8,F,23,curls=((58,24,5),(74,36,5.4),(82,52,5),(64,50,5),(54,66,4.6)))+head(27,50,1.13,-6,'full',F)
-    o=sh(42)+tail(90,38,.95)
+        return o+wool(58,52,26.5,21,11,4.5,F,22,curls=((66,44,5),(74,56,4.6),(58,60,4.4)))
+    o=tail(F,97,56,1)
+    o+=leg([(46,76),(46,89)],F,1)+leg([(74,76),(74,88)],F,2)+leg([(37,76),(37,92)],F,3)+leg([(64,76),(64,92)],F,4)
+    return o+wool(56,44,36.5,30.5,14,4.8,F,23,curls=((58,24,5),(74,36,5.4),(82,52,5),(64,50,5),(54,66,4.6)))
+def sheep_head(F,kind,shut=False):
+    """The head for a size. Shut: the munching face, eyes closed and no sprig."""
+    return head(*HEADS[kind],'chew' if shut else kind,F,not shut)
+def sheep(F,kind):
+    if kind in HEADS: return sheep_shadow(kind)+sheep_body(F,kind)+sheep_head(F,kind)
+    o=shade(42)+tail(F,90,38,.95)
     o+=leg([(50,68),(52,88)],F,1)+leg([(78,66),(78,87)],F,2)+leg([(42,68),(44,91)],F,3)+leg([(69,68),(70,91)],F,4)
     o+=wool(62,47,26,21,11,4.5,F,24,curls=((70,38,5),(78,50,4.6),(60,52,4.4)))
     R=rnd(5); g=''
@@ -310,10 +318,11 @@ def sheep(F,kind):
     q=[(37,79),(44,77),(47,72)]; g+=pen(q,4.6,INK,R)+pen(q,2.6,'#8ccb45',R)
     q=[(12,80),(5,79),(1,75)]; g+=pen(q,4.6,INK,R)+pen(q,2.6,'#8ccb45',R)
     return o+head(25,67,1.12,7,'chew',F,False)+g
+RING='#ffd02e'
 def ring():
     k=[(50+49*math.cos(a),84+12.5*math.sin(a)) for a in[2*math.pi*i/14 for i in range(14)]]
     s=cat(k,True,9); d=qpath(s)
-    return P(d,'#ffe9a0',opacity='.45')+P(d,'none',stroke=INK,stroke_width=10)+P(d,'none',stroke='#ffd02e',stroke_width=6.6)+pen([(4,80.5),(16,75),(34,72.4)],1.8,'#fff6cf',rnd(1))
+    return P(d,'#ffe9a0',opacity='.45')+P(d,'none',stroke=INK,stroke_width=10)+P(d,'none',stroke=RING,stroke_width=6.6)+pen([(4,80.5),(16,75),(34,72.4)],1.8,'#fff6cf',rnd(1))
 # ---------- assembly ----------
 def sym(i,b): return f'<symbol id="ik-{i}" viewBox="0 0 100 100" overflow="visible">{b}</symbol>'
 def use(i,x,y,s): return f'<use href="#ik-{i}" x="{f(x)}" y="{f(y)}" width="{f(s)}" height="{f(s)}"></use>'

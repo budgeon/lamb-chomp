@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 /**
- * Changing the sheep skin mid-run (coin-shop plan T4, spec 8, AC7): the skin is
- * render-only, so a re-render with a new skin while a run plays must neither end
+ * Changing the sheep skin, size or side mid-run (coin-shop plan T4, spec 8, AC7; art
+ * run 2, AC5): they are render-only, so a re-render while a run plays must neither end
  * the run early (the run effect re-running into its snap branch would cancel the
  * withTiming, whose callback then reports runEnd at once) nor restart it.
  *
@@ -20,6 +20,7 @@ import { LEVELS } from '../../game';
 import { buildBoardView } from '../../play/boardView';
 import { STEP_MS, initialSession, sessionReducer } from '../../play/session';
 import type { Session, SessionAction } from '../../play/session';
+import type { SheepPose } from '../../play/sheepPose';
 import { SHEEP_LOOKS, STARTER_LOOK } from '../../theme/cosmetics';
 import type { Look } from '../../theme/cosmetics';
 import { Board } from '../Board';
@@ -59,7 +60,7 @@ const probe: {
   ends: { id: number; at: number }[];
 } = { session: null, send: null, ends: [] };
 
-function Harness({ look }: { look: Look }) {
+function Harness({ look, poses }: { look: Look; poses?: readonly SheepPose[] }) {
   const [session, dispatch] = useReducer(sessionReducer, FIELD1, initialSession);
   useEffect(() => {
     probe.session = session;
@@ -76,6 +77,7 @@ function Harness({ look }: { look: Look }) {
       run={session.run}
       onRunEnd={onRunEnd}
       look={look}
+      poses={poses}
     />
   );
 }
@@ -83,7 +85,8 @@ function Harness({ look }: { look: Look }) {
 let root: Root;
 
 const latest = (): Session => probe.session!;
-const render = (look: Look) => act(async () => root.render(<Harness look={look} />));
+const render = (look: Look, poses?: readonly SheepPose[]) =>
+  act(async () => root.render(<Harness look={look} poses={poses} />));
 const send = (a: SessionAction) => act(async () => probe.send!(a));
 
 async function flush(ms = 0) {
@@ -96,11 +99,21 @@ async function flush(ms = 0) {
   });
 }
 
-const wool = () => {
+/** Whether a picture shows: neither it nor a view around it is hidden. */
+const shows = (image: TestInstance) => {
+  for (let n: TestInstance | null = image; n; n = n.parent) {
+    if (StyleSheet.flatten(n.props.style)?.opacity === 0) return false;
+  }
+  return true;
+};
+/** The picture files `sheep-0` shows: body, then head. */
+const files = () => {
   const sheep = root.container.queryAll((n) => n.props.testID === 'sheep-0');
   expect(sheep).toHaveLength(1);
-  const body = sheep[0].children.find((c): c is TestInstance => typeof c !== 'string')!;
-  return StyleSheet.flatten(body.props.style).backgroundColor;
+  return sheep[0]
+    .queryAll((n) => n.props.source !== undefined)
+    .filter(shows)
+    .map((n) => ([n.props.source].flat()[0] as { testUri: string }).testUri.split('assets/sheep/')[1]);
 };
 
 beforeEach(async () => {
@@ -117,8 +130,21 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-describe('a new skin mid-run (spec 8, AC7)', () => {
-  it('recolours the sheep without ending or restarting the run', async () => {
+describe('a new look mid-run (spec 8, AC7)', () => {
+  it.each([
+    [
+      'skin',
+      () => render(GOLDEN),
+      ['classic-thin-body.png', 'classic-thin-head.png'],
+      ['golden-thin-body.png', 'golden-thin-head.png'],
+    ],
+    [
+      'size and side',
+      () => render(STARTER_LOOK, [{ size: 'full', side: 'right' }]),
+      ['classic-thin-body.png', 'classic-thin-head.png'],
+      ['classic-full-body.png', 'classic-full-head.png'],
+    ],
+  ] as const)('a new %s changes the pictures without ending or restarting the run', async (_what, change, before, after) => {
     const start = Date.now();
     await send({ type: 'swipe', sheep: 0, dir: 'up' });
     const run = latest().run!;
@@ -127,9 +153,10 @@ describe('a new skin mid-run (spec 8, AC7)', () => {
     expect(run.cells).toBeGreaterThanOrEqual(2);
 
     await flush(STEP_MS);
-    await render(GOLDEN);
+    expect(files()).toEqual(before);
+    await change();
     await flush();
-    expect(wool()).toBe(SHEEP_LOOKS['skin-golden'].wool);
+    expect(files()).toEqual(after);
     // Not ended by the re-render: no cancel callback, the run is still busy.
     expect(probe.ends).toEqual([]);
     expect(latest().run).toEqual(run);

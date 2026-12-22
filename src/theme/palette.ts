@@ -1,8 +1,9 @@
 /**
- * The page, sheep and fence colours are still the prototype's (prototype/index.html
- * `:root`), not final art. The tile colours are the signature colours of the drawn
- * Ink and wash tiles (D10), checked against `assets/tiles/manifest.json`; the board
- * itself shows the pictures (`tileImages.ts`).
+ * The page and fence colours are still the prototype's (prototype/index.html
+ * `:root`), not final art. `wool` is the text colour; the sheep's own wools are in
+ * `cosmetics.ts`. The tile colours are the signature colours of the drawn Ink and
+ * wash tiles (D10), checked against `assets/tiles/manifest.json`; the board itself
+ * shows the pictures (`tileImages.ts`).
  */
 export const palette = {
   page: '#12342c',
@@ -22,5 +23,4 @@ export const palette = {
   /** The flowerbed's two reds. */
   petal: '#ee4430',
   petalAlt: '#ff6a45',
-  sheepFace: '#2b2826',
 } as const;

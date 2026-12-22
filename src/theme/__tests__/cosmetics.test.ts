@@ -1,14 +1,20 @@
 /// <reference types="jest" />
 /**
- * Cosmetic colour tables (coin-shop plan T4): the starters are the palette
- * colours (AC7), every catalogue id has a look and vice versa (spec 5.6), and the
- * tile colours are the ones the drawn tiles were exported with. How far apart the
- * tiles and wools must be is `readability.test.ts`.
+ * Cosmetic colour tables (coin-shop plan T4): the starters (AC7), every catalogue id
+ * has a look and vice versa (spec 5.6), the tile and wool colours are the ones the
+ * pictures were exported with, and the drawn selection ring stays clear under every
+ * sheep. How far apart the tiles and wools must be is `readability.test.ts`.
  */
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { PNG } from 'pngjs';
+
+import sheepManifest from '../../../assets/sheep/manifest.json';
 import manifest from '../../../assets/tiles/manifest.json';
 import { ECONOMY } from '../../economy/config';
 import type { CosmeticCategory } from '../../economy/config';
 import { defaultEquipped } from '../../economy/catalog';
+import { SHEEP_FLEECES, SHEEP_SIZES } from '../../play/sheepArt';
 import {
   FENCE_LOOKS,
   PADDOCK_LOOKS,
@@ -17,16 +23,28 @@ import {
   resolveLook,
 } from '../cosmetics';
 import { palette } from '../palette';
-import { deltaE } from '../__testutils__/colour';
-import { DELTA_E_FLOOR } from '../__testutils__/readability';
+import { contrast, rgb } from '../__testutils__/colour';
+import {
+  RING,
+  RING_INK_FLOOR,
+  RING_VISIBLE_FLOOR,
+  nearShare,
+  ringInk,
+  ringVisible,
+} from '../__testutils__/ring';
+import type { Picture } from '../__testutils__/ring';
+
+/** A committed sheep picture at 2x. */
+const read = (name: string): Picture =>
+  PNG.sync.read(readFileSync(join(__dirname, '..', '..', '..', 'assets', 'sheep', `${name}@2x.png`)));
 
 const idsOf = (category: CosmeticCategory) =>
   ECONOMY.catalog.filter((c) => c.category === category).map((c) => c.id).sort();
 
-describe('starter looks are the palette (AC7)', () => {
-  it('STARTER_LOOK equals the palette colours exactly', () => {
+describe('starter looks (AC7)', () => {
+  it('STARTER_LOOK is Classic Wool and the palette colours exactly', () => {
     expect(STARTER_LOOK).toEqual({
-      sheep: { wool: palette.wool, face: palette.sheepFace },
+      sheep: { id: 'skin-classic', wool: '#fffaf0' },
       fence: { fence: palette.fence },
       paddock: {
         id: 'paddock-summer',
@@ -57,7 +75,7 @@ describe('coverage (spec 5.6)', () => {
 
   it('every colour is a #rrggbb hex', () => {
     const all = [
-      ...Object.values(SHEEP_LOOKS).flatMap((l) => [l.wool, l.face]),
+      ...Object.values(SHEEP_LOOKS).map((l) => l.wool),
       ...Object.values(FENCE_LOOKS).map((l) => l.fence),
       ...Object.values(PADDOCK_LOOKS).flatMap((l) => [l.grass, l.tall, l.soil, l.paper]),
       ...Object.values(palette),
@@ -83,17 +101,88 @@ describe('the tile colours are the ones the pictures were drawn with (AC9)', () 
   });
 });
 
-describe('the selection ring stays visible on every skin (spec 2.4)', () => {
-  // The ring stays butter yellow on every skin. Luminance contrast cannot be the
-  // rule here: Classic Wool itself is only 1.44:1 against butter, and Golden
-  // Fleece 1.17:1 (pale gold, plan design note 2). What keeps the ring readable is
-  // its hue against the wool, plus its dark under-stroke (RING_EDGE). So every
-  // wool must differ from butter by at least the readability rule's
-  // frozen ΔE floor (≈ 23.8). Measured: Classic 63.1, Black
-  // 88.0, Golden 27.6.
-  it.each(Object.keys(SHEEP_LOOKS))('%s: wool differs from the butter ring by at least the ΔE floor', (skin) => {
-    const d = deltaE(SHEEP_LOOKS[skin].wool, palette.butter);
-    expect({ skin, ok: d >= DELTA_E_FLOOR }).toEqual({ skin, ok: true });
+describe('the wools are the ones the sheep were drawn with (AC15)', () => {
+  it('every sheep look has its own id and the exported wool', () => {
+    const { wools } = sheepManifest.signatures;
+    expect(SHEEP_LOOKS).toEqual({
+      'skin-classic': { id: 'skin-classic', wool: wools['skin-classic'] },
+      'skin-black': { id: 'skin-black', wool: wools['skin-black'] },
+      'skin-golden': { id: 'skin-golden', wool: wools['skin-golden'] },
+    });
+  });
+
+  // The rest is shade, curls and ink. Lowest measured: 28.5%, Black thin.
+  it.each(SHEEP_FLEECES)('%s: at least 25%% of each body is that wool', (fleece) => {
+    const { wool } = SHEEP_LOOKS[`skin-${fleece}`];
+    const low = SHEEP_SIZES.map((size) => ({ size, share: nearShare(read(`${fleece}-${size}-body`), wool) }));
+    expect(low.filter(({ share }) => !(share >= 0.25))).toEqual([]);
+  });
+});
+
+// The ring is a yellow band with an ink line on each side. Golden Fleece is nearly
+// the same yellow, so the ink is what keeps the ring apart from the wool, and from
+// every tile (owner-approved rule, art run 2).
+describe('the selection ring stays clear under every sheep (AC16)', () => {
+  const { yellow, ink } = sheepManifest.signatures.ring;
+  const ring = read('ring');
+
+  it('has ink on both sides of its yellow, all the way round', () => {
+    expect(contrast(yellow, ink)).toBeGreaterThanOrEqual(RING_INK_FLOOR);
+    const { inner, outer } = ringInk(ring, yellow);
+    expect(inner).toBeGreaterThanOrEqual(RING_INK_FLOOR);
+    expect(outer).toBeGreaterThanOrEqual(RING_INK_FLOOR);
+  });
+
+  it.each(['inner', 'outer'] as const)('rejects a ring with no ink on the %s side', (side) => {
+    // The ring's middle line, in pixels at 2x (a cell is 152 px, after 16 and 8 px margins).
+    const at = (percent: number, margin: number) => margin + percent * 1.52;
+    const bad: Picture = { ...ring, data: Uint8Array.from(ring.data) };
+    const [r, g, b] = rgb(ink);
+    for (let y = 0; y < ring.height; y++) {
+      for (let x = 0; x < ring.width; x++) {
+        const dx = (x + 0.5 - at(RING.cx, 16)) / (RING.rx * 1.52);
+        const dy = (y + 0.5 - at(RING.cy, 8)) / (RING.ry * 1.52);
+        if (Math.hypot(dx, dy) < 1 !== (side === 'inner')) continue;
+        const i = (y * ring.width + x) * 4;
+        // Erase the ink and the pixels where it blends into the yellow.
+        const d = ring.data;
+        if (Math.hypot(d[i] - r, d[i + 1] - g, d[i + 2] - b) < 200) bad.data[i + 3] = 0;
+      }
+    }
+    const measured = ringInk(bad, yellow);
+    expect(measured[side]).toBeLessThan(RING_INK_FLOOR);
+    expect(measured[side === 'inner' ? 'outer' : 'inner']).toBeGreaterThanOrEqual(RING_INK_FLOOR);
+  });
+
+  // Lowest measured: 69.7%, Black full, facing left.
+  it('at least 65% of its yellow is uncovered at rest, for 9 sheep facing either way', () => {
+    const measured = SHEEP_FLEECES.flatMap((fleece) =>
+      SHEEP_SIZES.flatMap((size) => {
+        const over = ['body', 'head'].map((layer) => read(`${fleece}-${size}-${layer}`));
+        return (['left', 'right'] as const).map((side) => ({
+          sheep: `${fleece} ${size} ${side}`,
+          visible: ringVisible(ring, yellow, over, side === 'right'),
+        }));
+      }),
+    );
+    expect(measured).toHaveLength(18);
+    expect(measured.filter(({ visible }) => !(visible >= RING_VISIBLE_FLOOR))).toEqual([]);
+  });
+
+  it('counts what is covered, mirroring the sheep but not the ring', () => {
+    /** The part of a picture left of the middle, or a cover over that part. */
+    const leftHalf = (alpha: (i: number) => number): Picture => {
+      const data = Uint8Array.from(ring.data);
+      for (let i = 0; i < ring.width * ring.height; i++) {
+        data[i * 4 + 3] = i % ring.width < ring.width / 2 ? alpha(i) : 0;
+      }
+      return { ...ring, data };
+    };
+    const halfRing = leftHalf((i) => ring.data[i * 4 + 3]);
+    const cover = leftHalf(() => 255);
+    expect(ringVisible(halfRing, yellow, [cover], false)).toBe(0);
+    expect(ringVisible(halfRing, yellow, [cover], true)).toBe(1);
+    expect(ringVisible(ring, yellow, [cover], false)).toBeLessThan(RING_VISIBLE_FLOOR);
   });
 });
 

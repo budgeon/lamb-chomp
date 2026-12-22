@@ -28,6 +28,11 @@
  * `movers[k]` is the sheep that made the move after `history[k]`, so undo can
  * select the sheep whose move it takes back. Selection is bookkeeping only:
  * it never changes `game`, so it never changes moves, rating or the save.
+ *
+ * Munch: a run that ate and did not end the field leaves `munch` behind when it
+ * finishes, so the view can tell "finished" from "undone or restarted". Any
+ * move, undo or restart clears it; a blocked swipe and a `select` keep it. It is
+ * a mark, not a wait: `run` is already null, so swipes are applied at once.
  */
 import { isCleared, parseLevel, slide } from '../game';
 import type { Dir, Level, State } from '../game';
@@ -51,6 +56,16 @@ export interface Run {
   bites: readonly number[];
 }
 
+/** The last run ate and is over: its sheep may munch. */
+export interface Munch {
+  /** The finished run's id. */
+  id: number;
+  /** Sheep index (scan order) that ate. */
+  sheep: number;
+  /** Number of bites in that run (at least 1). */
+  bites: number;
+}
+
 export interface Session {
   /** Committed state; single source of truth for rendering. */
   readonly game: State;
@@ -70,6 +85,8 @@ export interface Session {
   readonly queuedSheep: number | null;
   /** Sheep that made each counted move: `movers[k]` moved after `history[k]`. Same length as `history`. */
   readonly movers: readonly number[];
+  /** Set when a run that ate finishes on an unfinished field, until the next move, undo or restart. */
+  readonly munch: Munch | null;
 }
 
 export type SessionAction =
@@ -91,6 +108,7 @@ export function initialSession(level: Level): Session {
     selected: 0,
     queuedSheep: null,
     movers: [],
+    munch: null,
   };
 }
 
@@ -138,6 +156,7 @@ function applySwipe(s: Session, sheep: number, dir: Dir): Session {
     selected: sheep,
     queuedSheep: null,
     movers: [...s.movers, sheep],
+    munch: null,
   };
 }
 
@@ -156,6 +175,7 @@ function applyUndo(s: Session): Session {
     selected: s.movers[s.movers.length - 1],
     queuedSheep: null,
     movers: s.movers.slice(0, -1),
+    munch: null,
   };
 }
 
@@ -174,6 +194,7 @@ function applyRestart(s: Session): Session {
     selected: 0,
     queuedSheep: null,
     movers: [],
+    munch: null,
   };
 }
 
@@ -199,9 +220,12 @@ export function sessionReducer(s: Session, a: SessionAction): Session {
       return applySwipe(s, a.sheep, a.dir);
     case 'runEnd': {
       if (!s.run || a.runId !== s.run.id) return s;
-      const idle: Session = { ...s, run: null, queued: null, queuedSheep: null };
+      const { id, sheep, bites } = s.run;
+      const munch = bites.length > 0 && !isOver(s) ? { id, sheep, bites: bites.length } : null;
+      const idle: Session = { ...s, run: null, queued: null, queuedSheep: null, munch };
       if (isOver(s)) return idle;
       if (s.queued !== null && s.queuedSheep !== null) {
+        // A move clears the munch; a swipe that turns out to be blocked keeps it.
         return applySwipe(idle, s.queuedSheep, s.queued);
       }
       return idle;

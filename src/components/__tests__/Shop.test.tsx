@@ -17,8 +17,7 @@ import type { Root, TestInstance } from 'test-renderer';
 
 import { defaultProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
-import { PADDOCK_LOOKS, SHEEP_LOOKS } from '../../theme/cosmetics';
-import { palette } from '../../theme/palette';
+import { PADDOCK_LOOKS } from '../../theme/cosmetics';
 import { Shop } from '../Shop';
 
 jest.mock('react-native-safe-area-context', () =>
@@ -87,12 +86,38 @@ const rowIds = () =>
     .queryAll((n) => isHost(n) && typeof n.props.testID === 'string' && n.props.testID.startsWith('shop-item-'))
     .map((n) => (n.props.testID as string).slice('shop-item-'.length));
 
-/** The preview sheep's wool colour (first child of the accessible sheep view). */
-function previewWool(prefix = 'shop-preview-'): string {
-  const sheep = byTestID(`${prefix}sheep`);
-  const body = sheep.children.find((c): c is TestInstance => typeof c !== 'string')!;
-  return StyleSheet.flatten(body.props.style).backgroundColor as string;
-}
+/** Whether a picture shows: neither it nor a view around it is hidden. */
+const shows = (image: TestInstance) => {
+  for (let n: TestInstance | null = image; n; n = n.parent) {
+    if (StyleSheet.flatten(n.props.style)?.opacity === 0) return false;
+  }
+  return true;
+};
+/** The sheep pictures shown inside a view, back to front. */
+const sheepIn = (n: TestInstance) =>
+  n.queryAll((c) => c.props.source !== undefined).filter(shows);
+const sheepFilesIn = (n: TestInstance) =>
+  sheepIn(n).map(
+    (c) => ([c.props.source].flat()[0] as { testUri: string }).testUri.split('assets/sheep/')[1],
+  );
+
+/** The pictures of a preview's sheep: its shadow, body and head. */
+const previewSheep = (prefix = 'shop-preview-') => sheepFilesIn(byTestID(`${prefix}sheep`).parent!);
+const halfFull = (fleece: string) => [
+  'shadow-half.png',
+  `${fleece}-half-body.png`,
+  `${fleece}-half-head.png`,
+];
+
+/** Every mirror or scale on a picture and the views around it. */
+const scalesOn = (image: TestInstance) => {
+  const scales: number[] = [];
+  for (let n: TestInstance | null = image; n; n = n.parent) {
+    const transform = (StyleSheet.flatten(n.props.style)?.transform ?? []) as Record<string, number>[];
+    for (const t of transform) if ('scaleX' in t) scales.push(t.scaleX);
+  }
+  return scales;
+};
 
 /** The picture files a cell shows, bottom first. */
 const tileFiles = (cell: TestInstance) =>
@@ -251,10 +276,10 @@ describe('try-on (AC3)', () => {
   it('tapping a row shows that look in the preview and calls nothing', () => {
     render(progressWith({ coins: 300 }));
     expect(label('shop-preview')).toBe('Preview: Classic Wool, Timber Rail, Summer Pasture');
-    expect(previewWool()).toBe(palette.wool);
+    expect(previewSheep()).toEqual(halfFull('classic'));
     press('shop-item-skin-black');
     expect(label('shop-preview')).toBe('Preview: Black Sheep, Timber Rail, Summer Pasture');
-    expect(previewWool()).toBe(SHEEP_LOOKS['skin-black'].wool);
+    expect(previewSheep()).toEqual(halfFull('black'));
     expect(onBuy).not.toHaveBeenCalled();
     expect(onEquip).not.toHaveBeenCalled();
     expect(textOf('shop-coins')).toBe('300 coins');
@@ -272,7 +297,7 @@ describe('try-on (AC3)', () => {
     press('shop-item-skin-black');
     press('shop-tab-fence');
     expect(label('shop-preview')).toBe('Preview: Classic Wool, Timber Rail, Summer Pasture');
-    expect(previewWool()).toBe(palette.wool);
+    expect(previewSheep()).toEqual(halfFull('classic'));
   });
 
   it('leaving the Shop (unmount) and coming back shows the equipped looks on the Sheep tab', () => {
@@ -302,7 +327,7 @@ describe('buying (AC4, UI half)', () => {
     expect(textOf('shop-confirm-question')).toBe('Buy Black Sheep for 100 coins?');
     expect(textOf('shop-confirm-after')).toBe('Balance after: 200 coins');
     expect(label('shop-confirm-preview')).toBe('Preview: Black Sheep, Timber Rail, Summer Pasture');
-    expect(previewWool('shop-confirm-preview-')).toBe(SHEEP_LOOKS['skin-black'].wool);
+    expect(previewSheep('shop-confirm-preview-')).toEqual(halfFull('black'));
     // The main preview tries the look on too.
     expect(label('shop-preview')).toBe('Preview: Black Sheep, Timber Rail, Summer Pasture');
     expect(onBuy).not.toHaveBeenCalled();
@@ -383,7 +408,7 @@ describe('equipping (AC6, UI half)', () => {
       }),
     );
     expect(label('shop-preview')).toBe('Preview: Black Sheep, Timber Rail, Summer Pasture');
-    expect(previewWool()).toBe(SHEEP_LOOKS['skin-black'].wool);
+    expect(previewSheep()).toEqual(halfFull('black'));
   });
 });
 
@@ -425,6 +450,38 @@ describe('structure and accessibility (AC8)', () => {
   it('the Shop has no ScrollView (it fits an iPhone SE)', () => {
     render(progressWith({ coins: 300 }));
     expect(root.container.queryAll((n) => n.type === 'RCTScrollView')).toHaveLength(0);
+  });
+});
+
+describe('drawn sheep (D10, AC1, AC19)', () => {
+  it('both previews show the half-full sheep facing left, in the fleece being bought', () => {
+    render(progressWith({ coins: 500 }));
+    expect(previewSheep()).toEqual(halfFull('classic'));
+    press('shop-action-skin-golden');
+    for (const prefix of ['shop-preview-', 'shop-confirm-preview-']) {
+      expect(previewSheep(prefix)).toEqual(halfFull('golden'));
+      for (const image of sheepIn(byTestID(`${prefix}sheep`).parent!)) {
+        expect(scalesOn(image)).toEqual([1]);
+      }
+    }
+  });
+
+  it('each sheep swatch shows its half-full sheep facing left, on a 32 pt grass square', () => {
+    render(progressWith({ coins: 300 }));
+    for (const fleece of ['classic', 'black', 'golden']) {
+      const row = byTestID(`shop-item-skin-${fleece}`);
+      expect(sheepFilesIn(row)).toEqual(halfFull(fleece));
+      const swatch = row.children[0] as TestInstance;
+      expect(StyleSheet.flatten(swatch.props.style)).toMatchObject({ width: 32, height: 32 });
+      for (const image of sheepIn(row)) {
+        expect(image.parent === swatch).toBe(true);
+        expect(scalesOn(image)).toEqual([]);
+        const { left, top, width, height } = StyleSheet.flatten(image.props.style);
+        // The 92 x 86 pt picture of a 76 pt cell, at 32 pt.
+        const k = 32 / 76;
+        expect([left, top, width, height]).toEqual([-8 * k, -4 * k, 92 * k, 86 * k]);
+      }
+    }
   });
 });
 

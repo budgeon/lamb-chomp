@@ -169,8 +169,15 @@ describe('two-sheep field (AC2, AC21, AC23)', () => {
     expect(outer).toBe(sheep.parent);
     expect(outer.props.accessible).toBeFalsy();
     expect(outer.props.testID).toBeUndefined();
-    // The ring is drawn first (under the body), and the container holds only the two.
-    expect(outer.children).toEqual([ring, sheep]);
+    // Drawn from the ground up: the shadow, the ring, then the sheep, and nothing else.
+    const shadow = outer.children[0] as TestInstance;
+    expect(outer.children).toEqual([shadow, ring, sheep]);
+    const files = shadow
+      .queryAll((n) => n.props.source !== undefined)
+      .map((n) => ([n.props.source].flat()[0] as { testUri: string }).testUri.split('assets/sheep/')[1]);
+    expect(files).toEqual(['shadow-thin.png', 'shadow-half.png', 'shadow-full.png']);
+    expect(shadow.props.accessible).toBeFalsy();
+    expect(shadow.props.testID).toBeUndefined();
     expect(ring.props.accessible).toBeFalsy();
   });
 });

@@ -6,8 +6,8 @@
  * `test-renderer` from a hand-built board view that holds every cell kind on two
  * rows, plus two sheep (one selected, so the ring renders).
  * Reanimated gets the same thin mock as Sheep.runEnd.test.tsx. Colours are read
- * from the host views' flattened styles, and tiles from the picture files their
- * images point to (Jest turns `require('x.png')` into `{ testUri: '…/x.png' }`).
+ * from the host views' flattened styles, and tiles and sheep from the picture files
+ * their images point to (Jest turns `require('x.png')` into `{ testUri: '…/x.png' }`).
  * Not modelled: real pixels (screenshots on the device).
  */
 import { act } from 'react';
@@ -123,7 +123,16 @@ const paper = () => {
 const images = (n: TestInstance) => n.queryAll((c) => c.props.source !== undefined);
 const fileOf = (image: TestInstance) => {
   const { testUri } = [image.props.source].flat()[0] as { testUri: string };
-  return testUri.split('assets/tiles/')[1];
+  return testUri.split(/assets\/(?:tiles|sheep)\//)[1];
+};
+const isTile = (image: TestInstance) =>
+  ([image.props.source].flat()[0] as { testUri: string }).testUri.includes('assets/tiles/');
+/** Whether a picture shows: neither it nor a view around it is hidden. */
+const shows = (image: TestInstance) => {
+  for (let n: TestInstance | null = image; n; n = n.parent) {
+    if (StyleSheet.flatten(n.props.style)?.opacity === 0) return false;
+  }
+  return true;
 };
 const filesIn = (id: string) => images(one(id)).map(fileOf);
 /** Every cell's pictures, by testID. */
@@ -148,8 +157,16 @@ const expectedFiles = (paddock: string) => ({
 });
 /** A view's style and, for a tile picture, its source. */
 const drawn = (n: TestInstance) => [style(n), n.props.source];
-const wool = (id: string) => style(hostChildren(one(id))[0]).backgroundColor;
-const face = (id: string) => style(hostChildren(one(id))[1]).backgroundColor;
+/** The pictures a sheep shows, back to front: shadow, ring (when selected), body, head. */
+const sheepFiles = (id: string) => images(one(id).parent!).filter(shows).map(fileOf);
+/** No flat oval is left: nothing in a sheep has a colour, border or rounded corner. */
+const flatParts = (id: string) =>
+  one(id)
+    .parent!.queryAll(() => true)
+    .filter((n) => {
+      const { backgroundColor, borderWidth, borderRadius } = style(n) ?? {};
+      return [backgroundColor, borderWidth, borderRadius].some((v) => v !== undefined);
+    });
 
 /** testID and accessibility label of every element that has a testID, in tree order. */
 const identities = () =>
@@ -200,10 +217,19 @@ describe('Board with no look renders the starter look (AC7)', () => {
     expect(fence.backgroundColor).toBe(palette.fence);
     expect(paper()).toEqual({ backgroundColor: palette.paper, borderRadius: 8 });
     expect(allFiles()).toEqual(expectedFiles('summer'));
-    for (const id of ['sheep-0', 'sheep-1']) {
-      expect([wool(id), face(id)]).toEqual([palette.wool, palette.sheepFace]);
-    }
-    expect(style(one('sheep-0-selected')).borderColor).toBe(palette.butter);
+    // With no poses, a sheep is thin.
+    expect(sheepFiles('sheep-0')).toEqual([
+      'shadow-thin.png',
+      'ring.png',
+      'classic-thin-body.png',
+      'classic-thin-head.png',
+    ]);
+    expect(sheepFiles('sheep-1')).toEqual([
+      'shadow-thin.png',
+      'classic-thin-body.png',
+      'classic-thin-head.png',
+    ]);
+    for (const id of ['sheep-0', 'sheep-1']) expect(flatParts(id)).toEqual([]);
   });
 
   it('no flat tile colour is left: cells have no background', async () => {
@@ -234,7 +260,7 @@ describe('Board with no look renders the starter look (AC7)', () => {
 });
 
 describe('Board with Autumn Field, Hawthorn Hedge and Black Sheep (AC7)', () => {
-  it('renders the Autumn pictures and paper, and the themed fence and sheep colours', async () => {
+  it('renders the Autumn pictures and paper, and the themed fence and sheep', async () => {
     await render(THEMED);
     const fence = style(one('board'));
     expect(fence.borderColor).toBe(FENCE_LOOKS['fence-hedge'].fence);
@@ -242,15 +268,22 @@ describe('Board with Autumn Field, Hawthorn Hedge and Black Sheep (AC7)', () => 
     expect(paper()).toEqual({ backgroundColor: PADDOCK_LOOKS['paddock-autumn'].paper, borderRadius: 8 });
     // Rock, mud and flowerbed pictures are the same in every paddock, on themed soil.
     expect(allFiles()).toEqual(expectedFiles('autumn'));
-    const skin = SHEEP_LOOKS['skin-black'];
-    for (const id of ['sheep-0', 'sheep-1']) {
-      expect([wool(id), face(id)]).toEqual([skin.wool, skin.face]);
-    }
+    expect(sheepFiles('sheep-0')).toEqual([
+      'shadow-thin.png',
+      'ring.png',
+      'black-thin-body.png',
+      'black-thin-head.png',
+    ]);
+    expect(sheepFiles('sheep-1')).toEqual([
+      'shadow-thin.png',
+      'black-thin-body.png',
+      'black-thin-head.png',
+    ]);
   });
 
-  it('keeps the ring colour at the palette', async () => {
+  it('keeps the same ring', async () => {
     await render(THEMED);
-    expect(style(one('sheep-0-selected')).borderColor).toBe(palette.butter);
+    expect(filesIn('sheep-0-selected')).toEqual(['ring.png']);
   });
 
   it('every testID and label equals the starter render\'s', async () => {
@@ -332,8 +365,26 @@ describe('tile pictures (D10)', () => {
     [38, { left: -4, top: -9.5, width: 46, height: 49.5 }],
   ])('at %i pt a picture covers its cell plus the margins, never fades, and is silent (AC12, AC16)', async (cell, box) => {
     await render(undefined, { cell });
-    const pictures = images(root.container);
+    const pictures = images(root.container).filter(isTile);
     expect(pictures).toHaveLength(14 + 8);
+    for (const image of pictures) {
+      const { position, left, top, width, height } = style(image);
+      expect({ position, left, top, width, height }).toEqual({ position: 'absolute', ...box });
+      expect(image.props).toMatchObject({ fadeDuration: 0, accessible: false, resizeMode: 'stretch' });
+      for (const prop of ['testID', 'accessibilityLabel', 'alt']) {
+        expect(image.props[prop]).toBeUndefined();
+      }
+    }
+  });
+
+  it.each([
+    [76, { left: -8, top: -4, width: 92, height: 86 }],
+    [38, { left: -4, top: -2, width: 46, height: 43 }],
+  ])('at %i pt a sheep picture covers its cell plus the margins, never fades, and is silent (AC20)', async (cell, box) => {
+    await render(undefined, { cell });
+    const pictures = images(root.container).filter((n) => !isTile(n));
+    // Per sheep: shadow, body, head and closed-eye head in three sizes. One ring.
+    expect(pictures).toHaveLength(2 * 12 + 1);
     for (const image of pictures) {
       const { position, left, top, width, height } = style(image);
       expect({ position, left, top, width, height }).toEqual({ position: 'absolute', ...box });

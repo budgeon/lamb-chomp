@@ -12,6 +12,7 @@ import type { Equipped } from '../economy/catalog';
 import { ECONOMY } from '../economy/config';
 import type { Cosmetic } from '../economy/config';
 import type { BoardView, CellKind } from './boardView';
+import type { SheepPose } from './sheepPose';
 
 /**
  * The preview paddock, 4 × 3: grass, tall grass, soil, a rock, a mud cell and
@@ -62,6 +63,9 @@ export function previewBoard(prefix: string): BoardView {
   }
   return { width, height, cells, sheep };
 }
+
+/** The preview's sheep is half full and faces left, as on the approved fleece pictures. */
+export const PREVIEW_POSES: readonly SheepPose[] = [{ size: 'half', side: 'left' }];
 
 /** Smallest and largest preview cell, in points. */
 export const PREVIEW_CELL_MIN = 28;

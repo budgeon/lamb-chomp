@@ -1,7 +1,8 @@
 /// <reference types="jest" />
 /**
- * The chew (plan T2: AC2, AC3, AC4, AC7, AC8): the moving sheep's head dips once
- * per bite, in a finite sequence, and is at rest otherwise.
+ * The dips during a run (art run 2, AC6): the moving sheep's head dips once per bite,
+ * in step with the run, and is at rest otherwise. After a run that ate it munches;
+ * Sheep.munch.test.tsx covers the munches themselves.
  *
  * What this models: the real `Board` + `Sheep` components and the real
  * `sessionReducer`, with the Reanimated harness of Sheep.runEnd.test.tsx
@@ -16,13 +17,13 @@
 import { act, useCallback, useEffect, useReducer } from 'react';
 import { StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
-import type { Root, TestInstance } from 'test-renderer';
+import type { Root } from 'test-renderer';
 
 import { LEVELS } from '../../game';
 import type { Level } from '../../game';
 import { levelById } from '../../game/__testutils__/levels';
 import { buildBoardView } from '../../play/boardView';
-import { CHEW_DEPTH } from '../../play/chew';
+import { CHEW_DEPTH, MUNCH } from '../../play/chew';
 import { STEP_MS, initialSession, sessionReducer } from '../../play/session';
 import type { Session, SessionAction } from '../../play/session';
 import { Board } from '../Board';
@@ -42,7 +43,7 @@ jest.mock('react-native-reanimated', () => {
     Easing: jest.requireActual('react-native-reanimated/src/Easing.ts').Easing,
     withTiming: jest.requireActual('react-native-reanimated/src/animation/timing.ts').withTiming,
     withDelay: jest.requireActual('react-native-reanimated/src/animation/delay.ts').withDelay,
-    // The real withSequence, wrapped so a test can see whether a chew started.
+    // The real withSequence, wrapped so a test can see whether munches started.
     withSequence: jest.fn((...a: unknown[]) => actualSequence(...a)),
     cancelAnimation: jest.requireActual('react-native-reanimated/src/animation/util.ts').cancelAnimation,
     useSharedValue: jest.requireActual('react-native-reanimated/src/hook/useSharedValue.ts')
@@ -90,6 +91,7 @@ function Harness({ level }: { level: Level; frame: number }) {
       cell={CELL}
       run={session.run}
       onRunEnd={onRunEnd}
+      munch={session.munch}
     />
   );
 }
@@ -120,16 +122,19 @@ async function flush(ms = 0) {
   await rerender();
 }
 
-const hostChildren = (n: TestInstance): TestInstance[] =>
-  n.children.filter((c): c is TestInstance => typeof c !== 'string');
-
-/** The head's dip in points: translateY of the second child of `sheep-N`. */
+/** The head's dip in points: translateY of the one view inside `sheep-N` that moves its head picture. */
 function head(i = 0): number {
   const sheep = root.container.queryAll((n) => n.props.testID === `sheep-${i}`);
   expect(sheep).toHaveLength(1);
-  const style = StyleSheet.flatten(hostChildren(sheep[0])[1].props.style);
-  const transform = (style.transform ?? []) as { translateY?: number }[];
-  const ys = transform.filter((t) => t.translateY !== undefined).map((t) => t.translateY!);
+  const pictures = sheep[0].queryAll((n) =>
+    [n.props.source].flat()[0]?.testUri?.endsWith('classic-thin-head.png'),
+  );
+  expect(pictures).toHaveLength(1);
+  const ys: number[] = [];
+  for (let n = pictures[0]; n !== sheep[0]; n = n.parent!) {
+    const transform = (StyleSheet.flatten(n.props.style)?.transform ?? []) as { translateY?: number }[];
+    ys.push(...transform.filter((t) => t.translateY !== undefined).map((t) => t.translateY!));
+  }
   expect(ys).toHaveLength(1);
   return ys[0];
 }
@@ -161,7 +166,7 @@ afterEach(async () => {
 });
 
 describe('the chew (AC2)', () => {
-  it('Sg.Gm right: two separate dips, one per bite, none past the depth, at rest after the run', async () => {
+  it('Sg.Gm right: two separate dips, one per bite, none past the depth; then munches, then rest', async () => {
     await open(synthetic(['Sg.Gm']));
     expect(head()).toBe(0);
     await send({ type: 'swipe', sheep: 0, dir: 'right' });
@@ -169,25 +174,54 @@ describe('the chew (AC2)', () => {
     expect(run.bites).toEqual([0, 2]);
     expect(run.cells * STEP_MS).toBe(280);
 
-    const samples = await sample(400);
+    const all = await sample(1100);
+    const samples = all.filter(([t]) => t < 280);
     const down = samples.filter(([, y]) => y > 0).map(([t]) => t);
-    // Dip 1 is planned at 42-112 ms and dip 2 at 182-252 ms; the first frame
-    // starts the animation, so allow one frame of lag on each side.
+    // Dip 1 is planned at 42-112 ms and dip 2 at 182-252 ms; allow one sample of lag.
     const inFirst = down.filter((t) => t >= 42 && t <= 128);
     const inSecond = down.filter((t) => t >= 182 && t <= 268);
     expect(inFirst.length).toBeGreaterThan(0);
     expect(inSecond.length).toBeGreaterThan(0);
     expect(down).toEqual([...inFirst, ...inSecond]);
-    // At rest between the dips and after the run.
+    // At rest between the dips and from the last dip to the end of the run.
     for (const [t, y] of samples) {
-      if ((t >= 144 && t <= 176) || t >= 280) expect([t, y]).toEqual([t, 0]);
+      if ((t >= 144 && t <= 176) || t >= 270) expect([t, y]).toEqual([t, 0]);
       expect(y).toBeGreaterThanOrEqual(0);
       expect(y).toBeLessThanOrEqual(DEPTH + 1e-9);
     }
     expect(Math.max(...samples.map(([, y]) => y))).toBeGreaterThan(DEPTH / 2);
+    // After the run: munches, deeper than a dip, over by 280 + 560 ms and a few frames.
+    const after = all.filter(([t]) => t >= 280);
+    const lowest = Math.max(...after.map(([, y]) => y));
+    expect(lowest).toBeGreaterThan(DEPTH);
+    expect(lowest).toBeLessThanOrEqual(MUNCH.depth * CELL + 1e-9);
+    for (const [t, y] of after) if (t >= 900) expect([t, y]).toEqual([t, 0]);
     expect(latest().run).toBeNull();
+    // The one sequence is the munches': the dips start no animation of their own.
     expect(reanimated.withSequence).toHaveBeenCalledTimes(1);
     expect(reanimated.withRepeat).not.toHaveBeenCalled();
+  });
+
+  it('a run of 5 bites: a dip in every step, the last one whole and over by the end of the run', async () => {
+    await open(synthetic(['Sggggg', 'g.....']));
+    await send({ type: 'swipe', sheep: 0, dir: 'right' });
+    expect(latest().run!.bites).toEqual([0, 1, 2, 3, 4]);
+    // Dips start 0.6 of a step in, so dip k is at its lowest 30 ms later. The last is
+    // squeezed into 0.4 of a step (28 ms), lowest at 322 + 12 ms.
+    const lowest: number[] = [];
+    let y = 0;
+    for (let t = 2; latest().run; t += 2) {
+      await flush(2);
+      if (!latest().run) break;
+      y = head();
+      expect(y).toBeLessThanOrEqual(DEPTH + 1e-9);
+      const k = Math.floor((t - 42) / STEP_MS);
+      if (k >= 0) lowest[k] = Math.max(lowest[k] ?? 0, y);
+    }
+    expect(lowest).toHaveLength(5);
+    for (const low of lowest) expect(low).toBeGreaterThan(DEPTH * 0.95);
+    // Nearly up again on the run's last frame: no jump when it ends.
+    expect(y).toBeLessThan(DEPTH * 0.1);
   });
 });
 
