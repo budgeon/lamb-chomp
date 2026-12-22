@@ -4,9 +4,10 @@
  *   npm run art:tiles
  *
  * Runs `docs/art/ink-and-wash/export_tiles.py`, lays its 32 drawings on one
- * sheet, takes one headless Chrome screenshot per scale, cuts the sheet into
- * PNGs and writes them with `manifest.json`. Nothing is written unless every
- * drawing passes the checks below.
+ * sheet, takes headless Chrome screenshots of it at each scale until two in a
+ * row are identical, cuts the sheet into PNGs and writes them with
+ * `manifest.json`. Nothing is written unless every drawing passes the checks
+ * below and matches itself across the three scales (`scripts/tileCapture.ts`).
  *
  * Needs Python 3 and Google Chrome (`CHROME_PATH` overrides the macOS path), so
  * it runs on a developer's Mac only. CI and Jest never run it: they compare the
@@ -20,6 +21,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 import { GROUND_KEYS, PIECE_KEYS, TILE, TILE_SCALES } from '../src/play/tiles';
+import { captureUntilStable, scaleProblems } from './tileCapture';
 
 const ROOT = resolve(__dirname, '..');
 const OUT = join(ROOT, 'assets/tiles');
@@ -73,8 +75,9 @@ function sheetHtml(names: string[], drawings: Record<string, string>): string {
   return `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}svg{position:absolute;overflow:hidden}</style>${svgs.join('')}`;
 }
 
-function screenshot(chrome: string, dir: string, page: string, rows: number, scale: number): PNG {
+function screenshot(chrome: string, dir: string, page: string, rows: number, scale: number): Buffer {
   const shot = join(dir, `sheet-${scale}.png`);
+  rmSync(shot, { force: true }); // or a launch that wrote nothing would look like a repeat
   execFileSync(
     chrome,
     [
@@ -84,6 +87,9 @@ function screenshot(chrome: string, dir: string, page: string, rows: number, sca
       '--no-first-run',
       '--force-color-profile=srgb',
       '--default-background-color=00000000',
+      // Asks Chrome to finish painting before it draws. A precaution only: the checks in
+      // tileCapture.ts are what keep a half-painted sheet out.
+      '--run-all-compositor-stages-before-draw',
       `--force-device-scale-factor=${scale}`,
       `--window-size=${SHEET_COLS * WIDTH},${rows * HEIGHT}`,
       `--user-data-dir=${join(dir, 'profile')}`,
@@ -92,7 +98,12 @@ function screenshot(chrome: string, dir: string, page: string, rows: number, sca
     ],
     { stdio: 'ignore', timeout: TIME_LIMIT_MS, killSignal: 'SIGKILL' },
   );
-  const sheet = PNG.sync.read(readFileSync(shot));
+  if (!existsSync(shot)) throw new Error(`Chrome wrote no screenshot at ${scale}x.`);
+  return readFileSync(shot);
+}
+
+function readSheet(data: Buffer, rows: number, scale: number): PNG {
+  const sheet = PNG.sync.read(data);
   const [w, h] = [SHEET_COLS * WIDTH * scale, rows * HEIGHT * scale];
   if (sheet.width !== w || sheet.height !== h) {
     throw new Error(`Sheet at ${scale}x is ${sheet.width} x ${sheet.height}, expected ${w} x ${h}.`);
@@ -122,24 +133,32 @@ function main(): void {
   const names = Object.keys(drawings).sort();
   const rows = Math.ceil(names.length / SHEET_COLS);
   const files = new Map<string, { data: Buffer; width: number; height: number }>();
+  const pictures = Object.fromEntries(names.map((name) => [name, {} as Record<1 | 2 | 3, PNG>]));
 
   const dir = mkdtempSync(join(tmpdir(), 'lamb-chomp-tiles-'));
   try {
     const page = join(dir, 'sheet.html');
     writeFileSync(page, sheetHtml(names, drawings));
     for (const scale of TILE_SCALES) {
-      const sheet = screenshot(chrome, dir, page, rows, scale);
+      const shot = captureUntilStable(() => screenshot(chrome, dir, page, rows, scale), `Sheet at ${scale}x`);
+      const sheet = readSheet(shot, rows, scale);
       const [width, height] = [WIDTH * scale, HEIGHT * scale];
       names.forEach((name, i) => {
         const file = `${name}${scale === 1 ? '' : `@${scale}x`}.png`;
         const png = new PNG({ width, height });
         PNG.bitblt(sheet, png, (i % SHEET_COLS) * width, Math.floor(i / SHEET_COLS) * height, width, height, 0, 0);
         checkDrawing(png, file);
+        pictures[name][scale] = png;
         files.set(file, { data: PNG.sync.write(png), width, height });
       });
     }
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+
+  const problems = names.flatMap((name) => scaleProblems(name, pictures[name]));
+  if (problems.length) {
+    throw new Error(`Incomplete tiles, nothing written. Run the command again.\n  ${problems.join('\n  ')}`);
   }
 
   const manifest = {

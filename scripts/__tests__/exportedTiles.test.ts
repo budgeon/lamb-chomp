@@ -13,6 +13,8 @@ import { LEVELS } from '../../src/game';
 import { cellSize } from '../../src/play/layout';
 import { previewCellSize } from '../../src/play/shopPreview';
 import { GROUND_KEYS, PIECE_KEYS, TILE, TILE_SCALES } from '../../src/play/tiles';
+import { MAX_CAPTURES, captureUntilStable, scaleProblems } from '../tileCapture';
+import type { Picture } from '../tileCapture';
 
 const ROOT = join(__dirname, '..', '..');
 const TILES = join(ROOT, 'assets', 'tiles');
@@ -66,6 +68,65 @@ describe('the pictures match the drawing script (AC20)', () => {
 
   it('was exported with the geometry the app uses', () => {
     expect(manifest.geometry).toEqual(TILE);
+  });
+});
+
+describe('every picture is complete at every scale (AC19, AC20)', () => {
+  const read = (name: string, scale: number): Picture => PNG.sync.read(readFileSync(join(TILES, fileName(name, scale))));
+  const readAll = (name: string) => ({ 1: read(name, 1), 2: read(name, 2), 3: read(name, 3) });
+
+  it('the 1x, 2x and 3x pictures of each drawing show the same thing', () => {
+    expect(names).toHaveLength(32);
+    expect(names.flatMap((name) => scaleProblems(name, readAll(name)))).toEqual([]);
+  });
+
+  /** A copy of `p`, transparent from (x, y) for w x h points. */
+  function erase(p: Picture, scale: number, x: number, y: number, w: number, h: number): Picture {
+    const data = Uint8Array.from(p.data);
+    for (let row = y * scale; row < (y + h) * scale; row++) {
+      data.fill(0, (row * p.width + x * scale) * 4, (row * p.width + (x + w) * scale) * 4);
+    }
+    return { width: p.width, height: p.height, data };
+  }
+
+  describe.each(TILE_SCALES)('rejects damage at %dx only', (scale) => {
+    it.each([
+      ['the bottom cut off, as a half-painted screenshot leaves it', 'trampled-flowerbed', 0, 43, 92, 56, /bottom edge/],
+      ['a 2 x 2 pt hole in the middle', 'summer-soil-0', 45, 51, 2, 2, /differ by/],
+    ] as const)('%s', (_what, name, x, y, w, h, message) => {
+      const good = readAll(name);
+      const bad = { ...good, [scale]: erase(good[scale], scale, x, y, w, h) };
+      expect(scaleProblems(name, bad).join('\n')).toMatch(message);
+    });
+  });
+});
+
+describe('a screenshot counts only when the next one is identical (AC19)', () => {
+  const run = (shots: string[]) => {
+    let taken = 0;
+    const capture = () => Buffer.from(shots[Math.min(taken++, shots.length - 1)]);
+    return { result: () => captureUntilStable(capture, 'Sheet').toString(), taken: () => taken };
+  };
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => warn.mockRestore());
+
+  it.each([
+    ['two good ones', ['good', 'good'], 2],
+    ['a bad first one', ['cut off', 'good', 'good'], 3],
+    ['a bad second one', ['good', 'cut off', 'good', 'good'], 4],
+  ])('%s', (_what, shots, taken) => {
+    const r = run(shots);
+    expect(r.result()).toBe('good');
+    expect(r.taken()).toBe(taken);
+  });
+
+  it('gives up when they never agree', () => {
+    const r = run(Array.from({ length: 20 }, (_, i) => `shot ${i}`));
+    expect(r.result).toThrow('no two captures in a row were the same');
+    expect(r.taken()).toBe(MAX_CAPTURES);
   });
 });
 
