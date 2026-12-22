@@ -1,0 +1,546 @@
+{
+  "command": "npm run art:fences",
+  "chrome": "159.0.8154.113",
+  "canvases": {
+    "timber-rails-back": {
+      "x": 0,
+      "y": -22,
+      "width": 580,
+      "height": 20,
+      "bleed": [
+        "left",
+        "right"
+      ]
+    },
+    "timber-rails-front": {
+      "x": 0,
+      "y": 2,
+      "width": 580,
+      "height": 20,
+      "bleed": [
+        "left",
+        "right"
+      ]
+    },
+    "timber-side": {
+      "x": -8,
+      "y": -6,
+      "width": 16,
+      "height": 580,
+      "bleed": [
+        "bottom"
+      ]
+    },
+    "timber-post-0": {
+      "x": -12,
+      "y": -28,
+      "width": 24,
+      "height": 32,
+      "bleed": []
+    },
+    "timber-post-1": {
+      "x": -12,
+      "y": -28,
+      "width": 24,
+      "height": 32,
+      "bleed": []
+    },
+    "timber-post-2": {
+      "x": -12,
+      "y": -28,
+      "width": 24,
+      "height": 32,
+      "bleed": []
+    },
+    "picket-rails": {
+      "x": 0,
+      "y": -18,
+      "width": 580,
+      "height": 18,
+      "bleed": [
+        "left",
+        "right"
+      ]
+    },
+    "picket-row": {
+      "x": -2,
+      "y": -24,
+      "width": 580,
+      "height": 27,
+      "bleed": []
+    },
+    "picket-row-tufts": {
+      "x": -2,
+      "y": -8,
+      "width": 580,
+      "height": 12,
+      "bleed": []
+    },
+    "picket-side-rail": {
+      "x": -5,
+      "y": -4,
+      "width": 10,
+      "height": 580,
+      "bleed": [
+        "bottom"
+      ]
+    },
+    "picket-side-0": {
+      "x": -7,
+      "y": -21,
+      "width": 14,
+      "height": 24,
+      "bleed": []
+    },
+    "picket-side-1": {
+      "x": -7,
+      "y": -21,
+      "width": 14,
+      "height": 24,
+      "bleed": []
+    },
+    "picket-side-2": {
+      "x": -7,
+      "y": -21,
+      "width": 14,
+      "height": 24,
+      "bleed": []
+    },
+    "picket-side-tuft": {
+      "x": -7,
+      "y": -9,
+      "width": 14,
+      "height": 12,
+      "bleed": []
+    },
+    "picket-post": {
+      "x": -10,
+      "y": -29,
+      "width": 20,
+      "height": 32,
+      "bleed": []
+    },
+    "hedge-row": {
+      "x": 0,
+      "y": -15,
+      "width": 580,
+      "height": 30,
+      "bleed": [
+        "left",
+        "right"
+      ]
+    },
+    "hedge-row-blooms": {
+      "x": -2,
+      "y": -13,
+      "width": 580,
+      "height": 24,
+      "bleed": []
+    },
+    "hedge-side": {
+      "x": -12,
+      "y": 0,
+      "width": 24,
+      "height": 580,
+      "bleed": [
+        "top",
+        "bottom"
+      ]
+    },
+    "hedge-side-blooms": {
+      "x": -10,
+      "y": -2,
+      "width": 20,
+      "height": 580,
+      "bleed": []
+    },
+    "hedge-corner-tl": {
+      "x": -25,
+      "y": -28,
+      "width": 30,
+      "height": 32,
+      "bleed": []
+    },
+    "hedge-corner-tr": {
+      "x": -5,
+      "y": -28,
+      "width": 30,
+      "height": 32,
+      "bleed": []
+    },
+    "hedge-corner-bl": {
+      "x": -25,
+      "y": -4,
+      "width": 30,
+      "height": 32,
+      "bleed": []
+    },
+    "hedge-corner-br": {
+      "x": -5,
+      "y": -4,
+      "width": 30,
+      "height": 32,
+      "bleed": []
+    }
+  },
+  "sources": {
+    "docs/art/ink-and-wash/export_fences.py": "615498812b5504918acd41a5a9db57f45a191197d7b69ab42fed7d3a4ff87be4",
+    "docs/art/ink-and-wash/fences.py": "f325dbc9d6993c82b7d3fab2377fbc44649b2fe98af6af7418327acc11fb3d4c",
+    "docs/art/ink-and-wash/ink_gen.py": "e024559310bf84a510deb552b9da017f17e5b233f1d6c0b5f21427d70ea92772",
+    "scripts/artExport.ts": "0753640934656d6200a8250dafbbe12f97f1a6c10d6a3a679a44051470d10475",
+    "scripts/export-fences.ts": "10cad08f66308e0abce928761f1fd50e3ab7dab6eb104baea57617c5f18a35b2"
+  },
+  "signatures": {
+    "verge": {
+      "fill": "#5d9b43",
+      "edge": "#3d793d"
+    }
+  },
+  "files": {
+    "hedge-corner-bl.png": {
+      "sha256": "510df3da1536233ead5316e6d28a2932d99f85dfa74b749e01a59e5d869e6486",
+      "width": 30,
+      "height": 32
+    },
+    "hedge-corner-bl@2x.png": {
+      "sha256": "a7c95b5a43d0993404273484589f4b25b5a5cba3615fe17c783519819fa333e0",
+      "width": 60,
+      "height": 64
+    },
+    "hedge-corner-bl@3x.png": {
+      "sha256": "683d2f2558a125a302e8c580c01ea5d3f7e6a253c9d908c1427405095b6e8826",
+      "width": 90,
+      "height": 96
+    },
+    "hedge-corner-br.png": {
+      "sha256": "4f378cedde52eaa83b1fc82e278fc76a790b6ec1e7be5f136ba43a8580515622",
+      "width": 30,
+      "height": 32
+    },
+    "hedge-corner-br@2x.png": {
+      "sha256": "50d9dc0acc7cbd6d3ed1239f5bce229bb91f9120e330fbe8ddcb5ee2956775a0",
+      "width": 60,
+      "height": 64
+    },
+    "hedge-corner-br@3x.png": {
+      "sha256": "f2888f9707af12821901181b132bf332088c28211a3d1ffc6aa052310b26141f",
+      "width": 90,
+      "height": 96
+    },
+    "hedge-corner-tl.png": {
+      "sha256": "5c507214d00b86a4197216ca56b3c13c678b6980d5ef44e232f8876be3e41653",
+      "width": 30,
+      "height": 32
+    },
+    "hedge-corner-tl@2x.png": {
+      "sha256": "28513ccbe30815ecb8d55c6a4c86b99a95ab315bc100c9f19509e0def7da91a2",
+      "width": 60,
+      "height": 64
+    },
+    "hedge-corner-tl@3x.png": {
+      "sha256": "9e84a85141e9acffff8478334f131ae298f4ec375de60adf46a939025017512d",
+      "width": 90,
+      "height": 96
+    },
+    "hedge-corner-tr.png": {
+      "sha256": "b5bc0402562bae69e4bf9df3fbea935058db14871b19077a51552185f39afed1",
+      "width": 30,
+      "height": 32
+    },
+    "hedge-corner-tr@2x.png": {
+      "sha256": "c37910d5d012ae509d4c538487934d771282591f8dc878c326880f66dc92f358",
+      "width": 60,
+      "height": 64
+    },
+    "hedge-corner-tr@3x.png": {
+      "sha256": "250e518d536093f2b6f25e4ab83fab6f7c247af4bd1b474252e49f1225492f4e",
+      "width": 90,
+      "height": 96
+    },
+    "hedge-row-blooms.png": {
+      "sha256": "6c505abe3fa6ee7911f5249016a4ed1cc66c1b93d6b8aa80d5d0ac6001ec18d0",
+      "width": 580,
+      "height": 24
+    },
+    "hedge-row-blooms@2x.png": {
+      "sha256": "692da07ab748b83218c3c1a75ddb844377d05f7f251a4def9d6b5564d7f057c4",
+      "width": 1160,
+      "height": 48
+    },
+    "hedge-row-blooms@3x.png": {
+      "sha256": "9a75ff2ad71c569c23ceb63e93cb1fcfa8be005992bdc14c43b7afe4143b37dd",
+      "width": 1740,
+      "height": 72
+    },
+    "hedge-row.png": {
+      "sha256": "bb518cd86be22fbc0258ca5f538c2e6f0b732aaccf5c9100867c8b47a9de5978",
+      "width": 580,
+      "height": 30
+    },
+    "hedge-row@2x.png": {
+      "sha256": "ede8d11e9d0573a5bfcb9f468667acbb8e7758afddce9729f3a2f5d2e5c034bd",
+      "width": 1160,
+      "height": 60
+    },
+    "hedge-row@3x.png": {
+      "sha256": "ae2fcb88675d19891eb9de3037fdf7bfd37faa2fe29b5909ecbcbbf42a030b37",
+      "width": 1740,
+      "height": 90
+    },
+    "hedge-side-blooms.png": {
+      "sha256": "7062f707c1644a3fd1eb44dc6f39d37ba149e0d8c4ade0f0052165e64187997d",
+      "width": 20,
+      "height": 580
+    },
+    "hedge-side-blooms@2x.png": {
+      "sha256": "1b5cb26ff65158fed5bbc22cfa3ca84fde3a02ecb65f2e417c2214121a5f430c",
+      "width": 40,
+      "height": 1160
+    },
+    "hedge-side-blooms@3x.png": {
+      "sha256": "c03c14dd69c2b1026cbf7dd82756d9393fd900036c5344949b3814b8fb582375",
+      "width": 60,
+      "height": 1740
+    },
+    "hedge-side.png": {
+      "sha256": "4fb5b783d5d224b8fd86b13ffc5fabdbdf312f9876863817244829dd6c18c24c",
+      "width": 24,
+      "height": 580
+    },
+    "hedge-side@2x.png": {
+      "sha256": "e5743f7c8ff29291b0ec2793226241356a6a9471cf80ad3bf68fff545873a1a2",
+      "width": 48,
+      "height": 1160
+    },
+    "hedge-side@3x.png": {
+      "sha256": "950bd3b833b0fa3c94bebac2b0040d68b34a93293c118c8bb133927c5175760c",
+      "width": 72,
+      "height": 1740
+    },
+    "picket-post.png": {
+      "sha256": "09f045e100b532ce72e1ac98ae78f5871e8cd9d014f829c7383c598437eafa02",
+      "width": 20,
+      "height": 32
+    },
+    "picket-post@2x.png": {
+      "sha256": "048191711cf858469147c380ef44f3a060e2febb7bf6caac5a583d4a688ed415",
+      "width": 40,
+      "height": 64
+    },
+    "picket-post@3x.png": {
+      "sha256": "c9b32199df9f427f6e4fee0ed102b92d3e5b27bc7ed7628d064f283c3326a7e6",
+      "width": 60,
+      "height": 96
+    },
+    "picket-rails.png": {
+      "sha256": "08c4ecf784f98336bf74460014dde9c7367aada682368bc1c1385cb218da8e1d",
+      "width": 580,
+      "height": 18
+    },
+    "picket-rails@2x.png": {
+      "sha256": "0facc450c8da51444decb666f6f3078cd693a03b20fb3efba03150a0dfe4ee0c",
+      "width": 1160,
+      "height": 36
+    },
+    "picket-rails@3x.png": {
+      "sha256": "be0c01360630235a52ff983346f5d09d541bebb473a88627d546e225623fa9eb",
+      "width": 1740,
+      "height": 54
+    },
+    "picket-row-tufts.png": {
+      "sha256": "ec50cb769150df529423c87837765ee0dd33981bd0375a2c3f22ade060ec5acd",
+      "width": 580,
+      "height": 12
+    },
+    "picket-row-tufts@2x.png": {
+      "sha256": "6dc993d249728e458914a4b5895a1aaa12f4b62d79dc5ed936641e0fd554dd8a",
+      "width": 1160,
+      "height": 24
+    },
+    "picket-row-tufts@3x.png": {
+      "sha256": "5a0bd193972ad6debb73c02afaae0af7c01a29ecf151ed07454f5669e6521a0f",
+      "width": 1740,
+      "height": 36
+    },
+    "picket-row.png": {
+      "sha256": "de7832302d3786d48a15cb4f9797d46020a4a521ebb770b98973b6b26be0fd5d",
+      "width": 580,
+      "height": 27
+    },
+    "picket-row@2x.png": {
+      "sha256": "180c7b32fe6f8352b501e7c9a0f8e6a8ad229432aac1e12d5184fcc3095c9b24",
+      "width": 1160,
+      "height": 54
+    },
+    "picket-row@3x.png": {
+      "sha256": "9da103040f2e665471a8d8d372ee575cef97eec69c083d7d8316bd4890a20fce",
+      "width": 1740,
+      "height": 81
+    },
+    "picket-side-0.png": {
+      "sha256": "2a7be1ab76f57a2113e6807b8c3e411a1463221cd8ec2220ed85e2b07511b8cf",
+      "width": 14,
+      "height": 24
+    },
+    "picket-side-0@2x.png": {
+      "sha256": "e8fc9165076090ebfc0da9c8b497b2f0213481e77760a75897aa33e4602ad5ab",
+      "width": 28,
+      "height": 48
+    },
+    "picket-side-0@3x.png": {
+      "sha256": "aa89308a324181afad1496ad26d975272b9df99c156b93f53e858ae5e35cdc88",
+      "width": 42,
+      "height": 72
+    },
+    "picket-side-1.png": {
+      "sha256": "71a467f8524875e0f13f1004820f46842b73c672d50281a8cd96f02901d08c3b",
+      "width": 14,
+      "height": 24
+    },
+    "picket-side-1@2x.png": {
+      "sha256": "6ca4bfcb38700660e097c8e60efeb643760e343586629329fad46de10c32fb0b",
+      "width": 28,
+      "height": 48
+    },
+    "picket-side-1@3x.png": {
+      "sha256": "02f3ba49bfd7e5f30dded279fdf84a1ceb6e089a88d6eeb0b519acbcf1f5c8a2",
+      "width": 42,
+      "height": 72
+    },
+    "picket-side-2.png": {
+      "sha256": "9bbfef55f19be902f10298458e925293b6375ba1f3609ebad285fe70b75bacf5",
+      "width": 14,
+      "height": 24
+    },
+    "picket-side-2@2x.png": {
+      "sha256": "cae29bfaf754e482f5a7feb6541454a2b5b24e273e72dd4ef113517924a93c68",
+      "width": 28,
+      "height": 48
+    },
+    "picket-side-2@3x.png": {
+      "sha256": "50dfaebc291a4711a62d6f3c99dfaa4f17e2bc241f4b633f621fb6605ebe6cff",
+      "width": 42,
+      "height": 72
+    },
+    "picket-side-rail.png": {
+      "sha256": "0ceb02e1a8a042b6f155ddfb7a70aa77d215a186ba5e3a859a6a204b9af205d7",
+      "width": 10,
+      "height": 580
+    },
+    "picket-side-rail@2x.png": {
+      "sha256": "d955c5fc0da27dee2725a17ac8bb44d15bf8d0129704797b7fc03408be571362",
+      "width": 20,
+      "height": 1160
+    },
+    "picket-side-rail@3x.png": {
+      "sha256": "488160f6d74749fa9efb5b19e467455b7ffcfd1e91f72a8df3ef5ab86b61ff43",
+      "width": 30,
+      "height": 1740
+    },
+    "picket-side-tuft.png": {
+      "sha256": "01bbc56d85669a6fe4371ca7f4161d2925299c035ba0a226c773f3a4105cac3c",
+      "width": 14,
+      "height": 12
+    },
+    "picket-side-tuft@2x.png": {
+      "sha256": "259920a932e4bc4f996a9dc3d0a4210856bd9364a39ded3682e7a5f86518ba20",
+      "width": 28,
+      "height": 24
+    },
+    "picket-side-tuft@3x.png": {
+      "sha256": "f694bea69aea760cd50e2706098adbe7fb8df076dae1a3fbf1d489d765aa7c15",
+      "width": 42,
+      "height": 36
+    },
+    "timber-post-0.png": {
+      "sha256": "eef51a7ea5ddaa8b4445df64c919ec138850fd42e747e58bf59f514b6d016b77",
+      "width": 24,
+      "height": 32
+    },
+    "timber-post-0@2x.png": {
+      "sha256": "6bbc1aba607dff75c7dec136c714d076ea0ddd9827bd40154440dd4cdae71734",
+      "width": 48,
+      "height": 64
+    },
+    "timber-post-0@3x.png": {
+      "sha256": "5acebe6284211f296a1f26742c490d0c7a49c95bc873e2000237329b95cb3155",
+      "width": 72,
+      "height": 96
+    },
+    "timber-post-1.png": {
+      "sha256": "c233fb79970e19321bbddce8bfce144bbce5484615b3e8a09bc1b6d1cdab16cc",
+      "width": 24,
+      "height": 32
+    },
+    "timber-post-1@2x.png": {
+      "sha256": "56632f3511461b57c83ffb6b22840c35921a358f122b7b5ccbddd7f087e5773f",
+      "width": 48,
+      "height": 64
+    },
+    "timber-post-1@3x.png": {
+      "sha256": "d18743a15fd670731d59e3f3185b4f534d621e1c432de06649f5d3ca857045f9",
+      "width": 72,
+      "height": 96
+    },
+    "timber-post-2.png": {
+      "sha256": "5b0f4466abfbac08adaf9c17580629efa9ba5da60cb22926d983d89c5998774d",
+      "width": 24,
+      "height": 32
+    },
+    "timber-post-2@2x.png": {
+      "sha256": "2c7405cb9e4232ee3b2288239dde5d0ce30cc75a265207465c90a1a9686ef7ee",
+      "width": 48,
+      "height": 64
+    },
+    "timber-post-2@3x.png": {
+      "sha256": "8266fce262682fbd4cb8eebed2921640186cc5660a7863c3b37a412ab2894032",
+      "width": 72,
+      "height": 96
+    },
+    "timber-rails-back.png": {
+      "sha256": "88dc61dbef831c819e7ccb67e3e0eb4fd1568c35f9c31b0de2f4f80bbf1512c5",
+      "width": 580,
+      "height": 20
+    },
+    "timber-rails-back@2x.png": {
+      "sha256": "18c01664a9787860ec5e1fe22fb2a692c6154cc2fda5f58a966abc5c7ffe6037",
+      "width": 1160,
+      "height": 40
+    },
+    "timber-rails-back@3x.png": {
+      "sha256": "46563680b32d115277c13d3ac1e9939d8c38df4153be33dbcd0b442f740e3b71",
+      "width": 1740,
+      "height": 60
+    },
+    "timber-rails-front.png": {
+      "sha256": "604349c1f37f30436ebd271b92a46ad5c4e6b0bb47427f214f89459a53dcd1cf",
+      "width": 580,
+      "height": 20
+    },
+    "timber-rails-front@2x.png": {
+      "sha256": "ed491d73159cf302c340042f487f7ad41c2cae625b8cf964db53822d7a6c5935",
+      "width": 1160,
+      "height": 40
+    },
+    "timber-rails-front@3x.png": {
+      "sha256": "1ec824ff2ae5d1a11381a126d96e05645cf93ad4d14933afe9db1e7331b20c85",
+      "width": 1740,
+      "height": 60
+    },
+    "timber-side.png": {
+      "sha256": "10882bd37de2549ca45035960dee51afcbf8daba1f696d2ffb8bb146917aec5d",
+      "width": 16,
+      "height": 580
+    },
+    "timber-side@2x.png": {
+      "sha256": "d0388aff4f0c9950e6b4c864a5ec790acc1293fff4c7a1bd38b7a8d288492db6",
+      "width": 32,
+      "height": 1160
+    },
+    "timber-side@3x.png": {
+      "sha256": "1bf4e672fd438ff7851007b466a9ea6570e71a595635bf45135ff4a779c7f8c1",
+      "width": 48,
+      "height": 1740
+    }
+  }
+}
