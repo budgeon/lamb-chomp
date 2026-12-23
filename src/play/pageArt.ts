@@ -70,10 +70,9 @@ const SHADE_TO = 0.6;
  * The page in paint order, clipped to the window. `hz` is the horizon's distance
  * from the top. `fontScale` is the system text size.
  *
- * The sun shows only where it stands clear of the text: at the default text size,
- * in a window at least as wide as an iPhone SE's. With larger text or in a narrower
- * window "SHEPHERD'S BEST" reaches it; with smaller text the horizon rises and takes
- * it up into "Field N". The trees stay clear in all of these.
+ * The sun shows only at the default text size, in a window at least 375 pt wide.
+ * Elsewhere text can reach it on some phones, so one simple rule leaves it out on all
+ * of them, even where it would be clear. The trees stay clear in all of these.
  */
 export function pageLayout(win: PageWindow, hz: number, scale: number, fontScale = 1): (Placed<PagePart> | Fill)[] {
   const px = (points: number) => Math.round(points * scale) / scale;

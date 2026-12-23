@@ -29,6 +29,7 @@ import { levelById, levelIndex } from '../../game/__testutils__/levels';
 import { defaultProgress, recordClear } from '../../play/progress';
 import type { ClearOutcome, Progress } from '../../play/progress';
 import type { Run } from '../../play/session';
+import { textOf as readText } from '../__testutils__/glyphs';
 import { FieldScreen } from '../FieldScreen';
 
 // Capture the paddock gesture FieldScreen creates, without changing it. FieldScreen
@@ -101,15 +102,8 @@ function byTestID(id: string): TestInstance {
   return found[0];
 }
 
-function textOf(id: string): string {
-  const parts: string[] = [];
-  const walk = (n: TestInstance | string) => {
-    if (typeof n === 'string') parts.push(n);
-    else n.children.forEach(walk);
-  };
-  walk(byTestID(id));
-  return parts.join('');
-}
+/** The stars are pictures; the helper reads them as the characters they stand for. */
+const textOf = (id: string): string => readText(byTestID(id));
 
 const label = (id: string): string => byTestID(id).props.accessibilityLabel;
 const flatStyle = (id: string) => StyleSheet.flatten(byTestID(id).props.style);

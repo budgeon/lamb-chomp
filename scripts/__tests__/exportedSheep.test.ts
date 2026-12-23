@@ -12,7 +12,7 @@ import manifest from '../../assets/sheep/manifest.json';
 import { LEVELS } from '../../src/game';
 import { cellSize } from '../../src/play/layout';
 import { HEAD_CENTRE, SHEEP, SHEEP_DRAWINGS } from '../../src/play/sheepArt';
-import { previewCellSize } from '../../src/play/shopPreview';
+import { SWATCH, confirmCellSize, previewCellSize } from '../../src/play/shopPreview';
 import { TILE_SCALES } from '../../src/play/tiles';
 import { checkDrawing } from '../artExport';
 import { scaleProblems } from '../tileCapture';
@@ -144,9 +144,7 @@ describe('the pictures are sharp at every size, and small (AC19)', () => {
     ['Pro Max', 440, 956],
   ])('%s: no Shop preview or swatch shows a sheep larger than the picture', (_device, w, h) => {
     const preview = previewCellSize(w, h);
-    const confirm = Math.max(20, Math.round(preview * 0.7)); // as in Shop.tsx
-    const swatch = 32; // as in Shop.tsx
-    expect(Math.max(preview, confirm, swatch)).toBeLessThanOrEqual(SHEEP.cell);
+    expect(Math.max(preview, confirmCellSize(preview), SWATCH)).toBeLessThanOrEqual(SHEEP.cell);
   });
 
   it('all the pictures together are under 1 MB', () => {

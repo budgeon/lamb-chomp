@@ -21,6 +21,7 @@ import { LEVELS } from '../../game';
 import type { Level } from '../../game';
 import { defaultProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
+import { textOf } from '../__testutils__/glyphs';
 import { FieldList, tileLabel } from '../FieldList';
 
 // The real SafeAreaProvider renders nothing until it has native window metrics;
@@ -120,10 +121,8 @@ function render(progress: Progress, levels: readonly Level[] = LEVELS) {
   });
 }
 
-const visibleTexts = (): string[] =>
-  root.container
-    .queryAll((n) => n.type === 'Text')
-    .flatMap((n) => n.children.filter((c): c is string => typeof c === 'string'));
+/** The whole text of every view, with drawn stars as `★` and `☆` (`textOf`). */
+const visibleTexts = (): string[] => root.container.queryAll(() => true).map(textOf);
 
 afterEach(() => {
   act(() => root.unmount());
@@ -369,8 +368,8 @@ describe('FieldList world groups', () => {
       // The wrapper took the header's style; the header itself keeps its role and label.
       expect(header.props.accessibilityRole).toBe('header');
       expect(StyleSheet.flatten(header.props.style)).toEqual({ flex: 1 });
-      const texts = header.queryAll((n) => n.type === 'Text');
-      const textOf = (n: TestInstance) => n.children.filter((c) => typeof c === 'string').join('');
+      // The star is a picture, so the stars text is a view: the outermost with exactly this text.
+      const texts = header.queryAll(() => true);
       const titleText = texts.find((n) => textOf(n) === title);
       const starsText = texts.find((n) => textOf(n) === stars);
       if (!titleText || !starsText) throw new Error(`missing header texts in ${id}`);

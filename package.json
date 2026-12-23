@@ -5,6 +5,7 @@
   "dependencies": {
     "expo": "~58.1.0",
     "expo-file-system": "58.0.15",
+    "expo-font": "~58.0.12",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
     "react-native": "0.88.1",
@@ -44,7 +45,8 @@
     "art:tiles": "tsx scripts/export-tiles.ts",
     "art:sheep": "tsx scripts/export-sheep.ts",
     "art:fences": "tsx scripts/export-fences.ts",
-    "art:page": "tsx scripts/export-page.ts"
+    "art:page": "tsx scripts/export-page.ts",
+    "art:ui": "tsx scripts/export-ui.ts"
   },
   "private": true,
   "jest": {

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Level } from '../game';
 import { isUnlocked } from '../play/progress';
 import type { FieldBest, Progress } from '../play/progress';
+import { WORLD_TITLE_LIMIT } from '../play/textLayout';
+import { PANEL_SAFE } from '../play/uiArt';
 import {
   groupByWorld,
   groupStars,
@@ -15,8 +17,14 @@ import {
   worldStarsText,
   worldTitle,
 } from '../play/worlds';
-import { palette } from '../theme/palette';
+import { palette, panelInk } from '../theme/palette';
 import { starGlyphs } from './ClearedCard';
+import { Rule } from './Drawing';
+import { GlyphText } from './GlyphText';
+import { InkButton } from './InkButton';
+import { InkText, useTextScale } from './InkText';
+import { PRESSED_STYLE, Panel } from './Panel';
+import { TopBar } from './TopBar';
 
 interface Props {
   levels: readonly Level[];
@@ -32,6 +40,26 @@ interface Props {
 }
 
 const PER_ROW = 4;
+/** Margin at the sides, and the gap between tiles and rows. */
+const SIDE = 16;
+const GAP = 12;
+
+/** Heights and font sizes in a tile at the default text size; the heights follow the text size. */
+const TILE = {
+  /** A tile is square, but never lower than its content needs. */
+  min: 76,
+  /** Room above a cleared tile's number (as `PANEL_SAFE`), and above an open or locked one's. */
+  above: { cleared: 8, other: 13 },
+  /** In a tile higher than this (iPad) the content moves down, towards the middle. */
+  roomy: 100,
+  number: { cleared: 24, other: 30 },
+  status: 16,
+  pill: 17.5,
+} as const;
+/** Height of a world header at the default text size: at least a 44 pt row. */
+const WORLD_HEADER = 44;
+/** The middle of the line under a world's title, above the header's bottom edge. */
+const RULE_ABOVE = 4;
 
 /** The tile's accessibility label (AC10). */
 export function tileLabel(n: number, best: FieldBest | undefined, unlocked: boolean): string {
@@ -39,6 +67,94 @@ export function tileLabel(n: number, best: FieldBest | undefined, unlocked: bool
     return `Field ${n}, ${best.stars} of 3 stars${best.badge ? ", shepherd's best" : ''}`;
   }
   return unlocked ? `Field ${n}, not cleared` : `Field ${n}, locked`;
+}
+
+/** One field. Memoised: the list renders again on opening and under the Shop, the 100 tiles only when they change. */
+const Tile = memo(function Tile({
+  index,
+  best,
+  unlocked,
+  onOpen,
+}: {
+  index: number;
+  best: FieldBest | undefined;
+  unlocked: boolean;
+  onOpen: (index: number) => void;
+}) {
+  const { width } = useWindowDimensions();
+  const k = useTextScale();
+  const grown = Math.max(1, k);
+  const height = Math.max((width - 2 * SIDE - (PER_ROW - 1) * GAP) / PER_ROW, TILE.min * grown);
+  const n = index + 1;
+  const kind = best ? 'cleared' : 'other';
+  const variant = best ? 'tile-cream' : unlocked ? 'tile-butter' : 'tile-locked';
+  const color = panelInk(variant);
+  const above = TILE.above[kind] * grown + Math.max(0, height - TILE.roomy * grown) / 2;
+  return (
+    <InkButton
+      testID={`field-tile-${n}`}
+      accessibilityLabel={tileLabel(n, best, unlocked)}
+      accessibilityState={{ disabled: !unlocked }}
+      disabled={!unlocked}
+      onPress={() => onOpen(index)}
+      variant={variant}
+      style={{ flex: 1, height, justifyContent: 'flex-start' }}
+      contentStyle={[styles.tileContent, { paddingTop: above }]}
+    >
+      <View style={[styles.line, { height: TILE.number[kind] * k }]}>
+        <InkText font="brush" size={variant === 'tile-butter' ? 32 : 28} color={color} numberOfLines={1}>
+          {String(n)}
+        </InkText>
+      </View>
+      {best ? (
+        <GlyphText text={starGlyphs(best.stars)} font="hand" size={14.5} />
+      ) : (
+        <View style={[styles.line, { height: TILE.status * k }]}>
+          <InkText font="hand" size={unlocked ? 14 : 12.5} color={color} numberOfLines={1}>
+            {unlocked ? 'Play' : 'Locked'}
+          </InkText>
+        </View>
+      )}
+      {best?.badge ? (
+        <View style={[styles.line, styles.badge, { height: TILE.pill * grown }]}>
+          <Panel variant="pill" />
+          <InkText font="brush" size={13.5} numberOfLines={1}>
+            Best!
+          </InkText>
+        </View>
+      ) : null}
+    </InkButton>
+  );
+});
+
+/** The balance and the way to the Shop. Its pressed look is its own state, so a press does not render the list. */
+function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => void }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <View style={styles.coinPill}>
+      <Panel variant="butter" pressed={pressed} />
+      <InkText
+        testID="coin-balance"
+        accessibilityLabel={`${coins} coins`}
+        font="brush"
+        size={19}
+        style={[styles.coins, pressed && PRESSED_STYLE]}
+        numberOfLines={1}
+      >
+        {`${coins} coins`}
+      </InkText>
+      <Pressable
+        testID="shop-button"
+        accessibilityRole="button"
+        accessibilityLabel={`Shop, ${coins} coins`}
+        onPress={onOpenShop}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        hitSlop={8}
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
+  );
 }
 
 /**
@@ -74,6 +190,8 @@ export function tileLabel(n: number, best: FieldBest | undefined, unlocked: bool
 export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false }: Props) {
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + 16;
+  // Set here and not by the font, so a pinned header always hides the same strip.
+  const headerHeight = WORLD_HEADER * Math.max(1, useTextScale(WORLD_TITLE_LIMIT));
 
   // The last open field: the list opens on its world.
   let lastOpen = 0;
@@ -162,31 +280,15 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
   };
 
   const renderTile = (i: number) => {
-    const level = levels[i];
-    const n = i + 1;
-    const best = Object.prototype.hasOwnProperty.call(progress.fields, level.id)
-      ? progress.fields[level.id]
-      : undefined;
-    const unlocked = isUnlocked(progress, levels, i);
+    const { id } = levels[i];
     return (
-      <Pressable
-        key={level.id}
-        testID={`field-tile-${n}`}
-        accessibilityRole="button"
-        accessibilityLabel={tileLabel(n, best, unlocked)}
-        accessibilityState={{ disabled: !unlocked }}
-        disabled={!unlocked}
-        onPress={() => onOpenField(i)}
-        style={[styles.tile, !unlocked && styles.tileLocked]}
-      >
-        <Text style={[styles.number, !unlocked && styles.dim]}>{String(n)}</Text>
-        {best ? (
-          <Text style={styles.stars}>{starGlyphs(best.stars)}</Text>
-        ) : (
-          <Text style={styles.status}>{unlocked ? 'Play' : 'Locked'}</Text>
-        )}
-        {best?.badge ? <Text style={styles.badge}>Best!</Text> : null}
-      </Pressable>
+      <Tile
+        key={id}
+        index={i}
+        best={Object.prototype.hasOwnProperty.call(progress.fields, id) ? progress.fields[id] : undefined}
+        unlocked={isUnlocked(progress, levels, i)}
+        onOpen={onOpenField}
+      />
     );
   };
 
@@ -205,18 +307,19 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
         accessible
         accessibilityRole="header"
         accessibilityLabel={worldHeaderLabel(group.world, stars, total)}
-        style={styles.worldHeader}
+        style={[styles.worldHeader, { height: headerHeight }]}
         onLayout={isTarget ? onTargetHeaderLayout : undefined}
       >
         {/* The row layout lives on this inner View: RN's sticky-header wrapper
             moves the header's own style onto the wrapper and gives the header
             only `flex: 1`, so a row style on the header would be lost. */}
         <View style={styles.worldHeaderRow}>
-          <Text style={styles.worldTitle} numberOfLines={1}>
+          <InkText font="brush" size={24} max={WORLD_TITLE_LIMIT} style={styles.worldTitle} numberOfLines={1}>
             {worldTitle(group.world)}
-          </Text>
-          <Text style={styles.worldStars}>{worldStarsText(stars, total)}</Text>
+          </InkText>
+          <GlyphText text={worldStarsText(stars, total)} font="hand" size={16} style={styles.worldStars} />
         </View>
+        <Rule y={headerHeight - RULE_ABOVE} />
       </View>,
     );
     for (let k = 0; k < group.indices.length; k += PER_ROW) {
@@ -243,44 +346,11 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
       accessibilityViewIsModal
       accessibilityElementsHidden={covered}
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
-      style={[
-        styles.root,
-        { paddingTop: insets.top + 14 },
-      ]}
+      style={styles.root}
     >
-      <View style={styles.header}>
-        <Pressable
-          testID="field-list-back"
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          hitSlop={8}
-          style={styles.back}
-        >
-          <Text style={styles.backText}>‹ Back</Text>
-        </Pressable>
-        <Text style={styles.title} accessibilityRole="header">
-          Fields
-        </Text>
-        <View style={styles.coinPill}>
-          <Text
-            testID="coin-balance"
-            accessibilityLabel={`${progress.coins} coins`}
-            style={styles.coins}
-            numberOfLines={1}
-          >
-            {`${progress.coins} coins`}
-          </Text>
-          <Pressable
-            testID="shop-button"
-            accessibilityRole="button"
-            accessibilityLabel={`Shop, ${progress.coins} coins`}
-            onPress={onOpenShop}
-            hitSlop={8}
-            style={styles.shopButton}
-          />
-        </View>
-      </View>
+      <TopBar heading="fields" backTestID="field-list-back" onBack={onBack}>
+        <CoinPill coins={progress.coins} onOpenShop={onOpenShop} />
+      </TopBar>
 
       <ScrollView
         ref={scrollRef}
@@ -333,9 +403,6 @@ function syncStickyHeaders(scroll: ScrollViewInstance | null, y: number): void {
   responder?._scrollAnimatedValue?.setValue?.(y);
 }
 
-/** Prototype `.controls .btn` background, as in FieldScreen. */
-const BUTTON_BG = '#1f4d41';
-
 const styles = StyleSheet.create({
   root: {
     position: 'absolute',
@@ -343,131 +410,67 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: palette.page,
-    paddingHorizontal: 16,
-    gap: 18,
+    backgroundColor: palette.paperGreen,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  back: {
-    minHeight: 44,
-    minWidth: 72,
-    justifyContent: 'center',
-  },
-  backText: {
-    color: palette.butter,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  title: {
-    color: palette.butter,
-    fontSize: 28,
-    fontWeight: '900',
-  },
-  // The coin pill: a button-like shape around the balance. Its full-size
-  // invisible `shop-button` takes the taps (see the component comment).
   coinPill: {
-    minWidth: 72,
-    minHeight: 36,
-    borderRadius: 999,
-    paddingHorizontal: 12,
+    height: 40,
+    minWidth: 96,
+    paddingHorizontal: PANEL_SAFE.butter.x,
     justifyContent: 'center',
-    backgroundColor: BUTTON_BG,
-  },
-  shopButton: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: 999,
   },
   coins: {
     textAlign: 'center',
-    color: palette.wool,
-    fontSize: 15,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
+  // As wide as the window: it cuts off what leaves it, and the tiles' ink and shadow
+  // reach a little outside their boxes. It starts below the ink line of the top bar
+  // (`STRIP_LINE_REACH`), so a pinned header never covers that line.
   scroll: {
     flex: 1,
+    marginTop: 8,
   },
   grid: {
-    gap: 12,
+    gap: GAP,
   },
   // The sticky child. With stickyHeaderIndices RN applies this style to the
   // sticky wrapper (ScrollViewStickyHeader), not to the header View itself.
   worldHeader: {
-    minHeight: 44,
-    // Opaque, so a pinned header hides the tiles scrolling under it.
-    backgroundColor: palette.page,
+    paddingHorizontal: SIDE,
+    // Opaque, so a pinned header hides the tiles scrolling under it; as wide as the
+    // window, so it hides their ink in the margins too.
+    backgroundColor: palette.paperGreen,
   },
   worldHeaderRow: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 8,
   },
   worldTitle: {
     flexShrink: 1,
-    color: palette.butter,
-    fontSize: 17,
-    fontWeight: '800',
   },
   worldStars: {
     flexShrink: 0,
-    color: palette.wool,
-    fontSize: 15,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   row: {
     flexDirection: 'row',
-    gap: 12,
+    gap: GAP,
+    paddingHorizontal: SIDE,
   },
-  tile: {
-    flex: 1,
-    aspectRatio: 1,
-    borderRadius: 14,
-    backgroundColor: BUTTON_BG,
-    alignItems: 'center',
-    justifyContent: 'center',
+  tileContent: {
+    flexDirection: 'column',
+    justifyContent: 'flex-start',
     gap: 2,
-  },
-  tileLocked: {
-    opacity: 0.45,
   },
   tileGap: {
     flex: 1,
   },
-  number: {
-    color: palette.wool,
-    fontSize: 24,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  dim: {
-    color: palette.woolDim,
-  },
-  stars: {
-    color: palette.butter,
-    fontSize: 14,
-    letterSpacing: 1,
-  },
-  status: {
-    color: palette.woolDim,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+  // A row of set height. The font's own line is higher; it is centred and loses no ink.
+  line: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   badge: {
-    color: palette.ink,
-    backgroundColor: palette.butter,
-    borderRadius: 999,
-    overflow: 'hidden',
-    paddingHorizontal: 6,
-    fontSize: 10,
-    fontWeight: '800',
+    paddingHorizontal: PANEL_SAFE.pill.x,
   },
 });

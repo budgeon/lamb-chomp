@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { HostInstance, LayoutChangeEvent } from 'react-native';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,12 +15,27 @@ import type { ClearOutcome, FieldBest } from '../play/progress';
 import { gestureAction, sheepAt } from '../play/selection';
 import { initialSession, sessionReducer } from '../play/session';
 import { sheepPoses } from '../play/sheepPose';
+import {
+  CONTROLS_ROW,
+  FAILED_TITLE,
+  FIELD_BUTTON,
+  FIELD_TEXT,
+  HINT_DROP,
+  HINT_MIN,
+  HINT_TEXT,
+  TITLE_ROW,
+  headerRows,
+  starDrop,
+} from '../play/textLayout';
 import { STARTER_LOOK } from '../theme/cosmetics';
 import type { Look } from '../theme/cosmetics';
-import { palette } from '../theme/palette';
 import { Board } from './Board';
 import { ClearedCard, starGlyphs } from './ClearedCard';
 import { FinishCard, FinishWash, useFinishReducedMotion } from './Finish';
+import { GlyphText } from './GlyphText';
+import { Heading } from './Heading';
+import { InkButton } from './InkButton';
+import { InkText, useTextScale } from './InkText';
 
 interface Props {
   level: Level;
@@ -54,6 +69,9 @@ interface Props {
  * and button presses. The bar sits outside the GestureDetector, so a button press
  * is never seen by the paddock gesture and never becomes a swipe or a tap.
  * The screen has no background: App draws the dawn page behind it (`Page.tsx`).
+ * The rows above and below the paddock take their heights from `textLayout.ts` and
+ * not from their text, so the fonts cannot change the size of a cell. Only a hint or
+ * fail message of more than two lines makes its row higher.
  */
 export function FieldScreen({
   level,
@@ -69,6 +87,9 @@ export function FieldScreen({
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const lift = starRowLift(width, fontScale);
+  const k = useTextScale();
+  const heights = headerRows(k);
+  const drop = starDrop(k);
   const [session, dispatch] = useReducer(sessionReducer, level, initialSession);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
 
@@ -216,57 +237,71 @@ export function FieldScreen({
       style={[styles.root, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + BUTTON_GAP }]}
     >
       <View style={styles.top}>
-        <Text style={styles.title}>Lamb Chomp</Text>
-        <Pressable
+        <Heading name="title" />
+        <InkButton
           testID="fields-button"
-          accessibilityRole="button"
           accessibilityLabel={`Fields, Field ${index + 1}`}
           onPress={onOpenFields}
           style={styles.fieldsButton}
+          contentStyle={styles.fieldsButtonContent}
         >
-          <Text testID="field-title" style={styles.field}>
+          <InkText testID="field-title" font="brush" size={FIELD_TEXT.fieldButton}>
             {`Field ${index + 1}`}
-          </Text>
-          <Text style={[styles.field, styles.chevron]}>›</Text>
-        </Pressable>
+          </InkText>
+          <InkText font="brush" size={FIELD_TEXT.fieldButton}>
+            ›
+          </InkText>
+        </InkButton>
       </View>
 
-      <View style={styles.strip}>
+      <View style={[styles.strip, { height: heights.numbers }]}>
         <View style={styles.stat}>
-          <Text testID="moves-count" style={styles.statValue}>
+          <InkText testID="moves-count" font="brush" size={FIELD_TEXT.value}>
             {String(session.game.moves)}
-          </Text>
-          <Text style={styles.statCaption}>MOVES</Text>
+          </InkText>
+          <InkText font="hand" size={FIELD_TEXT.caption} style={styles.statCaption}>
+            MOVES
+          </InkText>
         </View>
         <View style={styles.stat}>
-          <Text testID="par-value" style={styles.statValue}>
+          <InkText testID="par-value" font="brush" size={FIELD_TEXT.value}>
             {String(level.par)}
-          </Text>
-          <Text testID="par-caption" style={styles.statCaption} numberOfLines={1}>
+          </InkText>
+          <InkText
+            testID="par-caption"
+            font="hand"
+            size={FIELD_TEXT.caption}
+            style={styles.statCaption}
+            numberOfLines={1}
+          >
             SHEPHERD&apos;S BEST
-          </Text>
+          </InkText>
         </View>
       </View>
 
       {/* A transform, so the paddock, its cells and the horizon stay where they are. */}
-      <View style={[styles.subStrip, lift > 0 && { transform: [{ translateY: -lift }] }]}>
-        <Text
+      <View style={[styles.subStrip, { height: heights.stars }, lift > 0 && { transform: [{ translateY: -lift }] }]}>
+        <GlyphText
           testID="star-targets"
+          accessibilityRole="text"
           accessibilityLabel={`Three stars in ${limits.three} moves or fewer, two stars in ${limits.two} or fewer`}
-          style={styles.subText}
-          numberOfLines={1}
-        >
-          {`3★ ≤ ${limits.three} · 2★ ≤ ${limits.two}`}
-        </Text>
+          text={`3★ ≤ ${limits.three} · 2★ ≤ ${limits.two}`}
+          font="hand"
+          size={FIELD_TEXT.targets}
+          star={FIELD_TEXT.star}
+          raise={drop}
+        />
         {best ? (
-          <Text
+          <GlyphText
             testID="field-best"
+            accessibilityRole="text"
             accessibilityLabel={`Your best: ${best.stars} of 3 stars in ${best.bestMoves} moves`}
-            style={styles.subText}
-            numberOfLines={1}
-          >
-            {`Best ${starGlyphs(best.stars)} in ${best.bestMoves}`}
-          </Text>
+            text={`Best ${starGlyphs(best.stars)} in ${best.bestMoves}`}
+            font="hand"
+            size={FIELD_TEXT.targets}
+            star={FIELD_TEXT.star}
+            raise={drop}
+          />
         ) : null}
       </View>
 
@@ -292,52 +327,45 @@ export function FieldScreen({
 
       <View style={styles.hintArea}>
         {cleared ? null : showFailed ? (
-          <Text testID="field-failed" style={styles.hint}>
-            <Text style={styles.failedTitle}>Flowers trampled</Text>
-            {'\nUndo that run or restart the field.'}
-          </Text>
+          // One text, so VoiceOver and Maestro read the message as one element. The
+          // line break belongs to the title: each line takes its height from its own text.
+          <InkText testID="field-failed" font="hand" size={HINT_TEXT.size} line={HINT_TEXT.line} style={[styles.hint, { top: HINT_DROP * k }]}>
+            <InkText font="brush" size={FAILED_TITLE.size} line={FAILED_TITLE.line}>
+              {'Flowers trampled\n'}
+            </InkText>
+            Undo that run or restart the field.
+          </InkText>
         ) : (
-          <Text testID="field-hint" style={styles.hint}>
+          <InkText testID="field-hint" font="hand" size={HINT_TEXT.size} line={HINT_TEXT.line} style={[styles.hint, { top: HINT_DROP * k }]}>
             {level.hint}
-          </Text>
+          </InkText>
         )}
       </View>
 
       <View testID="controls" style={styles.controls}>
-        <Pressable
+        <InkButton
           testID="undo-button"
-          accessibilityRole="button"
           accessibilityLabel="Undo"
           accessibilityState={{ disabled: !canStepBack }}
           disabled={!canStepBack}
           onPress={onUndo}
-          style={[
-            styles.button,
-            showFailed && styles.buttonPrimary,
-            !canStepBack && styles.buttonDisabled,
-          ]}
-        >
-          <Text
-            style={[
-              styles.buttonText,
-              showFailed && styles.buttonTextPrimary,
-              !canStepBack && styles.buttonTextDisabled,
-            ]}
-          >
-            Undo
-          </Text>
-        </Pressable>
-        <Pressable
+          variant={showFailed ? 'butter' : undefined}
+          icon="undo"
+          text="Undo"
+          size={FIELD_TEXT.controls}
+          style={styles.button}
+        />
+        <InkButton
           testID="restart-button"
-          accessibilityRole="button"
           accessibilityLabel="Restart field"
           accessibilityState={{ disabled: !canStepBack }}
           disabled={!canStepBack}
           onPress={onRestart}
-          style={[styles.button, !canStepBack && styles.buttonDisabled]}
-        >
-          <Text style={[styles.buttonText, !canStepBack && styles.buttonTextDisabled]}>Restart</Text>
-        </Pressable>
+          icon="restart"
+          text="Restart"
+          size={FIELD_TEXT.controls}
+          style={styles.button}
+        />
       </View>
 
       {showCard ? (
@@ -349,7 +377,7 @@ export function FieldScreen({
             par={level.par}
             onNext={onNext}
             onOpenFields={onOpenFields}
-            style={[styles.card, { bottom: insets.bottom + BUTTON_GAP + BUTTON_HEIGHT + 10 }]}
+            style={[styles.card, { bottom: insets.bottom + BUTTON_GAP + CONTROLS_ROW + 10 }]}
           />
         </FinishCard>
       ) : null}
@@ -370,12 +398,6 @@ export function FieldScreen({
   );
 }
 
-const HINT_LINE = 20;
-/** At least the 44 pt minimum touch target (AC14); the prototype's `.btn` height. */
-const BUTTON_HEIGHT = 48;
-/** Prototype `.controls .btn` background. */
-const BUTTON_BG = '#1f4d41';
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -383,32 +405,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   top: {
+    height: TITLE_ROW,
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
-  title: {
-    color: palette.pageInk,
-    fontSize: 32,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  field: {
-    color: palette.pageInkSoft,
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    paddingBottom: 4,
-  },
   fieldsButton: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    minHeight: 44,
-    gap: 6,
+    height: TITLE_ROW,
+    paddingHorizontal: FIELD_BUTTON.padding,
   },
-  chevron: {
-    color: palette.pageInk,
+  fieldsButtonContent: {
+    gap: FIELD_BUTTON.gap,
   },
   strip: {
     flexDirection: 'row',
@@ -420,17 +428,8 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 6,
   },
-  statValue: {
-    color: palette.pageInk,
-    fontSize: 24,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
   statCaption: {
-    color: palette.pageInkSoft,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: FIELD_TEXT.captionSpacing,
   },
   subStrip: {
     flexDirection: 'row',
@@ -439,29 +438,17 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: -6,
   },
-  subText: {
-    color: palette.pageInk,
-    fontSize: 13,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
   paddock: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   hintArea: {
-    minHeight: HINT_LINE * 2,
+    minHeight: HINT_MIN,
     justifyContent: 'center',
   },
   hint: {
-    color: palette.pageInk,
-    fontSize: 15,
-    lineHeight: HINT_LINE,
     textAlign: 'center',
-  },
-  failedTitle: {
-    fontWeight: '700',
   },
   card: {
     position: 'absolute',
@@ -474,27 +461,6 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    height: BUTTON_HEIGHT,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BUTTON_BG,
-  },
-  buttonPrimary: {
-    backgroundColor: palette.butter,
-  },
-  buttonDisabled: {
-    backgroundColor: palette.buttonDisabled,
-  },
-  buttonText: {
-    color: palette.wool,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  buttonTextPrimary: {
-    color: palette.ink,
-  },
-  buttonTextDisabled: {
-    color: palette.buttonDisabledText,
+    height: CONTROLS_ROW,
   },
 });

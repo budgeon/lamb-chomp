@@ -19,13 +19,14 @@ The order agreed in the planning session. Steps 2 and 3 are the foundation; the 
    - Done (21 Dec 2026): the chew and the cleared-field finish (#47); the art style is chosen, Ink and wash (D10); its tiles are built, in all three paddocks.
    - Done (22 Dec 2026): the drawn sheep in all three fleeces. They get rounder as they eat, turn left and right, dip deeper for each bite and munch after a run. The owner still has to judge the chew on a phone.
    - Done (22 Dec 2026): the three drawn fences, all the way round the paddock, and the dawn page behind the field screen. The owner still has to judge them on a phone.
-   - Still to come: the rest of the Ink and wash art (run 4: lettering, buttons, field list, Shop and cleared card; run 5: icon and splash screen), tiles popping as they are eaten, haptics, sound.
+   - Done (23 Dec 2026): the drawn lettering, buttons, field list, Shop and cleared card. The owner still has to judge them on a phone.
+   - Still to come: the last of the Ink and wash art (run 5: icon and splash screen), tiles popping as they are eaten, haptics, sound.
 6. [ ] **Add a reason to return.** Stars and world progression first, then the coin economy and cosmetics shop (in v1 scope). A daily field after launch.
    - Done: stars, the shepherd's best badge and saved progress (D7); the field list grouped by world (D8).
    - Done (20 Dec 2026) for earned coins: the coin shop with catalogue v1 (3 free starters, 6 paid looks, 1450 coins, all reachable by play alone) and save v2 (D9).
    - Still to come: IAP coin packs and remove-ads (native run, RevenueCat, step 4); deciding whether to pay a world-complete bonus (0 for now, D9); moving to Expo Router; the daily field after launch.
 7. [ ] **Playtest on TestFlight** with 10–20 people. Log level starts, completions, quits and moves against par. Fix the levels where people quit.
-8. [ ] **Prepare the store listing.** Icon, screenshots and a 20-second gameplay clip.
+8. [ ] **Prepare the store listing.** Icon, screenshots and a 20-second gameplay clip. Add the credits line for the two fonts to the app first (#58).
 
 ## Suggested first session in Claude Code
 

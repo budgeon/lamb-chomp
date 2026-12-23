@@ -1,23 +1,24 @@
 /// <reference types="jest" />
 /**
- * Text on solid colours (AC14): every text of the cleared card against the nearest
- * background behind it, read from the rendered styles. The card stands on the drawn
- * page, so its background must be solid. The Undo and Restart buttons are measured
- * in `FieldScreen.controls.test.tsx`, text on the page in `pageContrast.test.ts`.
+ * Text of the cleared card (art run 4: AC10, AC11): every text stands on a drawn
+ * panel, in that panel's text colour and inside its `PANEL_SAFE`. `panelContrast.test.ts`
+ * measures the exported pictures: there every pixel is at least 4.5:1 and none is
+ * outline. The heading on its swash is measured in `topBarContrast.test.ts`, text on
+ * the field page in `pageContrast.test.ts`.
  */
-import { act } from 'react';
-import { StyleSheet } from 'react-native';
-import type { TextStyle } from 'react-native';
-import { createRoot } from 'test-renderer';
-import type { Root, TestInstance } from 'test-renderer';
+import type { TestInstance } from 'test-renderer';
 
+import { panelBehind, textOf } from '../../components/__testutils__/glyphs';
+import { byTestID, render, styleOf, texts, unmount } from '../../components/__testutils__/render';
 import { ClearedCard } from '../../components/ClearedCard';
 import type { ClearOutcome } from '../../play/progress';
-import { contrast } from '../__testutils__/colour';
+import { TEXT_SIZES } from '../../play/__testutils__/fieldRows';
+import { textScale } from '../../play/textLayout';
+import { PANEL_SAFE } from '../../play/uiArt';
+import { FONTS } from '../__testutils__/font';
+import { INK_FAMILY } from '../inkFamily';
+import { panelInk } from '../palette';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const TEXT_FLOOR = 4.5;
 const OUTCOME: ClearOutcome = {
   stars: 2,
   badge: true,
@@ -28,37 +29,50 @@ const OUTCOME: ClearOutcome = {
   best: { stars: 2, badge: true, bestMoves: 7 },
 };
 
-let root: Root;
-beforeEach(() => {
-  root = createRoot({ textComponentTypes: ['Text', 'RCTText'] });
-});
-afterEach(() => {
-  act(() => root.unmount());
-});
+afterEach(unmount);
 
-const style = (n: TestInstance) => StyleSheet.flatten(n.props.style) as TextStyle | undefined;
-const isText = (n: TestInstance) => n.children.length > 0 && n.children.every((c) => typeof c === 'string');
-
-/** The nearest background at or behind a view. Fails on anything see-through. */
-function backgroundOf(text: TestInstance): string {
-  let found: string | undefined;
-  for (let n: TestInstance | null = text; n && !found; n = n.parent) {
-    expect(style(n)?.opacity ?? 1).toBe(1);
-    found = style(n)?.backgroundColor as string | undefined;
-  }
-  if (!found) throw new Error('no background behind the text');
-  return found;
+/** Room between the text and each edge of its panel. In a box with a set height the text is centred: from its ink. */
+function roomOf(text: TestInstance, k: number) {
+  const { box, inset } = panelBehind(text);
+  const { height } = styleOf(box);
+  if (typeof height !== 'number') return inset;
+  const s = styleOf(text);
+  const font = s.fontFamily === INK_FAMILY.hand ? FONTS.hand : FONTS.brush;
+  const size = Number(s.fontSize) * k;
+  const ink = font.ink(textOf(text), size)!;
+  const baseline = (inset.top + height - inset.bottom - font.natural * size) / 2 + font.ascent * size;
+  return { ...inset, top: baseline - ink.top, bottom: height - baseline + ink.bottom };
 }
 
-it.each([
-  ['with a next field', () => {}, 8],
-  ['on the last field', undefined, 7],
-] as const)('every text of the cleared card is at least 4.5:1, %s', (_name, onNext, count) => {
-  act(() => root.render(<ClearedCard outcome={OUTCOME} par={7} onNext={onNext} onOpenFields={() => {}} />));
-  const texts = root.container.queryAll(isText);
-  expect(texts).toHaveLength(count);
-  const weak = texts
-    .map((n) => ({ text: n.children.join(''), ratio: contrast(String(style(n)?.color), backgroundOf(n)) }))
-    .filter(({ ratio }) => ratio < TEXT_FLOOR);
-  expect(weak).toEqual([]);
+// The stars are pictures now, so there is one text less than before.
+describe.each([
+  ['with a next field', () => {}, 7],
+  ['on the last field', undefined, 6],
+] as const)('the cleared card %s', (_name, onNext, count) => {
+  it.each([320, 375].flatMap((width) => TEXT_SIZES.map((size) => ({ width, size }))))(
+    'every text has its panel\'s ink and room: $width pt, text size $size',
+    ({ width, size }) => {
+      const card = byTestID(
+        render(<ClearedCard outcome={OUTCOME} par={7} onNext={onNext} onOpenFields={() => {}} />, { width, fontScale: size }),
+        'cleared-card',
+      );
+      for (const n of [card, ...card.queryAll(() => true)]) expect(styleOf(n).opacity ?? 1).toBe(1);
+      const all = texts(card);
+      expect(all).toHaveLength(count);
+      const wrong = all
+        .map((n) => {
+          const { variant } = panelBehind(n);
+          const { left, top, right, bottom } = roomOf(n, textScale(width, size));
+          const safe = PANEL_SAFE[variant];
+          return {
+            text: textOf(n),
+            variant,
+            ink: styleOf(n).color === panelInk(variant),
+            inside: Math.min(left, right) >= safe.x && Math.min(top, bottom) >= safe.y,
+          };
+        })
+        .filter(({ ink, inside }) => !ink || !inside);
+      expect(wrong).toEqual([]);
+    },
+  );
 });

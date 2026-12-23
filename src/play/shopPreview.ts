@@ -82,6 +82,14 @@ export function previewCellSize(w: number, h: number): number {
   return Math.max(PREVIEW_CELL_MIN, Math.min(PREVIEW_CELL_MAX, byH, byW));
 }
 
+/** The cell side on the buy-confirm card, for a preview of `cell` points: 32 on an iPhone SE, 45 on a Pro Max. */
+export function confirmCellSize(cell: number): number {
+  return Math.max(20, Math.round(cell * 0.7));
+}
+
+/** Side of the small drawing in a look's row, in points. The sheep on it is one of this cell size. */
+export const SWATCH = 32;
+
 /**
  * The looks the preview shows: the equipped ones, with the tried-on item (if
  * any, and known) in its own slot instead. Try-on never changes `equipped`.

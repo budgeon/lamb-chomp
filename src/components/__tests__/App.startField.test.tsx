@@ -22,6 +22,9 @@ jest.mock('react-native/Libraries/Settings/NativeSettingsManager', () => ({
   default: { getConstants: () => ({ settings: {} }), setValues: jest.fn(), deleteValues: jest.fn() },
 }));
 
+// The fonts are ready on the first render.
+jest.mock('../../theme/useInkFonts');
+
 // The real SafeAreaProvider renders nothing until it has native window metrics.
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,

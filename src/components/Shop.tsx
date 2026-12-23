@@ -1,25 +1,37 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { findCosmetic } from '../economy/catalog';
 import { ECONOMY } from '../economy/config';
 import type { Cosmetic, CosmeticCategory } from '../economy/config';
+import { FULL_WIDTH } from '../play/layout';
 import type { Progress } from '../play/progress';
 import { actionText, itemsIn, previewLabel, rowLabel, rowState } from '../play/shop';
 import type { RowState } from '../play/shop';
 import {
   PREVIEW_POSES,
+  SWATCH,
+  confirmCellSize,
   previewBoard,
   previewCellSize,
   shownLooks,
   shownNames,
 } from '../play/shopPreview';
+import { CONTROLS_ROW } from '../play/textLayout';
+import { PANEL_FAMILY, PANEL_SAFE } from '../play/uiArt';
 import { FENCE_LOOKS, PADDOCK_LOOKS, SHEEP_LOOKS, resolveLook } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 import { Board } from './Board';
+import { Drawing } from './Drawing';
 import { FenceSwatch } from './Fence';
+import { Icon } from './GlyphText';
+import { InkButton } from './InkButton';
+import { InkText } from './InkText';
+import { Panel } from './Panel';
 import { SheepThumbnail } from './SheepPicture';
+import { TopBar } from './TopBar';
 
 interface Props {
   progress: Progress;
@@ -59,7 +71,7 @@ const noRunEnd = () => {};
  *
  * Rows and their actions are siblings, not nested: on iOS an accessible view
  * hides its children from the accessibility tree Maestro reads. No ScrollView:
- * three rows fit on an iPhone SE (AC8).
+ * three rows fit on an iPhone SE at every text size (`Shop.look.test.tsx`).
  */
 export function Shop({ progress, onBuy, onEquip, onBack }: Props) {
   const insets = useSafeAreaInsets();
@@ -88,50 +100,50 @@ export function Shop({ progress, onBuy, onEquip, onBack }: Props) {
     switch (s.kind) {
       case 'equipped':
         return (
-          <View testID={id} accessible accessibilityLabel={text} style={[styles.action, styles.actionEquipped]}>
-            <Text style={styles.actionTextEquipped}>✓</Text>
-            <Text style={styles.actionTextEquipped}>{text}</Text>
+          <View testID={id} accessible accessibilityLabel={text} style={[styles.action, styles.equipped]}>
+            <Icon name="tick" />
+            <InkText font="hand" size={15} numberOfLines={1}>
+              {text}
+            </InkText>
           </View>
         );
       case 'owned':
         return (
-          <Pressable
+          <InkButton
             testID={id}
-            accessibilityRole="button"
             accessibilityLabel={text}
             onPress={() => onEquip(item.category, item.id)}
+            text={text}
+            size={ACTION_TEXT}
             style={styles.action}
-          >
-            <Text style={styles.actionText}>{text}</Text>
-          </Pressable>
+          />
         );
       case 'buy':
         return (
-          <Pressable
+          <InkButton
             testID={id}
-            accessibilityRole="button"
             accessibilityLabel={text}
             onPress={() => {
               setTryOn(item.id);
               setConfirmId(item.id);
             }}
-            style={[styles.action, styles.actionPrimary]}
-          >
-            <Text style={[styles.actionText, styles.actionTextPrimary]}>{text}</Text>
-          </Pressable>
+            variant="butter"
+            text={text}
+            size={ACTION_TEXT}
+            style={styles.action}
+          />
         );
       case 'need':
         return (
-          <Pressable
+          <InkButton
             testID={id}
-            accessibilityRole="button"
             accessibilityLabel={text}
             accessibilityState={{ disabled: true }}
             disabled
-            style={[styles.action, styles.actionDisabled]}
-          >
-            <Text style={[styles.actionText, styles.actionTextDisabled]}>{text}</Text>
-          </Pressable>
+            text={text}
+            size={ACTION_TEXT}
+            style={styles.action}
+          />
         );
     }
   };
@@ -139,39 +151,26 @@ export function Shop({ progress, onBuy, onEquip, onBack }: Props) {
   const covered = confirmItem !== undefined;
 
   return (
-    <View
-      testID="shop"
-      accessibilityViewIsModal
-      style={[styles.root, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }]}
-    >
+    <View testID="shop" accessibilityViewIsModal style={[styles.root, { paddingBottom: insets.bottom + 16 }]}>
       <View
         style={styles.content}
         accessibilityElementsHidden={covered}
         importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
       >
-        <View style={styles.header}>
-          <Pressable
-            testID="shop-back"
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={onBack}
-            hitSlop={8}
-            style={styles.back}
-          >
-            <Text style={styles.backText}>‹ Back</Text>
-          </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Shop
-          </Text>
-          <Text
-            testID="shop-coins"
-            accessibilityLabel={`${progress.coins} coins`}
-            style={styles.coins}
-            numberOfLines={1}
-          >
-            {`${progress.coins} coins`}
-          </Text>
-        </View>
+        <TopBar heading="shop" backTestID="shop-back" onBack={onBack}>
+          <View style={styles.coins}>
+            <Panel variant="thin" />
+            <InkText
+              testID="shop-coins"
+              accessibilityLabel={`${progress.coins} coins`}
+              font="brush"
+              size={19}
+              numberOfLines={1}
+            >
+              {`${progress.coins} coins`}
+            </InkText>
+          </View>
+        </TopBar>
 
         <View testID="shop-preview" accessible accessibilityLabel={label} style={styles.preview}>
           <Board
@@ -186,49 +185,53 @@ export function Shop({ progress, onBuy, onEquip, onBack }: Props) {
           />
         </View>
 
-        <View style={styles.tabs} accessibilityRole="tablist">
-          {TABS.map((t) => {
-            const selected = t.slot === tab;
-            return (
-              <Pressable
-                key={t.key}
-                testID={`shop-tab-${t.key}`}
-                accessibilityRole="tab"
-                accessibilityLabel={t.title}
-                accessibilityState={{ selected }}
-                onPress={() => pickTab(t.slot)}
-                style={[styles.tab, selected && styles.tabSelected]}
-              >
-                <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{t.title}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <View style={styles.looks}>
+          <View style={styles.tabs} accessibilityRole="tablist">
+            {TABS.map((t) => {
+              const selected = t.slot === tab;
+              return (
+                <InkButton
+                  key={t.key}
+                  testID={`shop-tab-${t.key}`}
+                  accessibilityRole="tab"
+                  accessibilityLabel={t.title}
+                  accessibilityState={{ selected }}
+                  onPress={() => pickTab(t.slot)}
+                  variant={selected ? 'butter' : 'thin'}
+                  text={t.title}
+                  size={width < FULL_WIDTH ? TAB_TEXT.narrow : TAB_TEXT.full}
+                  style={styles.tab}
+                />
+              );
+            })}
+          </View>
 
-        <View style={styles.rows}>
-          {items.map((item) => {
-            const s = rowState(progress, item);
-            const trying = tryOn === item.id;
-            return (
-              <View key={item.id} style={[styles.row, trying && styles.rowTrying]}>
-                <Pressable
-                  testID={`shop-item-${item.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={rowLabel(item, s)}
-                  accessibilityHint="Shows this look in the preview"
-                  accessibilityState={{ selected: trying }}
-                  onPress={() => setTryOn(item.id)}
-                  style={styles.rowMain}
-                >
-                  <Swatch item={item} />
-                  <Text style={styles.rowName} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                </Pressable>
-                {renderAction(item, s)}
-              </View>
-            );
-          })}
+          <View style={styles.rows}>
+            {items.map((item) => {
+              const s = rowState(progress, item);
+              const trying = tryOn === item.id;
+              return (
+                <View key={item.id} style={styles.row}>
+                  <Panel variant={trying ? 'row-trying' : 'row'} />
+                  <Pressable
+                    testID={`shop-item-${item.id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={rowLabel(item, s)}
+                    accessibilityHint="Shows this look in the preview"
+                    accessibilityState={{ selected: trying }}
+                    onPress={() => setTryOn(item.id)}
+                    style={styles.rowMain}
+                  >
+                    <Swatch item={item} />
+                    <InkText font="hand" size={17} numberOfLines={2} style={styles.rowName}>
+                      {item.name}
+                    </InkText>
+                  </Pressable>
+                  {renderAction(item, s)}
+                </View>
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -236,7 +239,7 @@ export function Shop({ progress, onBuy, onEquip, onBack }: Props) {
         <ConfirmPanel
           item={confirmItem}
           coins={progress.coins}
-          cell={Math.max(20, Math.round(cell * 0.7))}
+          cell={confirmCellSize(cell)}
           onBuy={() => {
             onBuy(confirmItem.id);
             setConfirmId(null);
@@ -262,13 +265,18 @@ interface ConfirmProps {
  * The buy confirmation (spec 2.3): a centred card over the dimmed Shop, styled
  * like `ClearedCard`. Modal for VoiceOver. It shows the look being bought on a
  * small preview, the price and the balance after buying.
+ *
+ * Its status bar is light, for the dimmed sky. The last one mounted wins, so App's
+ * own dark one applies again as soon as the panel closes.
  */
 function ConfirmPanel({ item, coins, cell, equipped, onBuy, onCancel }: ConfirmProps) {
   const shown = shownLooks(equipped, item.id);
   const look = resolveLook(shown);
   return (
     <View testID="shop-confirm" accessibilityViewIsModal style={styles.backdrop}>
+      <StatusBar style="light" />
       <View style={styles.card}>
+        <Panel variant="card" />
         <View
           testID="shop-confirm-preview"
           accessible
@@ -286,38 +294,33 @@ function ConfirmPanel({ item, coins, cell, equipped, onBuy, onCancel }: ConfirmP
             testID="shop-confirm-preview-board"
           />
         </View>
-        <Text testID="shop-confirm-question" style={styles.question}>
+        <InkText testID="shop-confirm-question" font="brush" size={23}>
           {`Buy ${item.name} for ${item.price} coins?`}
-        </Text>
-        <Text testID="shop-confirm-after" style={styles.after}>
+        </InkText>
+        <InkText testID="shop-confirm-after" font="hand" size={15.5} style={styles.after}>
           {`Balance after: ${coins - item.price} coins`}
-        </Text>
+        </InkText>
         <View style={styles.buttons}>
-          <Pressable
+          <InkButton
             testID="shop-confirm-cancel"
-            accessibilityRole="button"
             accessibilityLabel="Cancel"
             onPress={onCancel}
+            text="Cancel"
             style={styles.button}
-          >
-            <Text style={styles.buttonText}>Cancel</Text>
-          </Pressable>
-          <Pressable
+          />
+          <InkButton
             testID="shop-confirm-buy"
-            accessibilityRole="button"
             accessibilityLabel="Buy"
             onPress={onBuy}
-            style={[styles.button, styles.buttonPrimary]}
-          >
-            <Text style={[styles.buttonText, styles.buttonTextPrimary]}>Buy</Text>
-          </Pressable>
+            variant="butter"
+            text="Buy"
+            style={styles.button}
+          />
         </View>
       </View>
     </View>
   );
 }
-
-const SWATCH = 32;
 
 /** A small drawing of the look: a sheep, a piece of fence or the paddock's three tiles. */
 function Swatch({ item }: { item: Cosmetic }) {
@@ -325,6 +328,7 @@ function Swatch({ item }: { item: Cosmetic }) {
     const s = SHEEP_LOOKS[item.id] ?? SHEEP_LOOKS['skin-classic'];
     return (
       <View style={styles.swatch}>
+        <Drawing part="swatch-sheep" />
         <SheepThumbnail skin={s} cell={SWATCH} />
       </View>
     );
@@ -343,10 +347,10 @@ function Swatch({ item }: { item: Cosmetic }) {
   );
 }
 
-/** Prototype `.controls .btn` background, as in FieldScreen and ClearedCard. */
-const BUTTON_BG = '#1f4d41';
-/** Above the 44 pt minimum touch target, as the Undo / Restart buttons. */
-const BUTTON_HEIGHT = 48;
+/** Text on a row's button, at the default text size. */
+const ACTION_TEXT = 18;
+/** Text on the tabs: "Paddock" fits a third of the window at every text size. */
+const TAB_TEXT = { full: 20.5, narrow: 19 } as const;
 
 const styles = StyleSheet.create({
   root: {
@@ -355,148 +359,84 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: palette.page,
+    backgroundColor: palette.paperGreen,
   },
   content: {
     flex: 1,
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  back: {
-    minHeight: 44,
-    minWidth: 80,
-    justifyContent: 'center',
-  },
-  backText: {
-    color: palette.butter,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  title: {
-    color: palette.butter,
-    fontSize: 28,
-    fontWeight: '900',
   },
   coins: {
-    minWidth: 80,
-    textAlign: 'right',
-    color: palette.wool,
-    fontSize: 15,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    height: 34,
+    minWidth: 96,
+    paddingHorizontal: PANEL_SAFE.thin.x,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   preview: {
     alignItems: 'center',
+    // The top bar has 10 pt of the 12 pt gap under its row.
+    marginTop: 2,
     // With the board's own 6 pt, room for the fence's 26 pt reach (`FENCE_REACH`).
     paddingVertical: 24,
+  },
+  looks: {
+    paddingHorizontal: 16,
+    marginTop: 12,
+    gap: 12,
+    alignItems: 'center',
   },
   tabs: {
     flexDirection: 'row',
     gap: 8,
+    width: '100%',
+    maxWidth: 2 * PANEL_FAMILY.row.arm.width,
   },
   tab: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BUTTON_BG,
-  },
-  tabSelected: {
-    backgroundColor: palette.butter,
-  },
-  tabText: {
-    color: palette.wool,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  tabTextSelected: {
-    color: palette.ink,
+    height: 44,
   },
   rows: {
     gap: 8,
+    width: '100%',
+    maxWidth: 2 * PANEL_FAMILY.row.arm.width,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 56,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: BUTTON_BG,
-    backgroundColor: palette.pageDeep,
-  },
-  rowTrying: {
-    borderColor: palette.butter,
+    paddingVertical: 8,
+    paddingLeft: 12,
+    paddingRight: 8,
   },
   rowMain: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
     minHeight: 44,
   },
   rowName: {
     flexShrink: 1,
-    color: palette.wool,
-    fontSize: 16,
-    fontWeight: '700',
+    // Part of the room above and below the font's letters, so that rows with two lines
+    // stay low enough for three of them. The letters keep clear of the row's outline.
+    marginVertical: -4,
   },
   action: {
-    minHeight: 40,
-    minWidth: 96,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    height: 44,
+    minWidth: 118,
+  },
+  equipped: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: BUTTON_BG,
-  },
-  actionPrimary: {
-    backgroundColor: palette.butter,
-  },
-  actionEquipped: {
-    flexDirection: 'row',
-    gap: 6,
-    backgroundColor: 'transparent',
-  },
-  actionDisabled: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: BUTTON_BG,
-  },
-  actionText: {
-    color: palette.wool,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  actionTextPrimary: {
-    color: palette.ink,
-  },
-  actionTextDisabled: {
-    color: palette.woolDim,
-  },
-  actionTextEquipped: {
-    color: palette.butter,
-    fontSize: 14,
-    fontWeight: '700',
+    gap: 8,
   },
   swatch: {
     width: SWATCH,
     height: SWATCH,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: palette.grass,
   },
   swatchPaddock: {
     flexDirection: 'row',
+    borderRadius: 8,
     overflow: 'hidden',
   },
   swatchStripe: {
@@ -509,57 +449,32 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(12, 38, 32, 0.8)',
+    backgroundColor: 'rgba(28, 35, 51, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
   card: {
-    alignSelf: 'stretch',
-    backgroundColor: palette.pageDeep,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BUTTON_BG,
+    width: '100%',
+    maxWidth: 2 * PANEL_FAMILY.card.arm.width,
     padding: 14,
-    gap: 10,
   },
   confirmPreview: {
     alignItems: 'center',
     // As `preview`; the card's padding adds the rest.
     paddingVertical: 20,
-  },
-  question: {
-    color: palette.butter,
-    fontSize: 18,
-    fontWeight: '800',
+    marginBottom: 8,
   },
   after: {
-    color: palette.wool,
-    fontSize: 15,
-    fontVariant: ['tabular-nums'],
+    marginTop: 5,
   },
   buttons: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 4,
+    marginTop: 12,
   },
   button: {
     flex: 1,
-    height: BUTTON_HEIGHT,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BUTTON_BG,
-  },
-  buttonPrimary: {
-    backgroundColor: palette.butter,
-  },
-  buttonText: {
-    color: palette.wool,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  buttonTextPrimary: {
-    color: palette.ink,
+    height: CONTROLS_ROW,
   },
 });

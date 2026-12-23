@@ -11,7 +11,7 @@ import { PNG } from 'pngjs';
 import manifest from '../../assets/tiles/manifest.json';
 import { LEVELS } from '../../src/game';
 import { cellSize } from '../../src/play/layout';
-import { previewCellSize } from '../../src/play/shopPreview';
+import { confirmCellSize, previewCellSize } from '../../src/play/shopPreview';
 import { GROUND_KEYS, PIECE_KEYS, TILE, TILE_SCALES } from '../../src/play/tiles';
 import { MAX_CAPTURES, captureUntilStable, scaleProblems } from '../tileCapture';
 import type { Picture } from '../tileCapture';
@@ -157,9 +157,8 @@ describe('the pictures are sharp at every size (AC5)', () => {
     ['Pro Max', 440, 956],
   ])('%s: neither Shop preview shows a cell larger than the picture', (_device, w, h) => {
     const preview = previewCellSize(w, h);
-    const confirm = Math.max(20, Math.round(preview * 0.7)); // as in Shop.tsx
     expect(preview).toBeLessThanOrEqual(TILE.cell);
-    expect(confirm).toBeLessThanOrEqual(TILE.cell);
+    expect(confirmCellSize(preview)).toBeLessThanOrEqual(TILE.cell);
   });
 });
 
