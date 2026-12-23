@@ -37,6 +37,7 @@ import type { Run } from '../../play/session';
 import { FieldScreen } from '../FieldScreen';
 
 jest.mock('../Finish');
+jest.mock('../TilePops');
 const { finishProbe } = jest.requireMock<typeof import('../__mocks__/Finish')>('../Finish');
 
 const mockGestureStateManager = { activate: jest.fn(), deactivate: jest.fn(), fail: jest.fn() };

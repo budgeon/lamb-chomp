@@ -10,6 +10,7 @@ import type { Look } from '../theme/cosmetics';
 import { Cell } from './Cell';
 import { FenceBack, FenceFront } from './Fence';
 import { Sheep } from './Sheep';
+import { Clippings, useTilePops } from './TilePops';
 
 interface Props {
   board: BoardView;
@@ -41,9 +42,11 @@ const PAPER_RADIUS = 6;
 const START_POSE: SheepPose = { size: 'thin', side: 'left' };
 
 /**
- * The fenced grid. Tiles render from the committed state, row by row from the top,
- * so tall grass overlaps the cell above it; sheep are positioned absolutely over
- * every tile. Paint order: far fence, paper, near fence, tiles, sheep, overlay.
+ * The fenced grid. Tiles are drawn row by row from the top, so tall grass overlaps the
+ * cell above it; sheep are positioned absolutely over every tile. Labels follow the
+ * committed state at once, but during a run each eaten tile keeps its old picture until
+ * the sheep reaches it, then pops (`useTilePops`; at once under Reduce Motion). Paint
+ * order: far fence, paper, near fence, tiles, clippings, sheep, overlay.
  * Nothing but the overlay clips: the fence is drawn outside the board's own box,
  * and seed heads in the top row cross it.
  * Not an accessibility element itself, so every cell and sheep stays visible to
@@ -65,6 +68,7 @@ export function Board({
 }: Props) {
   const innerW = board.width * cell;
   const innerH = board.height * cell;
+  const { tiles, live, clocks } = useTilePops(board, run, cell, look.paddock.id);
   return (
     <View
       testID={testID}
@@ -96,8 +100,11 @@ export function Board({
             size={cell}
             testID={c.testID}
             label={c.label}
+            tile={tiles[c.p]}
+            clocks={clocks}
           />
         ))}
+        <Clippings live={live} clocks={clocks} cell={cell} cols={board.width} paddock={look.paddock} />
         {board.sheep.map((s) => {
           const { size, side } = poses?.[s.i] ?? START_POSE;
           return (

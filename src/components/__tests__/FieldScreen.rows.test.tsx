@@ -34,6 +34,7 @@ import { byTestID, pictures, render, styleOf, texts, unmount } from '../__testut
 import { FieldScreen } from '../FieldScreen';
 
 jest.mock('../Finish');
+jest.mock('../TilePops');
 // No board is drawn, so no sheep: Reanimated does not load without its own setup.
 jest.mock('../Sheep', () => ({ Sheep: () => null }));
 

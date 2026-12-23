@@ -525,7 +525,8 @@ describe('what does not stop the munches', () => {
     globalThis.requestAnimationFrame = (f) => held.push(f);
     try {
       await flush(10_000);
-      expect(held).toHaveLength(1);
+      // The munch, and the clock of the last tile pop, which outlasts its run (`play/pop.ts`).
+      expect(held).toHaveLength(2);
       expect(head().eyes).toBe('closed');
     } finally {
       globalThis.requestAnimationFrame = real;

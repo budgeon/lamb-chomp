@@ -75,6 +75,7 @@ jest.mock('../../play/fenceArt', () => {
 });
 // The finish's Jest stand-in (Reduce Motion on by default: the card shows at once).
 jest.mock('../Finish');
+jest.mock('../TilePops');
 jest.mock('../Sheep', () => {
   const { View } = jest.requireActual('react-native');
   return {
