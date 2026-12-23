@@ -18,6 +18,7 @@ import {
 import { FENCE_LOOKS, PADDOCK_LOOKS, SHEEP_LOOKS, resolveLook } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 import { Board } from './Board';
+import { FenceSwatch } from './Fence';
 import { SheepThumbnail } from './SheepPicture';
 
 interface Props {
@@ -318,7 +319,7 @@ function ConfirmPanel({ item, coins, cell, equipped, onBuy, onCancel }: ConfirmP
 
 const SWATCH = 32;
 
-/** A small drawing of the look: a sheep, a fence ring or the paddock's three tiles. */
+/** A small drawing of the look: a sheep, a piece of fence or the paddock's three tiles. */
 function Swatch({ item }: { item: Cosmetic }) {
   if (item.category === 'sheep-skin') {
     const s = SHEEP_LOOKS[item.id] ?? SHEEP_LOOKS['skin-classic'];
@@ -330,7 +331,7 @@ function Swatch({ item }: { item: Cosmetic }) {
   }
   if (item.category === 'fence') {
     const f = FENCE_LOOKS[item.id] ?? FENCE_LOOKS['fence-timber'];
-    return <View style={[styles.swatch, styles.swatchFence, { borderColor: f.fence }]} />;
+    return <FenceSwatch id={f.id} size={SWATCH} />;
   }
   const p = PADDOCK_LOOKS[item.id] ?? PADDOCK_LOOKS['paddock-summer'];
   return (
@@ -392,7 +393,8 @@ const styles = StyleSheet.create({
   },
   preview: {
     alignItems: 'center',
-    paddingVertical: 4,
+    // With the board's own 6 pt, room for the fence's 26 pt reach (`FENCE_REACH`).
+    paddingVertical: 24,
   },
   tabs: {
     flexDirection: 'row',
@@ -493,9 +495,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: palette.grass,
   },
-  swatchFence: {
-    borderWidth: 6,
-  },
   swatchPaddock: {
     flexDirection: 'row',
     overflow: 'hidden',
@@ -526,6 +525,8 @@ const styles = StyleSheet.create({
   },
   confirmPreview: {
     alignItems: 'center',
+    // As `preview`; the card's padding adds the rest.
+    paddingVertical: 20,
   },
   question: {
     color: palette.butter,

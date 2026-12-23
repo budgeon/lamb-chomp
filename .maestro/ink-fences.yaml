@@ -1,0 +1,249 @@
+# seed: v1-550-coins.json
+# Journey: a player sees the three drawn (Ink and wash) fences on the dawn page,
+# buying White Picket and Hawthorn Hedge on the way. Covers ink-fences-page
+# AC3, AC5, AC6, AC8, AC9, AC10, AC15, AC16, AC18, AC19 and AC20: the
+# screenshots are the evidence for the pictures (Maestro cannot read an image),
+# the assertions for everything else. Exact pieces, pixels and contrast are
+# guarded by Jest (fenceArt, pageContrast, Fence, Page).
+# The `# seed:` line makes scripts/maestro-flow.sh start from fields 1-22
+# cleared at par (550 coins): White Picket (150) plus Hawthorn Hedge (250)
+# leaves 150. No `clearState`: it would delete the seed.
+# The equipped fence is saved, so each field is opened by a relaunch with the
+# `startField` launch argument:
+#   field 4 (w1-04)   5x6, the least room above and below on the SE; has a hint
+#   field 16 (w1-16)  6x7, the next least; saved best, so "Best" is on screen
+#   field 99 (w5-19)  7x6, the least room at the sides; tall grass in the top
+#                     row (cell-4-0) that draws over the back row
+# Field 99, sheep 1 selected; UP crosses one cell and enters the flowerbed:
+#   #g.gGg#
+#   ggggm.g
+#   ggg#fgf   <- flowerbed at column 5, row 3 (cell-4-2)
+#   ggg.gG.
+#   ggggSGG   <- sheep 1
+#   #SggGgg
+appId: com.lambchomp.app
+name: Ink fences - three fences on the tight fields, the Shop and a failed field
+tags:
+  - journey
+---
+# 1. Timber Rail, the starter: field 1, then the three tight fields.
+- launchApp:
+    arguments:
+      startField: 1
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 1"}
+    timeout: 20000
+- assertVisible: {id: "sheep-0", text: "Sheep, column 4, row 3"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-timber-field1
+- launchApp:
+    arguments:
+      startField: 4
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 4"}
+    timeout: 20000
+- assertVisible: {id: "field-hint"}
+- assertVisible: {id: "cell-0-0", text: "grass, column 1, row 1"}
+- assertVisible: {id: "cell-4-5", text: "soil, column 5, row 6"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-timber-field4
+- launchApp:
+    arguments:
+      startField: 16
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 16"}
+    timeout: 20000
+- assertVisible: {id: "field-best"}
+- assertVisible: {id: "star-targets"}
+- assertVisible: {id: "cell-5-6", text: "grass, column 6, row 7"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-timber-field16
+- launchApp:
+    arguments:
+      startField: 99
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 99"}
+    timeout: 20000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 5"}
+- assertVisible: {id: "cell-4-0", text: "tall grass, column 5, row 1"}
+- assertVisible: {id: "undo-button", enabled: false}
+- assertVisible: {id: "restart-button", enabled: false}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-timber-field99
+
+# 2. The Shop: the Fence tab, all three rows on screen without scrolling, and
+#    White Picket bought from the confirm panel.
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "550 coins"}
+- tapOn: {id: "shop-tab-fence"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-fence", selected: true}
+    timeout: 3000
+- assertVisible: {id: "shop-action-fence-timber", text: "Equipped"}
+- assertVisible: {id: "shop-item-fence-picket"}
+- assertVisible: {id: "shop-item-fence-hedge"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, Timber Rail, Summer Pasture"
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: fence-shop-timber
+- assertVisible: {id: "shop-action-fence-picket", text: "Buy · 150"}
+- tapOn: {id: "shop-action-fence-picket"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-confirm-question", text: "Buy White Picket for 150 coins?"}
+- assertVisible:
+    id: "shop-confirm-preview"
+    text: "Preview: Classic Wool, White Picket, Summer Pasture"
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: fence-confirm-picket
+- tapOn: {id: "shop-confirm-buy"}
+- extendedWaitUntil:
+    visible: {id: "shop-coins", text: "400 coins"}
+    timeout: 3000
+- assertVisible: {id: "shop-action-fence-picket", text: "Equipped"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, White Picket, Summer Pasture"
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: fence-shop-picket
+
+# 3. White Picket on the same fields.
+- launchApp:
+    arguments:
+      startField: 4
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 4"}
+    timeout: 20000
+- assertVisible: {id: "field-hint"}
+- assertVisible: {id: "cell-0-0", text: "grass, column 1, row 1"}
+- assertVisible: {id: "cell-4-5", text: "soil, column 5, row 6"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-picket-field4
+- launchApp:
+    arguments:
+      startField: 16
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 16"}
+    timeout: 20000
+- assertVisible: {id: "field-best"}
+- assertVisible: {id: "star-targets"}
+- assertVisible: {id: "cell-5-6", text: "grass, column 6, row 7"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-picket-field16
+- launchApp:
+    arguments:
+      startField: 99
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 99"}
+    timeout: 20000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 5"}
+- assertVisible: {id: "cell-4-0", text: "tall grass, column 5, row 1"}
+- assertVisible: {id: "undo-button", enabled: false}
+- assertVisible: {id: "restart-button", enabled: false}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-picket-field99
+
+# 4. Hawthorn Hedge, the same way.
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "400 coins"}
+- tapOn: {id: "shop-tab-fence"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-fence", selected: true}
+    timeout: 3000
+- assertVisible: {id: "shop-action-fence-picket", text: "Equipped"}
+- assertVisible: {id: "shop-action-fence-hedge", text: "Buy · 250"}
+- tapOn: {id: "shop-action-fence-hedge"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-confirm-question", text: "Buy Hawthorn Hedge for 250 coins?"}
+- assertVisible:
+    id: "shop-confirm-preview"
+    text: "Preview: Classic Wool, Hawthorn Hedge, Summer Pasture"
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: fence-confirm-hedge
+- tapOn: {id: "shop-confirm-buy"}
+- extendedWaitUntil:
+    visible: {id: "shop-coins", text: "150 coins"}
+    timeout: 3000
+- assertVisible: {id: "shop-action-fence-hedge", text: "Equipped"}
+- assertVisible:
+    id: "shop-preview"
+    text: "Preview: Classic Wool, Hawthorn Hedge, Summer Pasture"
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: fence-shop-hedge
+- launchApp:
+    arguments:
+      startField: 4
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 4"}
+    timeout: 20000
+- assertVisible: {id: "field-hint"}
+- assertVisible: {id: "cell-0-0", text: "grass, column 1, row 1"}
+- assertVisible: {id: "cell-4-5", text: "soil, column 5, row 6"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-hedge-field4
+- launchApp:
+    arguments:
+      startField: 16
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 16"}
+    timeout: 20000
+- assertVisible: {id: "field-best"}
+- assertVisible: {id: "star-targets"}
+- assertVisible: {id: "cell-5-6", text: "grass, column 6, row 7"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-hedge-field16
+- launchApp:
+    arguments:
+      startField: 99
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 99"}
+    timeout: 20000
+- assertVisible: {id: "sheep-0", text: "Sheep 1, selected, column 5, row 5"}
+- assertVisible: {id: "cell-4-0", text: "tall grass, column 5, row 1"}
+- assertVisible: {id: "undo-button", enabled: false}
+- assertVisible: {id: "restart-button", enabled: false}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: fence-hedge-field99
+
+# 5. Field 99 with the hedge: UP (started on grass, so it moves the selected
+#    sheep) tramples the flowerbed. Undo turns butter beside the two-line
+#    message, then takes the field back to the start.
+- swipe:
+    from: {id: "cell-2-1"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "field-failed"}
+    timeout: 3000
+- assertVisible: {id: "cell-4-2", text: "trampled flowerbed, column 5, row 3"}
+- assertVisible: {id: "undo-button", enabled: true}
+- assertVisible: {id: "restart-button", enabled: true}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: fence-hedge-failed
+- tapOn: {id: "undo-button"}
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "0"}
+    timeout: 3000
+- assertNotVisible: {id: "field-failed"}
+- assertVisible: {id: "cell-4-2", text: "flowerbed, column 5, row 3"}
+- assertVisible: {id: "undo-button", enabled: false}
+- assertVisible: {id: "restart-button", enabled: false}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: fence-hedge-after-undo

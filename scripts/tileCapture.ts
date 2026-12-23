@@ -1,5 +1,5 @@
 /**
- * Checks that an export of tiles or sheep is complete. Used by
+ * Checks that an export of pictures is complete. Used by
  * `scripts/artExport.ts` before it writes anything, and by Jest on the committed
  * files.
  *
@@ -25,6 +25,19 @@ export interface Geometry {
   readonly bottom: number;
 }
 
+/** The size of one picture in points. */
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+export function sizeOf(geometry: Geometry): Size {
+  return {
+    width: geometry.left + geometry.cell + geometry.right,
+    height: geometry.top + geometry.cell + geometry.bottom,
+  };
+}
+
 export const MAX_CAPTURES = 6;
 
 /** Captures until two captures in a row are byte-identical, or throws after `MAX_CAPTURES`. */
@@ -40,7 +53,7 @@ export function captureUntilStable(capture: () => Buffer, what: string): Buffer 
 }
 
 /** Alpha (0..255) above which a pixel counts as painted, as in the tall grass test. */
-const PAINTED = 8;
+export const PAINTED = 8;
 /** One 1x pixel. The complete export differs by at most 0.67 pt between scales. */
 export const BOUNDS_TOLERANCE = 1;
 /**
@@ -95,15 +108,18 @@ function blocks(p: Picture, scale: number): Float64Array {
  * Compares the 1x and 3x pictures of one drawing with its 2x picture. They show
  * the same thing, so a part missing at one scale shows up as a difference.
  * Returns what is wrong, or an empty list.
+ *
+ * Only an export whose complete pictures were measured above `BLOCK_TOLERANCE`
+ * may pass its own `blockTolerance`; a 2 x 2 pt hole must still be found.
  */
 export function scaleProblems(
   name: string,
   pictures: Record<1 | 2 | 3, Picture>,
-  geometry: Geometry = TILE,
+  shape: Geometry | Size = TILE,
+  blockTolerance: number = BLOCK_TOLERANCE,
 ): string[] {
   const problems: string[] = [];
-  const width = geometry.left + geometry.cell + geometry.right;
-  const height = geometry.top + geometry.cell + geometry.bottom;
+  const { width, height } = 'cell' in shape ? sizeOf(shape) : shape;
   const wrongSize = ([1, 2, 3] as const).filter(
     (s) => pictures[s].width !== width * s || pictures[s].height !== height * s,
   );
@@ -126,7 +142,7 @@ export function scaleProblems(
       if (Math.abs(other[i] - blocks2[i]) > Math.abs(other[worst] - blocks2[worst])) worst = i;
     }
     const difference = Math.abs(other[worst] - blocks2[worst]);
-    if (difference > BLOCK_TOLERANCE) {
+    if (difference > blockTolerance) {
       const b = worst >> 2;
       const cols = blockCols(pictures[2], 2);
       const at = `${(b % cols) * BLOCK},${Math.floor(b / cols) * BLOCK}`;

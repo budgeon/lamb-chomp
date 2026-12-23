@@ -24,6 +24,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Dir } from '../../game';
 import { levelById } from '../../game/__testutils__/levels';
+import { fenceLayout } from '../../play/fenceArt';
 import type { Munch, Run } from '../../play/session';
 import type { SheepPose } from '../../play/sheepPose';
 import { FENCE_LOOKS, PADDOCK_LOOKS, SHEEP_LOOKS, STARTER_LOOK } from '../../theme/cosmetics';
@@ -67,6 +68,11 @@ const mockSheep: {
   busy: false,
   onRunEnd: null,
 };
+// Counts the fence's renders: each layer works out its layout once per render.
+jest.mock('../../play/fenceArt', () => {
+  const actual = jest.requireActual('../../play/fenceArt');
+  return { ...actual, fenceLayout: jest.fn(actual.fenceLayout) };
+});
 // The finish's Jest stand-in (Reduce Motion on by default: the card shows at once).
 jest.mock('../Finish');
 jest.mock('../Sheep', () => {
@@ -119,10 +125,19 @@ function host(id: string): TestInstance {
   expect(found).toHaveLength(1);
   return found[0];
 }
-const style = (id: string) => StyleSheet.flatten(host(id).props.style);
-/** The colour behind the tiles: the board's grid. */
+/** The colour behind the tiles: the paper, over the far fence. */
 const paper = () =>
-  StyleSheet.flatten((host('board').children[0] as TestInstance).props.style).backgroundColor;
+  StyleSheet.flatten((host('board').children[1] as TestInstance).props.style).backgroundColor;
+/** The kinds of fence picture round the board: `timber`, `picket` or `hedge`. */
+const fenceKinds = () => [
+  ...new Set(
+    host('board')
+      .queryAll((n) => n.props.source !== undefined)
+      .map((n) => ([n.props.source].flat()[0] as { testUri: string }).testUri.split('assets/fences/')[1])
+      .filter((file) => file !== undefined)
+      .map((file) => file.split('-')[0]),
+  ),
+];
 /** The picture files a cell shows, bottom first. */
 const tileFiles = (cell: TestInstance) =>
   cell
@@ -202,6 +217,7 @@ function press(id: string) {
 }
 
 beforeEach(() => {
+  jest.mocked(fenceLayout).mockClear();
   Object.assign(mockSheep, { pose: null, run: null, munch: null, busy: false, onRunEnd: null });
   for (const k of Object.keys(mockSkins)) delete mockSkins[k];
   root = createRoot();
@@ -214,7 +230,7 @@ afterEach(() => {
 describe('FieldScreen look (AC7)', () => {
   it('with no look, the board renders the starter look', () => {
     mount();
-    expect(style('board').borderColor).toBe(STARTER_LOOK.fence.fence);
+    expect(fenceKinds()).toEqual(['timber']);
     expect(paper()).toBe(STARTER_LOOK.paddock.paper);
     expect(tileFiles(host('cell-0-0'))).toEqual(['summer-grass-0.png']);
     expect(tileFiles(host('cell-1-0'))).toEqual(['summer-grass-1.png']);
@@ -223,11 +239,31 @@ describe('FieldScreen look (AC7)', () => {
 
   it('a look passed in reaches the board: fence, paddock tiles and sheep skin', () => {
     mount(THEMED);
-    expect(style('board').borderColor).toBe(THEMED.fence.fence);
+    expect(fenceKinds()).toEqual(['hedge']);
     expect(paper()).toBe(THEMED.paddock.paper);
     expect(tileFiles(host('cell-0-0'))).toEqual(['moonlit-grass-0.png']);
     expect(tileFiles(host('cell-1-0'))).toEqual(['moonlit-grass-1.png']);
     expect(mockSkins['sheep-0']).toBe(THEMED.sheep);
+  });
+});
+
+describe('the fence stays still in play (AC23)', () => {
+  it('the fence does not re-render on a run, move, blocked swipe, undo or restart', () => {
+    mount();
+    const renders = jest.mocked(fenceLayout);
+    // The far and the near layer, once each.
+    expect(renders).toHaveBeenCalledTimes(2);
+    for (const dir of ['up', 'left'] as const) {
+      swipe(dir);
+      expect(mockSheep.run).not.toBeNull();
+      endRun();
+    }
+    swipe('left');
+    expect(mockSheep.run).toBeNull();
+    press('undo-button');
+    press('restart-button');
+    expect(host('moves-count').children.join('')).toBe('0');
+    expect(renders).toHaveBeenCalledTimes(2);
   });
 });
 

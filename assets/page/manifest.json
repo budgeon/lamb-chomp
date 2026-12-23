@@ -1,0 +1,146 @@
+{
+  "command": "npm run art:page",
+  "chrome": "159.0.8154.113",
+  "canvases": {
+    "page-sky": {
+      "width": 480,
+      "height": 264,
+      "x": 0,
+      "y": -240,
+      "bleed": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    "page-sun": {
+      "width": 52,
+      "height": 52,
+      "x": -26,
+      "y": -26,
+      "bleed": []
+    },
+    "page-trees": {
+      "width": 80,
+      "height": 40,
+      "x": -40,
+      "y": -24,
+      "bleed": []
+    },
+    "page-shade": {
+      "width": 480,
+      "height": 40,
+      "x": 0,
+      "y": 0,
+      "bleed": [
+        "left",
+        "right",
+        "bottom"
+      ]
+    },
+    "page-foreground": {
+      "width": 480,
+      "height": 235,
+      "x": 0,
+      "y": -185,
+      "bleed": [
+        "left",
+        "right",
+        "bottom"
+      ]
+    }
+  },
+  "sources": {
+    "docs/art/ink-and-wash/export_page.py": "c91d6d7ff1b77ef9f13b3de2011175c3e7258d5b6e4c12bfb3e5458b9aa0c07d",
+    "docs/art/ink-and-wash/ink_gen.py": "e024559310bf84a510deb552b9da017f17e5b233f1d6c0b5f21427d70ea92772",
+    "docs/art/ink-and-wash/page.py": "19f1b94937ec53fe77b95b5670758ce4c1616b37e54b06ebc911fd55d279cb87",
+    "scripts/artExport.ts": "0753640934656d6200a8250dafbbe12f97f1a6c10d6a3a679a44051470d10475",
+    "scripts/export-page.ts": "3e29beaa43246b87d2389295902949c6830ff7f3762dd652037f7b386eed6ce5"
+  },
+  "signatures": {
+    "fills": {
+      "skyTop": "#8ec9cb",
+      "meadow": "#8cc4a4",
+      "shade": "#84be9d",
+      "ground": "#57a07a"
+    }
+  },
+  "files": {
+    "page-foreground.png": {
+      "sha256": "4deff2606d686305016dc0f418766c83a94f7e3d5728405c4b3f739ca58aee6f",
+      "width": 480,
+      "height": 235
+    },
+    "page-foreground@2x.png": {
+      "sha256": "4e60b45acd8cc9f25399e82811250b36033ba5788ebd9885654e0bda3d9c5e32",
+      "width": 960,
+      "height": 470
+    },
+    "page-foreground@3x.png": {
+      "sha256": "6ba8ee0c011a4f138f39eedcd4a5267e97253e17ae039409efdccdfeb192bfac",
+      "width": 1440,
+      "height": 705
+    },
+    "page-shade.png": {
+      "sha256": "bd2cb8e22b48635a42fe9704e94e4c13e3f296cfd3b86aa3feba487775e74c3d",
+      "width": 480,
+      "height": 40
+    },
+    "page-shade@2x.png": {
+      "sha256": "18e78b77b0c1fc8d9780b3759a600786b1ad0a6f86b2f30e2a492675b3654781",
+      "width": 960,
+      "height": 80
+    },
+    "page-shade@3x.png": {
+      "sha256": "cca2ffde7711e8780546f68253bf809607f05fee76d55fca7e101f87a0c7eee6",
+      "width": 1440,
+      "height": 120
+    },
+    "page-sky.png": {
+      "sha256": "67a6dbf491e02d50a83ec85406885fea222f6ac971878c5fec2cf7341b0a3334",
+      "width": 480,
+      "height": 264
+    },
+    "page-sky@2x.png": {
+      "sha256": "5e52a176fbe7593dac83724bc5411da12883dcb7d816623c2bf0fea0d44888ab",
+      "width": 960,
+      "height": 528
+    },
+    "page-sky@3x.png": {
+      "sha256": "acfdcf4bfc06e807137a53f278312144cb7ebadfa1dbe414111804f80f6e8888",
+      "width": 1440,
+      "height": 792
+    },
+    "page-sun.png": {
+      "sha256": "7de1219f69d534da465477394092147ac51bbdea6187d2aa07eb5bb6e98447da",
+      "width": 52,
+      "height": 52
+    },
+    "page-sun@2x.png": {
+      "sha256": "61988e4f5e087eaba0a44d97874076ecfe38b4f4d477b34b34de3a035c6e733d",
+      "width": 104,
+      "height": 104
+    },
+    "page-sun@3x.png": {
+      "sha256": "21757295e26474b1f0dab5cd0607b1590545d08ea19caf61673b12c0f124be59",
+      "width": 156,
+      "height": 156
+    },
+    "page-trees.png": {
+      "sha256": "d9934a35625d9c3d8398013ea8f9fb4a2b09337193ea0c5b6ffb1dd898dd6353",
+      "width": 80,
+      "height": 40
+    },
+    "page-trees@2x.png": {
+      "sha256": "6c801bbf49417534195e6b5f76429fa3f4acfbf7d219e16e6f19e83c397e6b5e",
+      "width": 160,
+      "height": 80
+    },
+    "page-trees@3x.png": {
+      "sha256": "b6dfb2b9d18803fbabd2b1e44864ace87835b45db56f2e3971446b80ab5c1fab",
+      "width": 240,
+      "height": 120
+    }
+  }
+}

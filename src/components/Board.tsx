@@ -8,6 +8,7 @@ import type { SheepPose } from '../play/sheepPose';
 import { STARTER_LOOK } from '../theme/cosmetics';
 import type { Look } from '../theme/cosmetics';
 import { Cell } from './Cell';
+import { FenceBack, FenceFront } from './Fence';
 import { Sheep } from './Sheep';
 
 interface Props {
@@ -29,20 +30,22 @@ interface Props {
   testID?: string;
   /** The cleared-field celebration: every sheep hops once (never set under Reduce Motion). */
   celebrate?: boolean;
-  /** Drawn over the tiles and sheep, clipped to the fence's rounded inside corners. */
+  /** Drawn over the tiles and sheep, clipped to the paper's rounded corners. */
   overlay?: ReactNode;
 }
 
-/** The fence's outer corner radius, and the radius inside its rail. */
-const FENCE_RADIUS = 14;
-const INNER_RADIUS = FENCE_RADIUS - FENCE;
+/** How far the paper reaches outside the grid, and its corner radius there. */
+const RIM = 2;
+const PAPER_RADIUS = 6;
 /** How every sheep starts a field. */
 const START_POSE: SheepPose = { size: 'thin', side: 'left' };
 
 /**
  * The fenced grid. Tiles render from the committed state, row by row from the top,
  * so tall grass overlaps the cell above it; sheep are positioned absolutely over
- * every tile. The fence does not clip: seed heads in the top row cross its rail.
+ * every tile. Paint order: far fence, paper, near fence, tiles, sheep, overlay.
+ * Nothing but the overlay clips: the fence is drawn outside the board's own box,
+ * and seed heads in the top row cross it.
  * Not an accessibility element itself, so every cell and sheep stays visible to
  * Maestro.
  */
@@ -66,18 +69,23 @@ export function Board({
     <View
       testID={testID}
       style={[
-        styles.fence,
-        {
-          width: innerW + 2 * FENCE,
-          borderColor: look.fence.fence,
-          // The rail's own colour, so nothing paler shows in its rounded corners' edge pixels.
-          backgroundColor: look.fence.fence,
-        },
+        styles.board,
+        { width: innerW + 2 * FENCE, height: innerH + 2 * FENCE },
       ]}
     >
+      <FenceBack id={look.fence.id} width={innerW} height={innerH} />
       <View
-        style={[styles.grid, { width: innerW, height: innerH, backgroundColor: look.paddock.paper }]}
-      >
+        style={[
+          styles.paper,
+          {
+            width: innerW + 2 * RIM,
+            height: innerH + 2 * RIM,
+            backgroundColor: look.paddock.paper,
+          },
+        ]}
+      />
+      <FenceFront id={look.fence.id} width={innerW} height={innerH} />
+      <View style={[styles.grid, { width: innerW, height: innerH }]}>
         {board.cells.map((c) => (
           <Cell
             key={c.p}
@@ -118,18 +126,24 @@ export function Board({
 }
 
 const styles = StyleSheet.create({
-  fence: {
-    borderWidth: FENCE,
-    borderRadius: FENCE_RADIUS,
+  board: {
+    padding: FENCE,
+  },
+  paper: {
+    position: 'absolute',
+    left: FENCE - RIM,
+    top: FENCE - RIM,
+    borderRadius: PAPER_RADIUS,
+    pointerEvents: 'none',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    borderRadius: INNER_RADIUS,
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    borderRadius: INNER_RADIUS,
+    // Follows the paper's corners where they pass the grid.
+    borderRadius: PAPER_RADIUS - RIM,
     overflow: 'hidden',
     pointerEvents: 'none',
   },

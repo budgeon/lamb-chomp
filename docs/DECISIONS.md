@@ -23,7 +23,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Readability rule:** fixed floors on each tile's main colour, plus checks on the pixels of the pictures (owner's choice). The rule, its numbers and what it gives up are in `docs/GAME_DESIGN.md`.
   - **Moonlit dark blade:** `#17595f` became `#1b6066` (owner's choice). The flat Black Sheep wool of that time was 1.493:1 on it, just under the 1.5:1 floor, and 1.653:1 on the new blade.
   - `play-screen.png` and `parts.png` stay as approved, so they show neither the shorter seed heads nor the new Moonlit blade.
-- **Settled with the sheep (second art run, 22 Dec 2026).** The owner approved these choices from pictures. How the chew feels still has to be judged on a phone. Fences, page and screens are still to come.
+- **Settled with the sheep (second art run, 22 Dec 2026).** The owner approved these choices from pictures. How the chew feels still has to be judged on a phone.
   - **Facing:** the drawing faces left, and a run to the right mirrors it. Up and down keep the last side, so no new art is needed. Sheep start a field facing left. A blocked swipe does not turn the sheep, and undo brings the earlier side back.
   - **Size:** thin, half full from 1/3 of a fair share, full from 2/3. The fair share is the field's grass divided by the number of sheep, with tall grass counted twice. Each sheep shows what it ate itself, so on a two-sheep field one may finish less than full. The size changes when a run ends, by swapping pictures. Nothing is stretched, and nothing is saved.
   - **Chew:** the head is a separate picture over the body. It dips 14% of the cell for each bite (it was 5%). After a run that ate, the sheep munches two or three times with its eyes closed, and a new move cuts that short. The drawn chewing pose is not used, because it exists in one size only.
@@ -33,8 +33,18 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Shop:** the previews and the fleece swatches show the drawn sheep half full, facing left.
   - **Export:** `npm run art:sheep` writes 31 drawings at three scales to `assets/sheep/`, with the same checks as the tiles.
   - `play-screen.png` and `parts.png` stay as approved, so they show the first Black Sheep colour.
-- **To settle while building:**
-  - Only Timber Rail is drawn all the way round a paddock. White Picket and Hawthorn Hedge need sides and corners.
+- **Settled with the fences and page (third art run, 22 Dec 2026).** The owner approved the drawings from pictures: `fences.png`, `page-se.png` and `page-max.png` in `docs/art/ink-and-wash/`. They still have to be judged on a phone.
+  - **Fences:** Timber Rail, White Picket and Hawthorn Hedge are each drawn all the way round, with sides and corners.
+  - **Fixed size:** a fence has the same size in points on every field and phone. It is put together from strips cut to length and whole posts, pickets and corners. Nothing is stretched.
+  - **Cells keep their size:** the fence lies outside the grid and is not part of the cell size formula. It reaches at most 23 pt from the grid at the sides and 26 pt above and below, enforced by Jest. The hedge has no room to grow at the sides of a 7-column field on an iPhone SE.
+  - **Drawing order:** the far row and the sides go behind the paper, and the near row goes over the paper's 2 pt rim. The whole fence is behind the tiles and sheep.
+  - **Page:** a dawn landscape behind the field screen, the same for every paddock and fence. The horizon is at the top of the paddock area, so it stays put from field to field. A window wider than 480 pt repeats the pictures, every second copy mirrored.
+  - **Text size and narrow windows:** the sun is left out when the system text size is not the default or the window is narrower than 375 pt, so it is never behind text. With smaller text or a narrower window the star row is drawn 2 pt higher, clear of the fence.
+  - **Differences from `play-screen.png`:** a smaller sun beside the move counts, one group of trees, and no birds or robin. The title is plain dark ink until the lettering run.
+  - **Text:** dark ink, at least 4.5:1 on every pixel behind it (lowest measured 5.42). Disabled buttons are a solid colour instead of see-through. The rule is in `docs/GAME_DESIGN.md`.
+  - **Shop:** the previews show the whole fence, and the fence swatches show a piece of it at full size.
+  - **Export:** `npm run art:fences` writes 23 drawings to `assets/fences/` and `npm run art:page` writes 5 to `assets/page/`, at three scales and with the same kind of checks as the tiles.
+- **Still to come:** the lettering, buttons, field list, Shop and cleared card keep the prototype look until the fourth art run. The fifth is the icon and splash screen.
 
 ## D9. Cosmetics catalogue v1 and save v2
 
@@ -50,7 +60,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
     | Fence | Timber Rail | White Picket 150, Hawthorn Hedge 250 |
     | Paddock | Summer Pasture | Autumn Field 200, Moonlit Pasture 350 |
 
-    This replaces the 10-item placeholder list (3050 coins, more than any player could earn). Cream Fleece, Spotted Fleece, Dry Stone Wall and Spring Meadow are parked for a later catalogue update; their ids (`skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`) are reserved. Colours are placeholder art, drawn in code; buying a look also equips it.
+    This replaces the 10-item placeholder list (3050 coins, more than any player could earn). Cream Fleece, Spotted Fleece, Dry Stone Wall and Spring Meadow are parked for a later catalogue update; their ids (`skin-cream`, `skin-spotted`, `fence-stone`, `paddock-spring`) are reserved. Buying a look also equips it. The looks were placeholder colours at first; D10 redrew all nine.
   - **Every look is reachable by play alone** (D6: no coin pressure). On the 100 shipped levels a typical player (3★ + badge, 2★, 1★, 2★ repeating) earns 1625 coins: the first look at field 6, the whole set by field 89. A player who clears every field at par has it all by field 58. The economy gate enforces this: the cheapest look within World 1 (15 fields), each look and the whole set within 100 fields. Coin packs, when they come, are a shortcut, not a wall.
   - **No world-complete bonus.** `worldCompleteBonus` is 0. The config and simulation used to count +50 per world, but the app never paid it, so the gate overstated a typical player's coins by 250. The economy gate now fails if the config sets a bonus the app does not pay, and the simulation's world sizes must match the shipped levels. Paying a bonus later is its own `economy`/`save`/`ui` change, which then drops that check.
   - **The Shop is an overlay**, like the field screen. Expo Router comes in its own run (or with IAP, which needs a native build anyway), since it adds native modules for no player-facing gain here.
@@ -60,8 +70,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
 - **Still to do:**
   - coin packs and remove-ads (native run, RevenueCat sandbox; credits `purchased`);
   - decide whether to pay a world-complete bonus;
-  - move to Expo Router;
-  - final cosmetic art (the colours are placeholders, held to the readability rule in `docs/GAME_DESIGN.md`).
+  - move to Expo Router.
 - **Known consequence:** a build with v2 saves must never be followed by an older store build: the older build reads v2 as newer and goes read-only (it never corrupts the save, but progress is not saved until the player updates).
 
 ## D8. Worlds, permanent level ids, and remote level delivery

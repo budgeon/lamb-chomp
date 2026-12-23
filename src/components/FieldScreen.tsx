@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { HostInstance, LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,8 @@ import type { Level, State } from '../game';
 import { FingerTracker } from '../input/gesture';
 import { buildBoardView } from '../play/boardView';
 import { cellAt } from '../play/hitTest';
-import { cellSize } from '../play/layout';
+import { cellSize, starRowLift } from '../play/layout';
+import { BUTTON_GAP } from '../play/pageArt';
 import type { ClearOutcome, FieldBest } from '../play/progress';
 import { gestureAction, sheepAt } from '../play/selection';
 import { initialSession, sessionReducer } from '../play/session';
@@ -35,6 +36,11 @@ interface Props {
   /** Opens the next field. Undefined on the last field. */
   onNext?: () => void;
   onOpenFields: () => void;
+  /**
+   * Called with the paddock's distance from the top of this screen whenever it is
+   * laid out, in the same event as the board's size. App hangs the page from it.
+   */
+  onHorizon?: (paddockY: number) => void;
   /** False while the field list covers this screen: taps and swipes are then ignored. */
   active?: boolean;
   /** Equipped cosmetics, passed to the board. Default: the starters. */
@@ -47,6 +53,7 @@ interface Props {
  * pure session reducer; this component only renders it and forwards taps, swipes
  * and button presses. The bar sits outside the GestureDetector, so a button press
  * is never seen by the paddock gesture and never becomes a swipe or a tap.
+ * The screen has no background: App draws the dawn page behind it (`Page.tsx`).
  */
 export function FieldScreen({
   level,
@@ -55,10 +62,13 @@ export function FieldScreen({
   onClear,
   onNext,
   onOpenFields,
+  onHorizon,
   active = true,
   look = STARTER_LOOK,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const lift = starRowLift(width, fontScale);
   const [session, dispatch] = useReducer(sessionReducer, level, initialSession);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
 
@@ -104,10 +114,17 @@ export function FieldScreen({
   const limits = starLimits(level.par);
   const cell = area ? cellSize(area.w, area.h, board.width, board.height) : 0;
 
+  const rootRef = useRef<HostInstance>(null);
+  const paddockRef = useRef<HostInstance>(null);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
+    // `layout.y` is always 0 here: the GestureDetector's own native view takes the
+    // paddock's place. measureLayout answers at once, so App's page and this board
+    // are drawn in the same commit.
+    const root = rootRef.current;
+    if (root) paddockRef.current?.measureLayout(root, (_x, y) => onHorizon?.(y));
     setArea((prev) => (prev && prev.w === width && prev.h === height ? prev : { w: width, h: height }));
-  }, []);
+  }, [onHorizon]);
 
   const onRunEnd = useCallback((runId: number) => dispatch({ type: 'runEnd', runId }), []);
   const onUndo = useCallback(() => dispatch({ type: 'undo' }), []);
@@ -194,8 +211,9 @@ export function FieldScreen({
 
   return (
     <View
+      ref={rootRef}
       testID="app-root"
-      style={[styles.root, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }]}
+      style={[styles.root, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + BUTTON_GAP }]}
     >
       <View style={styles.top}>
         <Text style={styles.title}>Lamb Chomp</Text>
@@ -230,7 +248,8 @@ export function FieldScreen({
         </View>
       </View>
 
-      <View style={styles.subStrip}>
+      {/* A transform, so the paddock, its cells and the horizon stay where they are. */}
+      <View style={[styles.subStrip, lift > 0 && { transform: [{ translateY: -lift }] }]}>
         <Text
           testID="star-targets"
           accessibilityLabel={`Three stars in ${limits.three} moves or fewer, two stars in ${limits.two} or fewer`}
@@ -252,7 +271,7 @@ export function FieldScreen({
       </View>
 
       <GestureDetector gesture={paddockGesture}>
-        <View testID="paddock" style={styles.paddock} onLayout={onLayout}>
+        <View ref={paddockRef} testID="paddock" style={styles.paddock} onLayout={onLayout}>
           {cell > 0 ? (
             <Board
               board={board}
@@ -298,7 +317,15 @@ export function FieldScreen({
             !canStepBack && styles.buttonDisabled,
           ]}
         >
-          <Text style={[styles.buttonText, showFailed && styles.buttonTextPrimary]}>Undo</Text>
+          <Text
+            style={[
+              styles.buttonText,
+              showFailed && styles.buttonTextPrimary,
+              !canStepBack && styles.buttonTextDisabled,
+            ]}
+          >
+            Undo
+          </Text>
         </Pressable>
         <Pressable
           testID="restart-button"
@@ -309,7 +336,7 @@ export function FieldScreen({
           onPress={onRestart}
           style={[styles.button, !canStepBack && styles.buttonDisabled]}
         >
-          <Text style={styles.buttonText}>Restart</Text>
+          <Text style={[styles.buttonText, !canStepBack && styles.buttonTextDisabled]}>Restart</Text>
         </Pressable>
       </View>
 
@@ -322,7 +349,7 @@ export function FieldScreen({
             par={level.par}
             onNext={onNext}
             onOpenFields={onOpenFields}
-            style={[styles.card, { bottom: insets.bottom + 16 + BUTTON_HEIGHT + 10 }]}
+            style={[styles.card, { bottom: insets.bottom + BUTTON_GAP + BUTTON_HEIGHT + 10 }]}
           />
         </FinishCard>
       ) : null}
@@ -352,7 +379,6 @@ const BUTTON_BG = '#1f4d41';
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: palette.page,
     paddingHorizontal: 16,
     gap: 10,
   },
@@ -363,13 +389,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    color: palette.butter,
+    color: palette.pageInk,
     fontSize: 32,
     fontWeight: '900',
     letterSpacing: -0.3,
   },
   field: {
-    color: palette.woolDim,
+    color: palette.pageInkSoft,
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 1.1,
@@ -382,7 +408,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chevron: {
-    color: palette.butter,
+    color: palette.pageInk,
   },
   strip: {
     flexDirection: 'row',
@@ -395,13 +421,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   statValue: {
-    color: palette.wool,
+    color: palette.pageInk,
     fontSize: 24,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   statCaption: {
-    color: palette.woolDim,
+    color: palette.pageInkSoft,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1,
@@ -414,7 +440,7 @@ const styles = StyleSheet.create({
     marginTop: -6,
   },
   subText: {
-    color: palette.woolDim,
+    color: palette.pageInk,
     fontSize: 13,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
@@ -429,13 +455,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hint: {
-    color: palette.wool,
+    color: palette.pageInk,
     fontSize: 15,
     lineHeight: HINT_LINE,
     textAlign: 'center',
   },
   failedTitle: {
-    color: palette.butter,
     fontWeight: '700',
   },
   card: {
@@ -459,7 +484,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.butter,
   },
   buttonDisabled: {
-    opacity: 0.45,
+    backgroundColor: palette.buttonDisabled,
   },
   buttonText: {
     color: palette.wool,
@@ -468,5 +493,8 @@ const styles = StyleSheet.create({
   },
   buttonTextPrimary: {
     color: palette.ink,
+  },
+  buttonTextDisabled: {
+    color: palette.buttonDisabledText,
   },
 });

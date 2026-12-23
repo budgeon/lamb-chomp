@@ -15,6 +15,8 @@ import { StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
+import { FENCE_REACH, fenceLayout, fenceSwatch } from '../../play/fenceArt';
+import type { FenceId } from '../../play/fenceArt';
 import { defaultProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
 import { PADDOCK_LOOKS } from '../../theme/cosmetics';
@@ -527,4 +529,78 @@ describe('drawn tiles (D10)', () => {
       expect(identities()).toEqual([...TOP_IDENTITIES, ...ROW_IDENTITIES[tab]]);
     },
   );
+});
+
+describe('drawn fences (D10, art run 3)', () => {
+  const FENCES: readonly FenceId[] = ['fence-timber', 'fence-picket', 'fence-hedge'];
+  const fenceFiles = (n: TestInstance) =>
+    n
+      .queryAll((c) => c.props.source !== undefined)
+      .map((c) => ([c.props.source].flat()[0] as { testUri: string }).testUri.split('assets/fences/')[1])
+      .filter((file) => file !== undefined);
+  const flat = (n: TestInstance) => StyleSheet.flatten(n.props.style);
+  /** The whole fence round the 4 x 3 preview, far layer first. */
+  const expected = (id: FenceId, cell: number) => {
+    const { back, front } = fenceLayout(id, 4 * cell, 3 * cell, 2);
+    return [...back, ...front].map((p) => `${p.part}.png`);
+  };
+  /** Cells as they were before the fence was drawn, for Jest's 750 x 1334 pt window. */
+  const [CELL, CONFIRM_CELL] = [64, 45];
+
+  it('trying a fence on shows all of it round the preview, and leaving the tab the equipped one (AC18)', () => {
+    render(progressWith({ coins: 300 }));
+    const board = () => fenceFiles(byTestID('shop-preview-board'));
+    expect(board()).toEqual(expected('fence-timber', CELL));
+    press('shop-tab-fence');
+    for (const id of FENCES) {
+      press(`shop-item-${id}`);
+      expect(board()).toEqual(expected(id, CELL));
+    }
+    press('shop-tab-sheep');
+    expect(board()).toEqual(expected('fence-timber', CELL));
+  });
+
+  it('the buy-confirm preview shows the fence being bought (AC18)', () => {
+    render(progressWith({ coins: 300 }));
+    press('shop-tab-fence');
+    press('shop-action-fence-hedge');
+    expect(fenceFiles(byTestID('shop-confirm-preview-board'))).toEqual(expected('fence-hedge', CONFIRM_CELL));
+  });
+
+  it('the whole fence shows: both previews leave its reach clear, clip nothing and keep their cells (AC18)', () => {
+    render(progressWith({ coins: 300 }));
+    press('shop-action-skin-black');
+    for (const [prefix, cell] of [
+      ['shop-preview', CELL],
+      ['shop-confirm-preview', CONFIRM_CELL],
+    ] as const) {
+      const board = byTestID(`${prefix}-board`);
+      const { padding, width, height } = flat(board);
+      expect({ width, height }).toEqual({ width: 4 * cell + 12, height: 3 * cell + 12 });
+      expect(flat(byTestID(`${prefix}-cell-0-0`))).toMatchObject({ width: cell, height: cell });
+      const around = flat(byTestID(prefix)).paddingVertical as number;
+      expect(around + (padding as number)).toBeGreaterThanOrEqual(FENCE_REACH.end);
+      for (let n: TestInstance | null = board; n; n = n.parent) {
+        expect(flat(n)?.overflow).not.toBe('hidden');
+      }
+    }
+  });
+
+  it('each fence row shows a piece of its own fence in a clipped 32 pt square (AC20)', () => {
+    render(progressWith({ coins: 300 }));
+    press('shop-tab-fence');
+    for (const id of FENCES) {
+      const row = byTestID(`shop-item-${id}`);
+      const swatch = row.children[0] as TestInstance;
+      expect(flat(swatch)).toEqual({
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        overflow: 'hidden',
+        backgroundColor: '#5d9b43',
+        pointerEvents: 'none',
+      });
+      expect(fenceFiles(swatch)).toEqual(fenceSwatch(id, 32).map((p) => `${p.part}.png`));
+    }
+  });
 });

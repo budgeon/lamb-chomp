@@ -1,6 +1,10 @@
 /**
  * Turns the drawings of `docs/art/ink-and-wash` into PNGs with a manifest.
- * Shared by `scripts/export-tiles.ts` and `scripts/export-sheep.ts`.
+ * Shared by every `scripts/export-*.ts`.
+ *
+ * Tiles and sheep give one `geometry` for all their drawings, which are drawn in
+ * 100ths of a cell. Fences and the page give `canvases` instead: every drawing
+ * has its own size, is drawn in points, and may run off the edges it lists.
  *
  * Runs a Python script that prints the drawings, lays them on one sheet, takes
  * headless Chrome screenshots of it at each scale until two in a row are
@@ -18,39 +22,63 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
+import type { Edge, PartCanvas } from '../src/play/pictureParts';
 import { TILE_SCALES } from '../src/play/tiles';
-import { captureUntilStable, scaleProblems } from './tileCapture';
-import type { Geometry, Picture } from './tileCapture';
+import { PAINTED, captureUntilStable, scaleProblems, sizeOf } from './tileCapture';
+import type { Geometry, Picture, Size } from './tileCapture';
 
 const ROOT = resolve(__dirname, '..');
 const TIME_LIMIT_MS = 60_000;
 const SHEET_COLS = 8;
+/** Width in points of a sheet of drawings that each have their own canvas. */
+export const SHEET_WIDTH = 1200;
 
-export interface ArtExport {
+interface Job {
   /** The command that runs this export, for the manifest. */
   command: string;
   /** The script that prints `{ drawings, ... }`. Everything but `drawings` goes into the manifest. */
   python: string;
   /** Every other file that decides what the pictures look like. Paths from the repository root. */
   sources: string[];
-  /** One picture in points. */
-  geometry: Geometry;
-  /** The drawings the app expects, and the file that says so. */
-  names: readonly string[];
+  /** The file that names the drawings the app expects. */
   namesFrom: string;
   /** The output folder, from the repository root. */
   out: string;
 }
+
+/** Every drawing has the same canvas: one cell and its margins. */
+interface CellJob extends Job {
+  /** One picture in points. */
+  geometry: Geometry;
+  /** The drawings the app expects. */
+  names: readonly string[];
+  canvases?: undefined;
+}
+
+/** Every drawing has its own canvas. */
+interface CanvasJob extends Job {
+  /** The drawings the app expects, by name. */
+  canvases: Readonly<Record<string, PartCanvas>>;
+  /** Only with a measured reason: see `scaleProblems`. */
+  blockTolerance?: number;
+}
+
+export type ArtExport = CellJob | CanvasJob;
 
 interface Drawings {
   drawings: Record<string, string>;
   [manifestEntry: string]: unknown;
 }
 
-interface Canvas {
-  geometry: Geometry;
-  width: number;
-  height: number;
+/** Where a drawing lies on the sheet, in points. */
+export interface Spot extends Size {
+  name: string;
+  left: number;
+  top: number;
+}
+
+interface Sheet extends Size {
+  spots: Spot[];
 }
 
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
@@ -61,7 +89,7 @@ function chromePath(): string {
   return path;
 }
 
-function draw({ python, names, namesFrom }: ArtExport): Drawings {
+function draw({ python, namesFrom }: Job, names: readonly string[]): Drawings {
   // -B: no __pycache__ beside the drawing script.
   const json = execFileSync('python3', ['-B', join(ROOT, python)], {
     encoding: 'utf8',
@@ -77,14 +105,55 @@ function draw({ python, names, namesFrom }: ArtExport): Drawings {
   return art;
 }
 
-/** Every drawing at a whole-pixel place on a transparent page; its own canvas clips it. */
-function sheetHtml(names: string[], drawings: Record<string, string>, { geometry, width, height }: Canvas): string {
+/** Drawings of one size, `SHEET_COLS` to a row. */
+function placeCells(names: readonly string[], { width, height }: Size): Sheet {
+  return {
+    width: SHEET_COLS * width,
+    height: Math.ceil(names.length / SHEET_COLS) * height,
+    spots: names.map((name, i) => ({
+      name,
+      left: (i % SHEET_COLS) * width,
+      top: Math.floor(i / SHEET_COLS) * height,
+      width,
+      height,
+    })),
+  };
+}
+
+/** Drawings of different sizes, left to right in the order given, in rows of at most `SHEET_WIDTH`. */
+export function placeCanvases(names: readonly string[], canvases: Readonly<Record<string, Size>>): Sheet {
+  const spots: Spot[] = [];
+  let [left, top, rowHeight] = [0, 0, 0];
+  for (const name of names) {
+    const { width, height } = canvases[name];
+    if (![width, height].every((side) => Number.isInteger(side) && side > 0) || width > SHEET_WIDTH) {
+      throw new Error(`${name} is ${width} x ${height} pt. Use whole points, at most ${SHEET_WIDTH} wide.`);
+    }
+    if (left + width > SHEET_WIDTH) {
+      left = 0;
+      top += rowHeight;
+      rowHeight = 0;
+    }
+    spots.push({ name, left, top, width, height });
+    left += width;
+    rowHeight = Math.max(rowHeight, height);
+  }
+  return { width: SHEET_WIDTH, height: top + rowHeight, spots };
+}
+
+/** The part of the drawing's own coordinates that its canvas shows. */
+function viewBox(job: ArtExport, { name, width, height }: Spot): string {
+  if (job.canvases) return [job.canvases[name].x, job.canvases[name].y, width, height].join(' ');
+  const { geometry } = job;
   const unit = 100 / geometry.cell; // the script draws a cell as 100 units
-  const viewBox = [-geometry.left * unit, -geometry.top * unit, width * unit, height * unit].join(' ');
-  const svgs = names.map((name, i) => {
-    const left = (i % SHEET_COLS) * width;
-    const top = Math.floor(i / SHEET_COLS) * height;
-    return `<svg style="left:${left}px;top:${top}px" width="${width}" height="${height}" viewBox="${viewBox}">${drawings[name]}</svg>`;
+  return [-geometry.left * unit, -geometry.top * unit, width * unit, height * unit].join(' ');
+}
+
+/** Every drawing at a whole-pixel place on a transparent page; its own canvas clips it. */
+function sheetHtml(job: ArtExport, spots: Spot[], drawings: Record<string, string>): string {
+  const svgs = spots.map((spot) => {
+    const { name, left, top, width, height } = spot;
+    return `<svg style="left:${left}px;top:${top}px" width="${width}" height="${height}" viewBox="${viewBox(job, spot)}">${drawings[name]}</svg>`;
   });
   return `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}svg{position:absolute;overflow:hidden}</style>${svgs.join('')}`;
 }
@@ -126,62 +195,80 @@ function readSheet(data: Buffer, width: number, height: number, scale: number): 
   return sheet;
 }
 
-/** Stops on a blank drawing, or one that reaches the canvas edge and would be cut off. */
-export function checkDrawing(png: Picture, file: string): void {
+/** Cuts one drawing out of the sheet. */
+export function cutOut(sheet: PNG, spot: Spot, scale: number): PNG {
+  const [width, height] = [spot.width * scale, spot.height * scale];
+  const png = new PNG({ width, height });
+  PNG.bitblt(sheet, png, spot.left * scale, spot.top * scale, width, height, 0, 0);
+  return png;
+}
+
+/**
+ * Stops on a blank drawing, or one that reaches the canvas edge and would be cut
+ * off. A drawing may reach the edges in `bleed`, and must: a strip that stops
+ * short of its end would leave a gap.
+ */
+export function checkDrawing(png: Picture, file: string, bleed: readonly Edge[] = []): void {
   let painted = false;
+  const reached = new Set<Edge>();
   for (let y = 0; y < png.height; y++) {
     for (let x = 0; x < png.width; x++) {
-      if (png.data[(y * png.width + x) * 4 + 3] === 0) continue;
+      const alpha = png.data[(y * png.width + x) * 4 + 3];
+      if (alpha === 0) continue;
       painted = true;
-      if (x === 0 || y === 0 || x === png.width - 1 || y === png.height - 1) {
+      if (x !== 0 && y !== 0 && x !== png.width - 1 && y !== png.height - 1) continue;
+      const edges: Edge[] = [];
+      if (x === 0) edges.push('left');
+      if (y === 0) edges.push('top');
+      if (x === png.width - 1) edges.push('right');
+      if (y === png.height - 1) edges.push('bottom');
+      if (edges.some((edge) => !bleed.includes(edge))) {
         throw new Error(`${file} reaches the edge of its canvas at ${x},${y} and would be cut off.`);
       }
+      if (alpha > PAINTED) edges.forEach((edge) => reached.add(edge));
     }
   }
   if (!painted) throw new Error(`${file} is blank.`);
+  const short = bleed.filter((edge) => !reached.has(edge));
+  if (short.length) throw new Error(`${file} stops short of the ${short.join(' and ')} edge of its canvas.`);
 }
 
 export function exportArt(job: ArtExport): void {
-  const { geometry } = job;
-  const canvas: Canvas = {
-    geometry,
-    width: geometry.left + geometry.cell + geometry.right,
-    height: geometry.top + geometry.cell + geometry.bottom,
-  };
   const chrome = chromePath();
   const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: TIME_LIMIT_MS });
-  const { drawings, ...manifestEntries } = draw(job);
+  const { drawings, ...manifestEntries } = draw(job, job.canvases ? Object.keys(job.canvases) : job.names);
   const names = Object.keys(drawings).sort();
-  const sheetWidth = SHEET_COLS * canvas.width;
-  const sheetHeight = Math.ceil(names.length / SHEET_COLS) * canvas.height;
+  const sheet = job.canvases ? placeCanvases(names, job.canvases) : placeCells(names, sizeOf(job.geometry));
   const files = new Map<string, { data: Buffer; width: number; height: number }>();
   const pictures = Object.fromEntries(names.map((name) => [name, {} as Record<1 | 2 | 3, PNG>]));
 
   const dir = mkdtempSync(join(tmpdir(), 'lamb-chomp-art-'));
   try {
     const page = join(dir, 'sheet.html');
-    writeFileSync(page, sheetHtml(names, drawings, canvas));
+    writeFileSync(page, sheetHtml(job, sheet.spots, drawings));
     for (const scale of TILE_SCALES) {
       const shot = captureUntilStable(
-        () => screenshot(chrome, dir, page, sheetWidth, sheetHeight, scale),
+        () => screenshot(chrome, dir, page, sheet.width, sheet.height, scale),
         `Sheet at ${scale}x`,
       );
-      const sheet = readSheet(shot, sheetWidth, sheetHeight, scale);
-      const [width, height] = [canvas.width * scale, canvas.height * scale];
-      names.forEach((name, i) => {
-        const file = `${name}${scale === 1 ? '' : `@${scale}x`}.png`;
-        const png = new PNG({ width, height });
-        PNG.bitblt(sheet, png, (i % SHEET_COLS) * width, Math.floor(i / SHEET_COLS) * height, width, height, 0, 0);
-        checkDrawing(png, file);
-        pictures[name][scale] = png;
-        files.set(file, { data: PNG.sync.write(png), width, height });
-      });
+      const image = readSheet(shot, sheet.width, sheet.height, scale);
+      for (const spot of sheet.spots) {
+        const file = `${spot.name}${scale === 1 ? '' : `@${scale}x`}.png`;
+        const png = cutOut(image, spot, scale);
+        checkDrawing(png, file, job.canvases?.[spot.name].bleed);
+        pictures[spot.name][scale] = png;
+        files.set(file, { data: PNG.sync.write(png), width: png.width, height: png.height });
+      }
     }
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 
-  const problems = names.flatMap((name) => scaleProblems(name, pictures[name], geometry));
+  const problems = names.flatMap((name) =>
+    job.canvases
+      ? scaleProblems(name, pictures[name], job.canvases[name], job.blockTolerance)
+      : scaleProblems(name, pictures[name], job.geometry),
+  );
   if (problems.length) {
     throw new Error(`Incomplete pictures, nothing written. Run the command again.\n  ${problems.join('\n  ')}`);
   }
@@ -189,7 +276,7 @@ export function exportArt(job: ArtExport): void {
   const manifest = {
     command: job.command,
     chrome: version.replace(/[^\d.]/g, ''),
-    geometry,
+    ...(job.canvases ? { canvases: job.canvases } : { geometry: job.geometry }),
     sources: Object.fromEntries([...job.sources, job.python].sort().map((s) => [s, sha256(readFileSync(join(ROOT, s)))])),
     ...manifestEntries,
     files: Object.fromEntries(

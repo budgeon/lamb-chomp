@@ -42,7 +42,9 @@
     "gate": "tsx scripts/gate.ts",
     "levelgen": "tsx scripts/levelgen.ts",
     "art:tiles": "tsx scripts/export-tiles.ts",
-    "art:sheep": "tsx scripts/export-sheep.ts"
+    "art:sheep": "tsx scripts/export-sheep.ts",
+    "art:fences": "tsx scripts/export-fences.ts",
+    "art:page": "tsx scripts/export-page.ts"
   },
   "private": true,
   "jest": {

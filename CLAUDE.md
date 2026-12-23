@@ -36,10 +36,14 @@ App.tsx, index.ts       Expo app entry (React Native, SDK 58)
 src/game/               pure rules + BFS solver + levels (src/game/levels/levels.json), with tests
 assets/tiles/           exported tile PNGs + manifest; never edit by hand
 assets/sheep/           exported sheep PNGs + manifest; never edit by hand
+assets/fences/          exported fence PNGs + manifest; never edit by hand
+assets/page/            exported dawn page PNGs + manifest; never edit by hand
 src/economy/            coin/cosmetic/ad config and the balance simulation
 scripts/gate.ts         runs every quality gate; scripts/gates/ holds the level and economy gates
 scripts/export-tiles.ts exports the board tiles from docs/art/ink-and-wash to assets/tiles/
 scripts/export-sheep.ts exports the sheep and selection ring the same way to assets/sheep/
+scripts/export-fences.ts exports the fence parts the same way to assets/fences/
+scripts/export-page.ts  exports the dawn page the same way to assets/page/
 scripts/levelgen.ts     seeded level generator and scorer: candidates + shortlist for /new-levels
 .claude/skills/         /deliver-feature, /fix-bug, /new-levels workflows
 .claude/agents/         spec, planner, implementer, verifier, reviewer, bug and level agents
@@ -49,7 +53,7 @@ scripts/levelgen.ts     seeded level generator and scorer: candidates + shortlis
 docs/WORKFLOW.md        how features are delivered: stages, gates, impact flags
 docs/DECISIONS.md       decision log, including the name
 docs/GAME_DESIGN.md     rules, components, level format, parked ideas
-docs/art/ink-and-wash/   the approved final art style (D10): pictures and the script that draws them
+docs/art/ink-and-wash/   the approved final art style (D10): pictures and the scripts that draw them
 docs/MARKET_NOTES.md    market research summary with sources
 docs/NEXT_STEPS.md      roadmap to a shippable v1
 prototype/index.html    playable prototype (open in a browser)
@@ -65,8 +69,11 @@ npm run gate            # all gates: typecheck, lint, jest, level gate, economy 
 npm run gate:levels     # every level valid, solvable, stored par = solver minimum
 npm run gate:economy    # coin balance simulation; ads must be rewarded hints only
 npm run levelgen        # level generator + scorer (scripts/levelgen.ts); see docs/GAME_DESIGN.md
-npm run art:tiles       # re-export the tiles after any edit to ink_gen.py; needs Python 3 + Chrome, not used by CI
-npm run art:sheep       # re-export the sheep; any edit to ink_gen.py needs both exports
+npm run art:tiles       # re-export the tiles; needs Python 3 + Chrome, not used by CI
+npm run art:sheep       # re-export the sheep
+npm run art:fences      # re-export the fence parts (fences.py)
+npm run art:page        # re-export the dawn page (page.py)
+                        # any edit to ink_gen.py or scripts/artExport.ts needs all four
 npm test                # jest (rules, parity, properties, economy)
 npx expo run:ios        # build and run on the iOS Simulator
 scripts/maestro-flow.sh <udid> <flow> <out>   # one Maestro flow, hard time limit + one rerun on a driver hang
@@ -91,5 +98,5 @@ All feature work goes through `/deliver-feature`, bugs through `/fix-bug`, new l
 - Keep the rules in one pure module with no rendering or platform code, and cover it with tests. Whatever the stack, port `slide()` first and prove it against `tools/check.js` solutions.
 - Every shipped level must be verified solvable by the solver, with par stored alongside it.
 - v1 scope is frozen (25 Nov 2026, D2) at: rocks, tall grass, mud, flowerbeds, two sheep, stars against par, undo, restart, ~100 levels, coin economy and cosmetics shop. Regrowing grass, gates and pressure plates, wolves, cliffs and herding are parked for later updates.
-- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was a starting point. The final art style is **Ink and wash** (D10); the approved pictures are in `docs/art/ink-and-wash/`. The tiles and sheep are built; the fences, page and screens still show the prototype look.
+- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was a starting point. The final art style is **Ink and wash** (D10); the approved pictures are in `docs/art/ink-and-wash/`. The tiles, sheep, fences and the field screen's dawn page are built; the lettering, buttons, field list and Shop still show the prototype look.
 - Explain game-engine specifics, not general programming.
