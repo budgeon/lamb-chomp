@@ -13,7 +13,7 @@
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 
-import { createLaunch } from '../../launch/launch';
+import { MIN_MS, createLaunch } from '../../launch/launch';
 import type { Launch } from '../../launch/launch';
 import { pictures, render, styleOf, unmount } from '../__testutils__/render';
 import { Picture } from '../Picture';
@@ -22,6 +22,7 @@ import { Picture } from '../Picture';
 const mockLaunch: { launch: Launch | null } = { launch: null };
 jest.mock('../../launch/launch', () => ({
   createLaunch: jest.requireActual('../../launch/launch').createLaunch,
+  MIN_MS: jest.requireActual('../../launch/launch').MIN_MS,
   get launch() {
     return mockLaunch.launch;
   },
@@ -73,6 +74,8 @@ describe('the splash waits for a picture', () => {
     jest.useFakeTimers();
     hide.mockClear();
     mockLaunch.launch!.start({ preventAutoHideAsync: async () => true, setOptions: () => {}, hide });
+    // From here on only the picture keeps the splash.
+    jest.advanceTimersByTime(MIN_MS);
   });
   afterEach(() => jest.useRealTimers());
 

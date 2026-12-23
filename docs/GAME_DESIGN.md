@@ -217,10 +217,11 @@ The app icon and splash screen are drawn too (D10). The pictures are in `assets/
 
 1. The splash: the sheep on its strip of turf, centred on `#8ec9cb`, the blue at the top of the page's sky. The picture is 280 pt wide on iPhone and 190 dp on Android, where it has to fit a circle 192 dp across.
 2. The splash stays while the save is read, the fonts load and the first screen is laid out.
-3. When the first screen is ready, the splash dissolves into it in 200 ms. Nothing moves, so Reduce Motion keeps the dissolve.
+3. When the first screen is ready and 1.5 seconds have passed, the splash dissolves into it in 200 ms. Nothing moves, so Reduce Motion keeps the dissolve.
 
 - **Ready** means the first screen is laid out in its final place, every picture drawn so far has loaded or failed, and two more frames have passed. The first screen is a field, or the field list when every field is cleared. The list is in place once its opening scroll is done.
-- There is no minimum time. If "ready" never comes, the splash leaves 3 seconds after the app's code starts. The rules are in `src/launch/launch.ts`.
+- **Minimum time:** the splash stays at least 1.5 seconds, counted from when the app's code starts. A first screen that is ready later than that does not wait any longer. If "ready" never comes, the splash leaves after 3 seconds. The rules are in `src/launch/launch.ts`.
+- **No input under the splash:** until it starts to leave, no swipe, tap or button works, and the screen under it is hidden from VoiceOver and TalkBack (`src/components/UnderSplash.tsx`). Otherwise a swipe would move a sheep nobody can see.
 - Nothing after launch brings the splash back: not opening a field, the list or the Shop.
 
 **Icon floors** (Jest, `scripts/__tests__/iconLegibility.test.ts`). The icon must be easy to recognise when iOS shows it small. If a drawing misses a floor, change the drawing and show it to the owner again. Never lower the floor.

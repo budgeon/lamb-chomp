@@ -1,9 +1,9 @@
 /// <reference types="jest" />
 /**
- * When the splash leaves (icon and splash: AC9, AC11, AC12). Pictures and "laid out"
+ * When the splash leaves (icon and splash: AC9, AC11, AC12, AC19). Pictures and "laid out"
  * are reported by hand, on fake timers and frames (one frame is 16 ms).
  */
-import { FADE_MS, SAFETY_MS, createLaunch } from '../launch';
+import { FADE_MS, MIN_MS, SAFETY_MS, createLaunch } from '../launch';
 import type { Launch } from '../launch';
 
 let launch: Launch;
@@ -13,6 +13,11 @@ const splash = {
   hide: jest.fn(),
 };
 const wait = (ms: number) => jest.advanceTimersByTime(ms);
+/** Starts it `MIN_MS` ago, so the minimum no longer keeps the splash. */
+const startEarlier = () => {
+  launch.start(splash);
+  wait(MIN_MS);
+};
 const hides = () => splash.hide.mock.calls.length;
 
 beforeEach(() => {
@@ -37,7 +42,7 @@ it('start keeps the splash up and sets a 200 ms fade, once', () => {
 });
 
 it('hides once, within 100 ms of ready, and not in the same step', () => {
-  launch.start(splash);
+  startEarlier();
   wait(500);
   expect(hides()).toBe(0);
   launch.screenReady();
@@ -49,7 +54,7 @@ it('hides once, within 100 ms of ready, and not in the same step', () => {
 });
 
 it('waits for every held picture, whichever comes last', () => {
-  launch.start(splash);
+  startEarlier();
   const [a, b] = [launch.hold(), launch.hold()];
   a();
   launch.screenReady();
@@ -61,14 +66,14 @@ it('waits for every held picture, whichever comes last', () => {
 });
 
 it('pictures alone do not hide it', () => {
-  launch.start(splash);
+  startEarlier();
   launch.hold()();
   wait(1000);
   expect(hides()).toBe(0);
 });
 
 it('a second release of one picture does not count for another', () => {
-  launch.start(splash);
+  startEarlier();
   const [a, b] = [launch.hold(), launch.hold()];
   launch.screenReady();
   a();
@@ -81,7 +86,7 @@ it('a second release of one picture does not count for another', () => {
 });
 
 it('a picture that mounts while the screen settles is waited for', () => {
-  launch.start(splash);
+  startEarlier();
   launch.screenReady();
   wait(16);
   const release = launch.hold();
@@ -121,7 +126,7 @@ it('a picture that never loads: hides at 3000 ms, and a late release adds nothin
 });
 
 it('leaves no timer or frame behind, and later reports start none', () => {
-  launch.start(splash);
+  startEarlier();
   launch.screenReady();
   wait(100);
   expect(jest.getTimerCount()).toBe(0);
@@ -138,4 +143,88 @@ it('does nothing before start', () => {
   release();
   expect(jest.getTimerCount()).toBe(0);
   expect(hides()).toBe(0);
+});
+
+describe('the minimum time (AC12)', () => {
+  it('ready early: still there at 1499 ms, hidden within 100 ms of 1500', () => {
+    launch.start(splash);
+    launch.screenReady();
+    wait(1499);
+    expect(hides()).toBe(0);
+    wait(101);
+    expect(hides()).toBe(1);
+    expect(MIN_MS).toBe(1500);
+  });
+
+  it('ready at 2000 ms: hidden within 100 ms, with no further wait', () => {
+    launch.start(splash);
+    wait(2000);
+    expect(hides()).toBe(0);
+    launch.screenReady();
+    wait(100);
+    expect(hides()).toBe(1);
+  });
+
+  it('a picture that mounts during the wait is waited for', () => {
+    launch.start(splash);
+    launch.screenReady();
+    wait(1000);
+    const release = launch.hold();
+    wait(1000);
+    expect(hides()).toBe(0);
+    release();
+    wait(100);
+    expect(hides()).toBe(1);
+  });
+});
+
+describe('covering the app (AC19)', () => {
+  /** What `covering` was at each `hide`, and at each call of a listener. */
+  const seen: string[] = [];
+  beforeEach(() => {
+    seen.length = 0;
+    splash.hide.mockImplementation(() => void seen.push(`hide ${launch.covering()}`));
+    launch.subscribe(() => seen.push(`listener ${launch.covering()}`));
+  });
+  afterEach(() => splash.hide.mockReset());
+
+  it.each([
+    ['ready', () => launch.screenReady()],
+    ['the safety limit', () => {}],
+  ])('lasts from start until hide, by %s, and tells its listeners once', async (_name, report) => {
+    expect(launch.covering()).toBe(false);
+    launch.start(splash);
+    report();
+    await Promise.resolve();
+    wait(MIN_MS);
+    expect(launch.covering()).toBe(true);
+    expect(seen).toEqual([]);
+    wait(MIN_MS);
+    expect(seen).toEqual(['listener false', 'hide false']);
+    launch.screenReady();
+    launch.start(splash);
+    wait(2 * SAFETY_MS);
+    expect(launch.covering()).toBe(false);
+    expect(seen).toHaveLength(2);
+  });
+
+  it('a listener that has left is not told', () => {
+    const gone = jest.fn();
+    launch.subscribe(gone)();
+    launch.start(splash);
+    wait(SAFETY_MS);
+    expect(launch.covering()).toBe(false);
+    expect(gone).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['there is no native splash', () => Promise.resolve(undefined)],
+    ['it cannot be held', () => Promise.reject(new Error('no splash'))],
+  ])('covers nothing when %s', async (_name, prevent) => {
+    launch.start({ ...splash, preventAutoHideAsync: prevent });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(launch.covering()).toBe(false);
+    expect(seen).toEqual(['listener false']);
+  });
 });

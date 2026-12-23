@@ -8,6 +8,7 @@ import { FieldList } from './src/components/FieldList';
 import { FieldScreen } from './src/components/FieldScreen';
 import { Page } from './src/components/Page';
 import { Shop } from './src/components/Shop';
+import { UnderSplash } from './src/components/UnderSplash';
 import { LEVELS } from './src/game';
 import { ECONOMY } from './src/economy/config';
 import type { CosmeticCategory } from './src/economy/config';
@@ -60,7 +61,8 @@ function initialState() {
  *
  * At launch the splash covers all of this until the first screen is in place
  * (`launch.ts`): the field once its page and board are committed, or the list once it
- * has scrolled. After that, reporting ready again does nothing.
+ * has scrolled. It stays at least `MIN_MS`, and `UnderSplash` takes no input until it
+ * leaves. After that, reporting ready again does nothing.
  */
 export default function App() {
   const fonts = useInkFonts();
@@ -147,41 +149,43 @@ export default function App() {
           <View style={{ flex: 1, backgroundColor: PAGE_FILLS.skyTop }} />
         ) : (
           <InkFontContext value={fonts}>
-            {/* Hidden from VoiceOver and Maestro while the list (and the Shop over it) covers it. */}
-            <View
-              testID="field-view"
-              style={{ flex: 1, backgroundColor: PAGE_FILLS.skyTop }}
-              accessibilityElementsHidden={listOpen}
-              importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}
-            >
-              {paddockY === null ? null : <Page horizon={paddockY + HORIZON_BELOW} />}
-              <FieldScreen
-                key={`${level.id}#${openCount}`}
-                level={level}
-                index={index}
-                best={progress.fields[level.id]}
-                onClear={onClear}
-                onNext={onNext}
-                onOpenFields={onOpenFields}
-                onHorizon={setPaddockY}
-                active={!listOpen}
-                look={look}
-              />
-            </View>
-            {listOpen ? (
-              <FieldList
-                levels={LEVELS}
-                progress={progress}
-                onOpenField={openField}
-                onBack={onBack}
-                onOpenShop={onOpenShop}
-                covered={shopOpen}
-                onReady={launch.screenReady}
-              />
-            ) : null}
-            {listOpen && shopOpen ? (
-              <Shop progress={progress} onBuy={onBuy} onEquip={onEquip} onBack={onCloseShop} />
-            ) : null}
+            <UnderSplash>
+              {/* Hidden from VoiceOver and Maestro while the list (and the Shop over it) covers it. */}
+              <View
+                testID="field-view"
+                style={{ flex: 1, backgroundColor: PAGE_FILLS.skyTop }}
+                accessibilityElementsHidden={listOpen}
+                importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}
+              >
+                {paddockY === null ? null : <Page horizon={paddockY + HORIZON_BELOW} />}
+                <FieldScreen
+                  key={`${level.id}#${openCount}`}
+                  level={level}
+                  index={index}
+                  best={progress.fields[level.id]}
+                  onClear={onClear}
+                  onNext={onNext}
+                  onOpenFields={onOpenFields}
+                  onHorizon={setPaddockY}
+                  active={!listOpen}
+                  look={look}
+                />
+              </View>
+              {listOpen ? (
+                <FieldList
+                  levels={LEVELS}
+                  progress={progress}
+                  onOpenField={openField}
+                  onBack={onBack}
+                  onOpenShop={onOpenShop}
+                  covered={shopOpen}
+                  onReady={launch.screenReady}
+                />
+              ) : null}
+              {listOpen && shopOpen ? (
+                <Shop progress={progress} onBuy={onBuy} onEquip={onEquip} onBack={onCloseShop} />
+              ) : null}
+            </UnderSplash>
           </InkFontContext>
         )}
       </SafeAreaProvider>
