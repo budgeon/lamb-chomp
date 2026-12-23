@@ -1,115 +1,145 @@
 /// <reference types="jest" />
 /**
- * The field screen's text on the real page (AC13), measured on the exported
+ * The field screen's text on the real page (art run 4: AC10, AC11), measured on the exported
  * pictures put together the way the app does it, and the joins between the
  * pictures and the flat colours.
  *
- * Each box is at least as wide as the longest text it stands for: two-digit
- * numbers, on every field. `at` is the top of the paddock, `W` the width of the
- * window. The boxes at other text sizes are worked out from the same text,
- * measured with iOS's own font on an iPhone SE simulator.
+ * Each box is as wide as the longest text it can hold on any field, measured with the
+ * shipped fonts, and as high as its row, which holds all its ink. "Field N" stands on
+ * a button (`panelContrast.test.ts`) and the title on a swash (`topBarContrast.test.ts`):
+ * here the title only has to be readable without it.
+ *
+ * What it cannot model: iOS's kerning, hence `SPARE`.
  */
 import { join } from 'path';
 
-import { starRowLift } from '../../play/layout';
-import { PAGE_FILLS, PAGE_PARTS, pageLayout } from '../../play/pageArt';
+import { LEVELS, starLimits } from '../../game';
+import { FULL_WIDTH, starRowLift } from '../../play/layout';
+import { HORIZON_BELOW, PAGE_FILLS, PAGE_PARTS, pageLayout } from '../../play/pageArt';
 import type { PagePart } from '../../play/pageArt';
+import {
+  CONTROLS_ROW,
+  FAILED_TITLE,
+  FIELD_BUTTON,
+  FIELD_TEXT,
+  HINT_DROP,
+  HINT_MIN,
+  HINT_TEXT,
+  TIGHT_LINE_ROOM,
+  TITLE_ROW,
+  headerRows,
+  textScale,
+  titleSize,
+} from '../../play/textLayout';
 import { TILE_SCALES } from '../../play/tiles';
+import { PANEL_SHADOW, starSize } from '../../play/uiArt';
+import { GAP, NARROW, PRO_MAX, SE, SIDE, TEXT_SIZES, paddock } from '../../play/__testutils__/fieldRows';
+import type { Phone } from '../../play/__testutils__/fieldRows';
 import { contrastOf, linear, luminance, luminanceOf, rgb } from '../__testutils__/colour';
 import { compose, pictureLoader } from '../__testutils__/compose';
 import type { Rgba } from '../__testutils__/compose';
+import { FONTS } from '../__testutils__/font';
 
 const load = pictureLoader(join(__dirname, '..', '..', '..', 'assets', 'page'));
 
 const TEXT_FLOOR = 4.5;
 const INK = '#1c2333';
 const SOFT = '#2f3a52';
-/** Text above the paddock: title row, numbers, star row, and their gaps. */
-const HEADER = 14 + 44 + 10 + 29 + 10 - 6 + 16 + 10;
-/** The horizon is this far below the paddock's top. */
-const HORIZON = 2;
+/** The font reader can be about a point off on each text. */
+const SPARE = 3;
 
-interface Screen {
-  name: string;
-  width: number;
-  height: number;
-  top: number;
-  bottom: number;
-  scale: number;
-}
-
-const PHONES: Screen[] = [
-  { name: 'iPhone SE', width: 375, height: 667, top: 20, bottom: 0, scale: 2 },
-  { name: 'Pro Max', width: 440, height: 956, top: 62, bottom: 34, scale: 3 },
-];
-const OTHERS: Screen[] = [
-  { name: '320 x 568', width: 320, height: 568, top: 20, bottom: 0, scale: 2 },
+const PHONES = [SE, PRO_MAX];
+const OTHERS: Phone[] = [
+  NARROW,
   { name: '360 x 640', width: 360, height: 640, top: 24, bottom: 0, scale: 3 },
   { name: '390 x 844', width: 390, height: 844, top: 47, bottom: 34, scale: 3 },
   { name: '393 x 852', width: 393, height: 852, top: 59, bottom: 34, scale: 3 },
   { name: '744 x 1133', width: 744, height: 1133, top: 24, bottom: 20, scale: 2 },
   { name: '834 x 1194', width: 834, height: 1194, top: 24, bottom: 20, scale: 2 },
   { name: '1032 x 1376', width: 1032, height: 1376, top: 24, bottom: 20, scale: 2 },
+  // An iPad on its side.
+  { name: '1133 x 744', width: 1133, height: 744, top: 24, bottom: 20, scale: 2 },
+  { name: '1210 x 834', width: 1210, height: 834, top: 24, bottom: 20, scale: 2 },
+  { name: '1366 x 1024', width: 1366, height: 1024, top: 24, bottom: 20, scale: 2 },
+  { name: '1376 x 1032', width: 1376, height: 1032, top: 24, bottom: 20, scale: 2 },
 ];
 
-interface TextBox {
+interface Box {
   name: string;
-  colours: string[];
   left: number;
   right: number;
   top: number;
   bottom: number;
 }
 
-function textBoxes({ width: W, height, top, bottom }: Screen): TextBox[] {
-  const at = top + HEADER;
-  const hint = height - bottom - 16 - 48 - 10;
-  const stars = at - starRowLift(W, 1);
+/** The longest a text gets on any field, with `write` at the default text size. */
+const longest = (write: (par: number, three: number, two: number) => number) =>
+  Math.max(...LEVELS.map(({ par }) => write(par, starLimits(par).three, starLimits(par).two)));
+
+/** Every text that stands on the page itself, at a text size, on whole pixels. */
+function textBoxes({ width: W, height, top, bottom, scale }: Phone, size = 1): Box[] {
+  const k = textScale(W, size);
+  const { brush, hand } = FONTS;
+  const { numbers, stars } = headerRows(k, scale);
+  const down = (y: number) => Math.floor(y * scale) / scale;
+  const up = (y: number) => Math.ceil(y * scale) / scale;
+  const box = (name: string, left: number, width: number, from: number, row: number): Box => ({
+    name,
+    left: down(left),
+    right: up(left + width),
+    top: down(from),
+    bottom: up(from + row),
+  });
+
+  const value = (text: string) => brush.width(text, FIELD_TEXT.value * k);
+  const caption = (text: string) => hand.width(text, FIELD_TEXT.caption * k, FIELD_TEXT.captionSpacing);
+  const small = (text: string) => hand.width(text, FIELD_TEXT.targets * k);
+  const star = starSize(FIELD_TEXT.star * k) + 1;
+
+  const titleTop = top + 14;
+  const numbersTop = titleTop + TITLE_ROW + GAP;
+  const starsTop = numbersTop + numbers + GAP - 6 - starRowLift(W, size);
+  const numbersWidth = value('88') + 6 + caption('MOVES') + 18 + longest((par) => value(String(par))) + 6 + caption("SHEPHERD'S BEST");
+  const targets = longest((_, three, two) => small(`3 ≤ ${three} · 2 ≤ ${two}`)) + 2 * star;
+  const best = small('Best  in 88') + 3 * star;
+
+  const room = W - 2 * SIDE;
+  const lines = (text: string) => hand.wrap(text, HINT_TEXT.size * k, room).length * HINT_TEXT.line * k;
+  const failed = FAILED_TITLE.line * k + lines('Undo that run or restart the field.');
+  const words = Math.max(HINT_MIN, failed, ...LEVELS.map(({ hint }) => lines(hint ?? '')));
+  const hintEnd = height - bottom - 16 - CONTROLS_ROW - GAP;
+
   return [
-    // The numbers and captions, "88 MOVES 88 SHEPHERD'S BEST", end at 289.6 on every phone.
-    { name: 'title', colours: [INK], left: 16, right: 230, top: at - 113, bottom: at - 69 },
-    { name: 'field number', colours: [SOFT, INK], left: W - 116, right: W - 16, top: at - 113, bottom: at - 73 },
-    { name: 'numbers', colours: [INK, SOFT], left: 16, right: 290, top: at - 59, bottom: at - 30 },
-    { name: 'star targets', colours: [INK], left: 16, right: 160, top: stars - 26, bottom: stars - 10 },
-    { name: 'best result', colours: [INK], left: W - 160, right: W - 16, top: stars - 26, bottom: stars - 10 },
-    { name: 'hint', colours: [INK], left: 16, right: W - 16, top: hint - 40, bottom: hint },
+    box('title', SIDE, brush.width('Lamb Chomp', titleSize(W)) + SPARE, titleTop, TITLE_ROW),
+    box('numbers', SIDE, numbersWidth + SPARE, numbersTop, numbers),
+    box('star targets', SIDE, targets + SPARE, starsTop, stars),
+    box('best result', W - SIDE - best - SPARE, best + SPARE, starsTop, stars),
+    // The ink of the first line starts a little above the text's own box, and all of it is drawn lower.
+    box('hint', SIDE, room, hintEnd - words - TIGHT_LINE_ROOM, words + TIGHT_LINE_ROOM + HINT_DROP * k),
   ];
 }
 
-/** iOS's text sizes other than the default, as React Native multiplies them (`RCTUtils.mm`). */
-const TEXT_SIZES = [0.823, 0.882, 0.941, 1.118, 1.235, 1.353];
-
-/** Where the text is at another text size, and the top of the paddock under it. */
-function resized({ width: W, height, top, bottom, scale }: Screen, size: number): { at: number; boxes: TextBox[] } {
-  // Line heights and letter widths in points at the default size. Both follow the
-  // text size, small text a little wider; the letter spacing ("kern") does not.
-  const line = (points: number) => Math.ceil(points * size * scale) / scale;
-  const wide = (points: number, kern = 0) => Math.ceil(points * size + kern) + 1;
-  const [title, field, value, sub] = [line(38.2), line(16.7), line(28.7), line(15.6)];
-  // The "Fields" button keeps its 44 pt; text stands at the bottom of the row.
-  const titleEnd = top + 14 + Math.max(44, title);
-  const numbers = titleEnd + 10;
-  const stars = numbers + value + 4;
-  const at = stars + sub + 10;
-  const drawn = stars - starRowLift(W, size);
-  const hint = height - bottom - 16 - 48 - 10;
-  // "88 MOVES 88 SHEPHERD'S BEST", and the gaps between the four.
-  const caption = 16 + wide(32.5 + 44.3 + 32.5 + 114.4, 20) + 6 + 18 + 6;
-  const boxes: TextBox[] = [
-    { name: 'title', colours: [INK], left: 16, right: 16 + wide(210.5, -3), top: titleEnd - title, bottom: titleEnd },
-    { name: 'field number', colours: [SOFT, INK], left: W - 16 - wide(62.6 + 6.2, 11) - 6, right: W - 16, top: titleEnd - 4 - field, bottom: titleEnd - 4 },
-    { name: 'numbers', colours: [INK, SOFT], left: 16, right: caption, top: numbers, bottom: numbers + value },
-    { name: 'star targets', colours: [INK], left: 16, right: 16 + wide(119), top: drawn, bottom: drawn + sub },
-    { name: 'best result', colours: [INK], left: W - 16 - wide(107), right: W - 16, top: drawn, bottom: drawn + sub },
-    // Three lines at most: the longest hint on the SE from size 1.118 up.
-    { name: 'hint', colours: [INK], left: 16, right: W - 16, top: Math.floor(hint - Math.max(40, 60 * size)), bottom: hint },
-  ];
-  return { at, boxes };
+/** The "Field N ›" button on field 100, the widest, with its outline and shadow. */
+function fieldButton({ width: W, top }: Phone, size = 1): Box {
+  const text = FONTS.brush.width('Field 100›', FIELD_TEXT.fieldButton * textScale(W, size));
+  const line = 1;
+  return {
+    name: 'Field N',
+    left: Math.floor(W - SIDE - text - FIELD_BUTTON.gap - 2 * FIELD_BUTTON.padding - SPARE - line),
+    right: W - SIDE + Math.max(line, -PANEL_SHADOW.right),
+    top: top + 14 - line,
+    bottom: top + 14 + TITLE_ROW + Math.max(line, -PANEL_SHADOW.bottom),
+  };
 }
 
-/** The page inside a text box; `only` leaves out every other piece. `at` and `size` are for other text sizes. */
-function pageIn(screen: Screen, box: TextBox, only?: PagePart[], at = screen.top + HEADER, size = 1): Rgba {
-  const items = pageLayout(screen, at + HORIZON, screen.scale, size)
+const horizonOf = (screen: Phone, size: number) => paddock(screen, size, HINT_MIN).top + HORIZON_BELOW;
+
+/**
+ * The page inside a box at a text size; `only` leaves out every other piece. `drawnFor`
+ * is the text size the page is told, the same unless a test says otherwise.
+ */
+function pageIn(screen: Phone, box: Box, size = 1, only?: PagePart[], drawnFor = size): Rgba {
+  const items = pageLayout(screen, horizonOf(screen, size), screen.scale, drawnFor)
     .filter((item) => !only || ('part' in item && only.includes(item.part)))
     .map((item) => ('part' in item ? item : { ...item, colour: PAGE_FILLS[item.fill] }));
   const view = {
@@ -136,60 +166,109 @@ function lowest({ data }: Rgba, text: string): number {
 }
 
 const painted = ({ data }: Rgba) => data.some((alpha, i) => i % 4 === 3 && alpha > 0);
+const SUN_AND_TREES: PagePart[] = ['page-sun', 'page-trees'];
 
-describe.each(PHONES)('text on the page: $name (AC13)', (screen) => {
-  it.each(textBoxes(screen))('$name is at least 4.5:1 on every pixel behind it', (box) => {
-    const page = pageIn(screen, box);
-    const weak = box.colours.map((colour) => ({ colour, ratio: lowest(page, colour) })).filter((c) => c.ratio < TEXT_FLOOR);
+/** Boxes with a weak pixel, or with the sun or a tree in them. */
+const wrong = (screen: Phone, size: number, drawnFor = size) =>
+  textBoxes(screen, size).flatMap((box) => {
+    const ratio = lowest(pageIn(screen, box, size, undefined, drawnFor), INK);
+    const behind = painted(pageIn(screen, box, size, SUN_AND_TREES, drawnFor));
+    return ratio >= TEXT_FLOOR && !behind ? [] : [{ name: box.name, ratio, behind }];
+  });
+
+const EVERY_SIZE = [...PHONES, ...OTHERS.filter(({ width }) => width < FULL_WIDTH)].flatMap((screen) =>
+  TEXT_SIZES.map((size) => ({ name: screen.name, screen, size })),
+);
+/** Without the larger sizes that draw the same screen as the one before. */
+const DIFFERENT = EVERY_SIZE.filter(({ screen: { width }, size }) => {
+  const smaller = TEXT_SIZES[TEXT_SIZES.indexOf(size) - 1];
+  return smaller === undefined || textScale(width, smaller) !== textScale(width, size);
+});
+
+describe('text on the page (AC10, AC11)', () => {
+  it.each(DIFFERENT)('$name at text size $size: at least 4.5:1 on every pixel, and no sun or tree behind it', ({ screen, size }) => {
+    expect(wrong(screen, size)).toEqual([]);
+  });
+
+  it.each(TEXT_SIZES)('the rows hold all the ink of their text at text size %d', (size) => {
+    const k = textScale(SE.width, size);
+    // Rows at 3x are the lower ones.
+    const { numbers, stars } = headerRows(k, 3);
+    const { brush, hand } = FONTS;
+    const value = FIELD_TEXT.value * k;
+    // The captions stand on the baseline of the numbers.
+    const numbersAt = (numbers - brush.natural * value) / 2 + brush.ascent * value;
+    const targets = FIELD_TEXT.targets * k;
+    const starsAt = (stars - hand.natural * targets) / 2 + hand.ascent * targets;
+    for (const [row, baseline, ink] of [
+      [numbers, numbersAt, brush.ink('0123456789', value)!],
+      [numbers, numbersAt, hand.ink("MOVES SHEPHERD'S BEST", FIELD_TEXT.caption * k)!],
+      [stars, starsAt, hand.ink('Best in 0123456789 ≤ ·', targets)!],
+    ] as const) {
+      expect(baseline - ink.top).toBeGreaterThanOrEqual(0);
+      expect(baseline - ink.bottom).toBeLessThanOrEqual(row);
+    }
+  });
+
+  it.each(OTHERS)('$name: at least 4.5:1 at the default size', (screen) => {
+    const weak = textBoxes(screen)
+      .map((box) => ({ name: box.name, ratio: lowest(pageIn(screen, box), INK) }))
+      .filter(({ ratio }) => ratio < TEXT_FLOOR);
     expect(weak).toEqual([]);
   });
 
-  it('the softer ink would be too weak on the star row', () => {
+  it.each(PHONES)('the softer ink would be too weak on the star row: $name', (screen) => {
     const row = textBoxes(screen).filter(({ name }) => name === 'star targets' || name === 'best result');
     expect(row).toHaveLength(2);
     for (const box of row) expect(lowest(pageIn(screen, box), SOFT)).toBeLessThan(TEXT_FLOOR);
   });
 
-  it('the sun and the trees are behind no text', () => {
-    const behind = textBoxes(screen).filter((box) => painted(pageIn(screen, box, ['page-sun', 'page-trees'])));
-    expect(behind.map(({ name }) => name)).toEqual([]);
+  it("a sun drawn at XXXL would be behind SHEPHERD'S BEST, and is caught", () => {
+    expect(wrong(SE, 1.353, 1).map(({ name, behind }) => ({ name, behind }))).toContainEqual({ name: 'numbers', behind: true });
   });
 });
 
-describe.each(PHONES)('text on the page at other text sizes: $name (AC13)', (screen) => {
-  it.each(TEXT_SIZES)('is at least 4.5:1 and clear of the sun and trees at %d', (size) => {
-    const { at, boxes } = resized(screen, size);
-    const row = (name: string) => boxes.find((b) => b.name === name)!;
-    expect(row('star targets').top).toBeGreaterThanOrEqual(row('numbers').bottom);
-    for (const box of boxes) {
-      const page = pageIn(screen, box, undefined, at, size);
-      const weak = box.colours.filter((colour) => lowest(page, colour) < TEXT_FLOOR);
-      const behind = painted(pageIn(screen, box, ['page-sun', 'page-trees'], at, size));
-      expect({ name: box.name, weak, behind }).toEqual({ name: box.name, weak: [], behind: false });
-    }
-  });
+describe('the sun (AC11)', () => {
+  /** Radius of the disc with its outline (`page.py`: 13.5 pt and half a pen line); the rays and glow go further. */
+  const DISC = 15;
 
-  it('the boxes agree with the ones above at the default size', () => {
-    const { at, boxes } = resized(screen, 1);
-    expect(Math.abs(at - screen.top - HEADER)).toBeLessThanOrEqual(1);
-    const [now, then] = [textBoxes(screen), boxes].map((all) => all.find(({ name }) => name === 'numbers')!);
-    expect(Math.abs(now.right - then.right)).toBeLessThanOrEqual(1);
-  });
-});
-
-it.each(OTHERS.filter(({ width }) => width < 375))('every text is at least 4.5:1 and clear of the sun and trees at $name', (screen) => {
-  for (const box of textBoxes(screen)) {
-    const weak = box.colours.filter((colour) => lowest(pageIn(screen, box), colour) < TEXT_FLOOR);
-    const behind = painted(pageIn(screen, box, ['page-sun', 'page-trees']));
-    expect({ name: box.name, weak, behind }).toEqual({ name: box.name, weak: [], behind: false });
+  /** The middle of the sun, or null where there is none. */
+  function sunAt(screen: Phone, size = 1): { x: number; y: number } | null {
+    const sun = pageLayout(screen, horizonOf(screen, size), screen.scale, size).find((item) => 'part' in item && item.part === 'page-sun');
+    const { x, y } = PAGE_PARTS['page-sun'];
+    return sun ? { x: sun.left - x, y: sun.top - y } : null;
   }
-});
+  const reaches = (at: { x: number; y: number }, box: Box) =>
+    Math.hypot(Math.max(box.left - at.x, 0, at.x - box.right), Math.max(box.top - at.y, 0, at.y - box.bottom)) < DISC;
 
-it.each(OTHERS)('the darkest ink is at least 4.5:1 at $name', (screen) => {
-  const weak = textBoxes(screen)
-    .map((box) => ({ name: box.name, ratio: lowest(pageIn(screen, box), INK) }))
-    .filter(({ ratio }) => ratio < TEXT_FLOOR);
-  expect(weak).toEqual([]);
+  it('its outline is where this test takes it to be', () => {
+    const { width, data } = load('page-sun', 3);
+    const middle = -PAGE_PARTS['page-sun'].x * 3;
+    // Down and to the sides of the middle there are no rays: the outline is the furthest dark pixel.
+    const dark = (x: number, y: number) => {
+      const i = 4 * (y * width + x);
+      return data[i + 3] === 255 && data[i] + data[i + 1] + data[i + 2] < 300;
+    };
+    const furthest = Array.from({ length: middle }, (_, d) => d).filter((d) => dark(middle, middle + d)).at(-1)! / 3;
+    expect(furthest).toBeGreaterThan(DISC - 2.5);
+    expect(furthest).toBeLessThanOrEqual(DISC);
+  });
+
+  it.each([...PHONES, ...OTHERS].filter(({ width }) => width >= FULL_WIDTH))(
+    'its disc is behind no text, and the "Field N" button leaves it free: $name',
+    (screen) => {
+      const at = sunAt(screen)!;
+      expect(at).not.toBeNull();
+      expect([...textBoxes(screen), fieldButton(screen)].filter((box) => reaches(at, box)).map(({ name }) => name)).toEqual([]);
+      // Three points higher and the button would cover its edge.
+      expect(reaches({ ...at, y: at.y - 3 }, fieldButton(screen))).toBe(true);
+    },
+  );
+
+  it('is left out at every other text size and in narrower windows', () => {
+    const shown = EVERY_SIZE.filter(({ screen, size }) => sunAt(screen, size) !== null);
+    expect(shown.map(({ name, size }) => ({ name, size }))).toEqual(PHONES.map(({ name }) => ({ name, size: 1 })));
+  });
 });
 
 describe.each(TILE_SCALES)('no line between fill and picture at %dx', (scale) => {

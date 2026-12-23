@@ -70,6 +70,8 @@ describe('the page covers the window (AC11)', () => {
     [744, 1133],
     [834, 1194],
     [1032, 1376],
+    [1133, 744],
+    [1376, 1032],
   ])('covers %d x %d', (width, height) => {
     for (const scale of [1, 2, 3]) {
       for (const inset of [0, 20, 34]) {

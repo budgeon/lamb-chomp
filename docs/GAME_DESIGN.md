@@ -112,9 +112,15 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
 - The page behind the field screen is a dawn landscape (D10), the same for every look. The pictures are in `assets/page/`, exported with `npm run art:page`, and `src/play/pageArt.ts` places them.
   - The horizon is 2 pt below the measured top of the paddock area, so it is in the same place on every field. The foreground follows the buttons, and flat meadow fills the space between.
   - Pictures are never scaled. A window narrower than 480 pt crops them about the centre. A wider one repeats them, every second copy mirrored.
-  - The sun shows only at the default system text size and in windows at least 375 pt wide. Anywhere else it would be behind text, so the page has no sun (Jest).
+  - The sun shows only at the default system text size and in windows at least 375 pt wide. Elsewhere text can reach it on some phones, so one simple rule leaves it out on all of them, even where it would be clear (Jest).
   - With text below the default size, or in a window narrower than 375 pt, the star targets and best result are drawn 2 pt higher, which keeps them at least 1 pt clear of the fence (Jest). The layout and cells do not change.
-  - The field list, Shop and cleared card keep the prototype's dark colours for now.
+- The lettering, buttons, cards, field list and Shop are drawn too (D10). The pictures are in `assets/ui/`, exported with `npm run art:ui`, and `src/play/uiArt.ts` holds their sizes.
+  - **Fonts:** Caveat Brush for headings, buttons and numbers, Kalam Bold for the rest. All text is live text; only the yellow brush stroke behind a heading is a picture. `★`, `☆` and `✓` are drawn, because neither font has them. If the fonts are not ready within 1 second of launch, the app uses the system font until the next launch.
+  - **Text size:** text grows with the iOS text size up to XXXL (1.353 times) and stops there. World titles stop at 1.2 times, and all text at 1.118 times in a window narrower than 375 pt. "Lamb Chomp", "Fields", "Shop" and "Field cleared" keep one size.
+  - The rows of the field screen have set heights (`src/play/textLayout.ts`), so the fonts cannot change a cell. At the default text size every cell is the size it was before (Jest). Larger text makes the rows higher, which can leave less room for the paddock.
+  - A panel (button, tile, card or Shop row) is put together from four quarters, cut where they meet. Nothing is stretched. A plain body in the panel's own colour lies behind them, so it is solid before the pictures appear. Cards and Shop rows are at most 560 pt wide. In a wide window (an iPad on its side) the field list is a centred column of at most 1008 pt, and Undo and Restart at most 512 pt each; `src/play/columns.ts` takes these limits from the drawings. Jest checks every panel on every screen up to 1376 pt.
+  - A pressed button is drawn 2 pt lower without its shadow. A disabled button and a locked tile are flat, dull and solid.
+  - The field list and Shop stand on flat pale green `#dfe9cf`, under a strip of the dawn sky behind the top bar.
 - Which drawing a cell shows depends only on its kind, column and row (`src/play/tiles.ts`), so undo and restart always bring back the same picture. Hoof prints and leftover tufts on soil are decoration. Tiles draw row by row from the top, with sheep above all of them. Tall grass covers at most 20% of the cell above (Jest), and in the top row its seed heads cross the fence rail.
 - **Readability rule** (Jest, `src/theme/__tests__/readability.test.ts`). A player must be able to tell grass, tall grass, soil, rock, mud and flowerbed apart in every paddock, and see every sheep on them. A drawn tile has many colours, so each kind has a **signature colour**, its main colour in the drawing script, and the committed pictures are measured pixel by pixel. The floors are fixed numbers. They never move with the art and must not be lowered to make a tile pass.
 
@@ -134,10 +140,13 @@ Coins are earned by play only: a first clear pays a base amount plus a star bonu
   - The wools are Classic Wool `#fffaf0`, Black Sheep `#363a55` and Golden Fleece `#ffd24a`. Their lowest R4 results are 2.119, 1.538 (Moonlit tall grass) and 1.530 (Summer grass). Their lowest R5 results are 99.5%, 94.2% and 86.7%.
   - Black Sheep is slightly darker than first drawn because of this rule: `#3b3f5c` was 1.419 on Moonlit tall grass and 1.495 on Autumn tall grass (#50). Jest keeps it as an example that must fail.
 - **Selection ring** (Jest, `src/theme/__tests__/cosmetics.test.ts`). Golden Fleece is nearly the ring's yellow, so the ring's ink lines keep the two apart. The ink on both sides must have at least 3:1 contrast to the yellow, and a sheep at rest must leave at least 65% of the yellow uncovered, for every fleece, size and side. The lowest measured are 8.9:1 and 69.7%.
-- **Text on the page** (Jest, `src/theme/__tests__/pageContrast.test.ts`). Text on the field screen must have at least 4.5:1 WCAG contrast with every pixel of the landscape behind it. The test puts the exported pictures together at iPhone SE and Pro Max size and measures a box around each text. No box may overlap the sun or trees.
+- **Text on the page** (Jest, `src/theme/__tests__/pageContrast.test.ts`). Text that stands on the landscape must have at least 4.5:1 WCAG contrast with every pixel behind it. The test puts the exported pictures together at iPhone SE and Pro Max size and measures a box around each text, at every text size. No box may overlap the sun or trees.
   - The ink is `#1c2333`; its lowest result is 5.42:1, on the star targets and best result, where they cross the edge of the hills.
-  - "Field N" and the captions MOVES and SHEPHERD'S BEST use the softer `#2f3a52`, lowest 6.17:1. On the star targets row it would be 3.92:1, so that row uses the dark ink. Jest keeps this as an example that must fail.
-  - Button text has the same floor: 8.48:1 enabled, 9.87:1 on the butter Undo and 5.16:1 disabled. A disabled button is a solid `#8fb39f` with `#1f3d2e` text, so the page never shows through. The text of the cleared card also has the 4.5:1 floor, on its own solid background.
+  - All text on the page uses this ink. The softer `#2f3a52` of the third art run would be 3.92:1 on the star targets row. Jest keeps this as an example that must fail.
+- **Text on buttons, tiles and cards** (Jest, `panelContrast.test.ts`, `topBarContrast.test.ts` and `textContrast.test.tsx` in `src/theme/__tests__/`). The same 4.5:1 floor, on every pixel of the panel where text may stand.
+  - Lowest measured with the ink: 6.39:1 on butter, 8.60:1 on the cards and 8.75:1 on cream buttons. Headings on their brush stroke: 8.82:1.
+  - Disabled buttons and locked tiles use `#33443f`: 4.74:1 and 4.83:1.
+  - The outline of everything that can be tapped has at least 3:1 with the flat page colours beside it.
 
 **Save v2.** `progress.json` (version 2) holds, in this key order:
 

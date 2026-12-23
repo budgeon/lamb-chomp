@@ -32,6 +32,7 @@ import type { Progress } from '../../play/progress';
 
 import { initialSession } from '../../play/session';
 import type { Run } from '../../play/session';
+import { textOf as drawnTextOf } from '../__testutils__/glyphs';
 
 /** 1-based field numbers (startField and titles) of the prototype fields used here, found by id. */
 const F5_NUMBER = levelIndex('field-05') + 1;
@@ -44,6 +45,9 @@ jest.mock('react-native/Libraries/Settings/NativeSettingsManager', () => ({
   __esModule: true,
   default: { getConstants: () => ({ settings: {} }), setValues: jest.fn(), deleteValues: jest.fn() },
 }));
+
+// The fonts are ready on the first render.
+jest.mock('../../theme/useInkFonts');
 
 // The real SafeAreaProvider renders nothing until it has native window metrics.
 jest.mock('react-native-safe-area-context', () =>
@@ -131,15 +135,8 @@ function byTestID(id: string): TestInstance {
   return found[0];
 }
 
-function textOf(id: string): string {
-  const parts: string[] = [];
-  const walk = (n: TestInstance | string) => {
-    if (typeof n === 'string') parts.push(n);
-    else n.children.forEach(walk);
-  };
-  walk(byTestID(id));
-  return parts.join('');
-}
+/** The text of an element, with drawn stars read back as characters. */
+const textOf = (id: string): string => drawnTextOf(byTestID(id));
 
 const label = (id: string): string => byTestID(id).props.accessibilityLabel;
 const present = (id: string) => queryTestID(id).length > 0;

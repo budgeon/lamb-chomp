@@ -26,6 +26,7 @@ const WINDOWS = [
   { name: 'Pro Max', width: 440, height: 956, scale: 3, bottom: 34 },
   // Wider than the pictures: mirrored copies at both sides.
   { name: 'iPad', width: 1032, height: 1376, scale: 2, bottom: 20 },
+  { name: 'iPad on its side', width: 1376, height: 1032, scale: 2, bottom: 20 },
 ];
 
 let root: Root;

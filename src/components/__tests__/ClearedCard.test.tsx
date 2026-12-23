@@ -10,7 +10,12 @@ import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
 import type { ClearOutcome } from '../../play/progress';
-import { palette } from '../../theme/palette';
+import { TEXT_SIZES } from '../../play/__testutils__/fieldRows';
+import { CONTROLS_ROW, textScale } from '../../play/textLayout';
+import { PANEL_FAMILY, PANEL_SAFE } from '../../play/uiArt';
+import { FONTS } from '../../theme/__testutils__/font';
+import { panelBehind, textOf as readText } from '../__testutils__/glyphs';
+import { byTestID as find, pictures, render as renderAt, styleOf, texts, unmount } from '../__testutils__/render';
 import { ClearedCard } from '../ClearedCard';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -26,17 +31,10 @@ function byTestID(id: string): TestInstance {
   return found[0];
 }
 
-function textOf(id: string): string {
-  const parts: string[] = [];
-  const walk = (n: TestInstance | string) => {
-    if (typeof n === 'string') parts.push(n);
-    else n.children.forEach(walk);
-  };
-  walk(byTestID(id));
-  return parts.join('');
-}
+const textOf = (id: string) => readText(byTestID(id));
 
-const background = (id: string) => StyleSheet.flatten(byTestID(id).props.style).backgroundColor;
+/** The drawn panel behind a button's text. */
+const variant = (id: string) => panelBehind(texts(byTestID(id))[0]).variant;
 
 function press(id: string) {
   const host = byTestID(id);
@@ -82,8 +80,8 @@ describe('ClearedCard', () => {
     render({ outcome: outcome(), onNext, onOpenFields });
     expect(present('next-field-button')).toBe(true);
     expect(byTestID('next-field-button').props.accessibilityLabel).toBe('Next field');
-    expect(background('next-field-button')).toBe(palette.butter);
-    expect(background('clear-fields-button')).not.toBe(palette.butter);
+    expect(variant('next-field-button')).toBe('butter');
+    expect(variant('clear-fields-button')).toBe('cream');
     press('next-field-button');
     press('clear-fields-button');
     expect(onNext).toHaveBeenCalledTimes(1);
@@ -94,7 +92,7 @@ describe('ClearedCard', () => {
     render({ outcome: outcome() });
     expect(present('next-field-button')).toBe(false);
     expect(present('clear-fields-button')).toBe(true);
-    expect(background('clear-fields-button')).toBe(palette.butter);
+    expect(variant('clear-fields-button')).toBe('butter');
   });
 
   it('"+N coins" shows only when the clear paid coins', () => {
@@ -123,5 +121,80 @@ describe('ClearedCard', () => {
       const s = StyleSheet.flatten(byTestID(id).props.style);
       expect(Math.max(Number(s.height ?? 0), Number(s.minHeight ?? 0))).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+describe('the size of the card (AC9)', () => {
+  afterEach(unmount);
+
+  /** The longest texts and every row. */
+  const FULL = outcome({ stars: 3, badge: true, moves: 120, coins: 25, newBest: true });
+  const at = (width: number, fontScale: number) =>
+    find(
+      renderAt(<ClearedCard outcome={FULL} par={30} onNext={() => {}} onOpenFields={() => {}} />, { width, fontScale }),
+      'cleared-card',
+    );
+  const SPARE = 3; // the font reader can be about a point off on each text
+
+  it.each([320, 375, 440].flatMap((width) => TEXT_SIZES.map((size) => ({ width, size }))))(
+    'every row fits, and the card ends under the title row: $width pt, text size $size',
+    ({ width, size }) => {
+      const k = textScale(width, size);
+      const outer = at(width, size);
+      const [card] = outer.children as TestInstance[];
+      const s = styleOf(card);
+      const inside = width - 32 - 2 * Number(s.paddingHorizontal);
+      const wide = (id: string) => {
+        const text = find(outer, id);
+        const { fontSize, fontFamily } = styleOf(text);
+        const font = fontFamily === 'Kalam-Bold' ? FONTS.hand : FONTS.brush;
+        return font.width(readText(text), Number(fontSize) * (id === 'field-cleared' ? 1 : k));
+      };
+
+      const stars = find(outer, 'clear-stars');
+      const starsWide = pictures(stars).reduce((sum, n) => {
+        const { width: w, margin, marginLeft } = styleOf(n);
+        return sum + Number(w) + Number(margin) + Number(marginLeft);
+      }, 0);
+      const head = styleOf(stars.parent!);
+      expect(Number(head.paddingLeft) + wide('field-cleared') + Number(head.gap) + starsWide + SPARE).toBeLessThanOrEqual(inside);
+
+      const badge = styleOf(find(outer, 'clear-badge').parent!);
+      const pill = wide('clear-badge') + 2 * Number(badge.paddingHorizontal);
+      expect(pill + SPARE).toBeLessThanOrEqual(2 * PANEL_FAMILY.pill.arm.width);
+      expect(Number(badge.height)).toBeLessThanOrEqual(2 * PANEL_FAMILY.pill.arm.height);
+
+      expect(wide('clear-moves') + SPARE).toBeLessThanOrEqual(inside);
+      const info = styleOf(find(outer, 'clear-moves').parent!);
+      const oneLine = wide('clear-moves') + Number(info.columnGap) + wide('clear-coins') + SPARE <= inside;
+      expect(info.flexWrap).toBe('wrap');
+
+      const buttons = styleOf(find(outer, 'next-field-button').parent!);
+      const button = (inside - Number(buttons.gap)) / 2;
+      const [label] = texts(find(outer, 'next-field-button'));
+      const labelWide = FONTS.brush.width('Next field', Number(styleOf(label).fontSize) * k);
+      expect(labelWide + 2 * PANEL_SAFE.butter.x + SPARE).toBeLessThanOrEqual(button);
+
+      const line = Number(styleOf(find(outer, 'clear-moves')).minHeight);
+      const height =
+        Number(s.paddingTop) + Number(head.height) +
+        Number(s.gap) + Number(badge.marginTop) + Number(badge.height) +
+        Number(s.gap) + Number(styleOf(find(outer, 'clear-new-best')).minHeight) +
+        Number(s.gap) + (oneLine ? 1 : 2) * line +
+        Number(s.gap) + Number(buttons.marginTop) + CONTROLS_ROW + Number(s.paddingBottom);
+      if (width === 375 && size === 1) expect(height).toBe(198);
+      expect(height).toBeLessThanOrEqual(2 * PANEL_FAMILY.card.arm.height);
+      // The shortest window of each width: 568 pt, or the SE's 667. The title row ends at 20 + 14 + 44.
+      const top = (width === 320 ? 568 : 667) - 16 - CONTROLS_ROW - 10 - height;
+      expect(top).toBeGreaterThanOrEqual(78);
+    },
+  );
+
+  it('is never wider than its pictures reach, in the middle of its place', () => {
+    const outer = at(1032, 1);
+    const [card] = outer.children as TestInstance[];
+    expect(styleOf(card)).toMatchObject({ width: '100%', maxWidth: 2 * PANEL_FAMILY.card.arm.width });
+    expect(styleOf(outer).alignItems).toBe('center');
+    expect(panelBehind(find(outer, 'field-cleared'))).toMatchObject({ variant: 'card', box: card });
   });
 });

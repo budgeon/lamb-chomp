@@ -18,6 +18,8 @@ import { buyCosmetic, equipCosmetic } from './src/play/shop';
 import { parseStartFieldOrNull } from './src/play/startField';
 import { progressStore } from './src/save/progressFile';
 import { resolveLook } from './src/theme/cosmetics';
+import { InkFontContext } from './src/theme/inkFontContext';
+import { useInkFonts } from './src/theme/useInkFonts';
 
 /**
  * Hidden test hook: `startField` (1-based) from the iOS launch arguments, read once.
@@ -51,8 +53,12 @@ function initialState() {
  * The dawn page is drawn once, here, behind the keyed FieldScreen, so opening the
  * next field never reloads or moves it. It appears in the same commit as the first
  * board, once the paddock has been measured; until then the view is plain sky.
+ *
+ * Nothing but that sky is drawn until `useInkFonts` has settled, so no text ever
+ * changes font on the screen. The save and the first field do not wait for it.
  */
 export default function App() {
+  const fonts = useInkFonts();
   const [initial] = useState(initialState);
   const [progress, setProgress] = useState<Progress>(initial.progress);
   const [index, setIndex] = useState(initial.index);
@@ -123,42 +129,48 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        {/* Dark on the dawn page; light on the list, and on the Shop, which only opens over it. */}
-        <StatusBar style={listOpen ? 'light' : 'dark'} />
-        {/* Hidden from VoiceOver and Maestro while the list (and the Shop over it) covers it. */}
-        <View
-          testID="field-view"
-          style={{ flex: 1, backgroundColor: PAGE_FILLS.skyTop }}
-          accessibilityElementsHidden={listOpen}
-          importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}
-        >
-          {paddockY === null ? null : <Page horizon={paddockY + HORIZON_BELOW} />}
-          <FieldScreen
-            key={`${level.id}#${openCount}`}
-            level={level}
-            index={index}
-            best={progress.fields[level.id]}
-            onClear={onClear}
-            onNext={onNext}
-            onOpenFields={onOpenFields}
-            onHorizon={setPaddockY}
-            active={!listOpen}
-            look={look}
-          />
-        </View>
-        {listOpen ? (
-          <FieldList
-            levels={LEVELS}
-            progress={progress}
-            onOpenField={openField}
-            onBack={onBack}
-            onOpenShop={onOpenShop}
-            covered={shopOpen}
-          />
-        ) : null}
-        {listOpen && shopOpen ? (
-          <Shop progress={progress} onBuy={onBuy} onEquip={onEquip} onBack={onCloseShop} />
-        ) : null}
+        {/* Dark on every screen. The Shop's buy confirm mounts a light one, which wins until it closes. */}
+        <StatusBar style="dark" />
+        {fonts === 'pending' ? (
+          <View style={{ flex: 1, backgroundColor: PAGE_FILLS.skyTop }} />
+        ) : (
+          <InkFontContext value={fonts}>
+            {/* Hidden from VoiceOver and Maestro while the list (and the Shop over it) covers it. */}
+            <View
+              testID="field-view"
+              style={{ flex: 1, backgroundColor: PAGE_FILLS.skyTop }}
+              accessibilityElementsHidden={listOpen}
+              importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}
+            >
+              {paddockY === null ? null : <Page horizon={paddockY + HORIZON_BELOW} />}
+              <FieldScreen
+                key={`${level.id}#${openCount}`}
+                level={level}
+                index={index}
+                best={progress.fields[level.id]}
+                onClear={onClear}
+                onNext={onNext}
+                onOpenFields={onOpenFields}
+                onHorizon={setPaddockY}
+                active={!listOpen}
+                look={look}
+              />
+            </View>
+            {listOpen ? (
+              <FieldList
+                levels={LEVELS}
+                progress={progress}
+                onOpenField={openField}
+                onBack={onBack}
+                onOpenShop={onOpenShop}
+                covered={shopOpen}
+              />
+            ) : null}
+            {listOpen && shopOpen ? (
+              <Shop progress={progress} onBuy={onBuy} onEquip={onEquip} onBack={onCloseShop} />
+            ) : null}
+          </InkFontContext>
+        )}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

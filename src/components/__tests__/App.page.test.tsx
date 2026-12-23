@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 /**
  * The dawn page behind the field screen, and the status bar over it (art run 3:
- * AC10, AC12, AC16, AC23).
+ * AC10, AC12, AC23; art run 4: AC19).
  *
  * What this models: the real App, Page, FieldScreen, FieldList, Shop and session
  * reducer over an in-memory save, with the paddock's gesture driven as in
@@ -34,6 +34,9 @@ jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
+// The fonts are ready on the first render.
+jest.mock('../../theme/useInkFonts');
+
 const mockSave: { text: string | null; store: unknown } = { text: null, store: null };
 jest.mock('../../save/progressFile', () => ({
   get progressStore() {
@@ -41,11 +44,23 @@ jest.mock('../../save/progressFile', () => ({
   },
 }));
 
-// Every style the status bar was given, in order.
+// Every style a status bar was given, in order, and the mounted ones: as in React
+// Native, the one mounted last wins, and a new style keeps its place.
 const mockBars: string[] = [];
+const mockBarStack: { style: string }[] = [];
 jest.mock('expo-status-bar', () => ({
   StatusBar: ({ style }: { style: string }) => {
+    const { useLayoutEffect, useRef } = jest.requireActual<typeof import('react')>('react');
+    const entry = useRef({ style });
     mockBars.push(style);
+    useLayoutEffect(() => {
+      entry.current.style = style;
+    }, [style]);
+    useLayoutEffect(() => {
+      const mine = entry.current;
+      mockBarStack.push(mine);
+      return () => void mockBarStack.splice(mockBarStack.indexOf(mine), 1);
+    }, []);
     return null;
   },
 }));
@@ -281,32 +296,40 @@ describe('the page stays still in play (AC10, AC23)', () => {
   });
 });
 
-describe('the status bar (AC16)', () => {
-  const bar = () => mockBars[mockBars.length - 1];
-
-  it('is dark on the field and light over the list and the Shop', () => {
+describe('the status bar (AC19)', () => {
+  it('is dark on the field, the list and the Shop', () => {
     launch();
     layoutPaddock();
     expect(new Set(mockBars)).toEqual(new Set(['dark']));
     press('fields-button');
-    expect(bar()).toBe('light');
     press('shop-button');
-    expect(bar()).toBe('light');
+    expect(present('shop')).toBe(true);
     press('shop-back');
-    expect(bar()).toBe('light');
     press('field-list-back');
-    expect(bar()).toBe('dark');
     press('fields-button');
     press('field-tile-1');
     expect(present('field-list')).toBe(false);
+    expect(new Set(mockBars)).toEqual(new Set(['dark']));
+  });
+
+  it.each(['shop-confirm-cancel', 'shop-confirm-buy'])('is light while the buy confirm is open, dark after %s', (close) => {
+    const bar = () => mockBarStack[mockBarStack.length - 1].style;
+    launch({ coins: 300 });
+    layoutPaddock();
+    press('fields-button');
+    press('shop-button');
+    expect(bar()).toBe('dark');
+    press('shop-action-skin-black');
+    expect(bar()).toBe('light');
+    press(close);
+    expect(present('shop-confirm')).toBe(false);
     expect(bar()).toBe('dark');
   });
 
-  it('is light from the first frame of a launch into the list', () => {
+  it('is dark from the first frame of a launch into the list', () => {
     launch({ allCleared: true });
     expect(present('field-list')).toBe(true);
-    expect(new Set(mockBars)).toEqual(new Set(['light']));
     press('field-list-back');
-    expect(bar()).toBe('dark');
+    expect(new Set(mockBars)).toEqual(new Set(['dark']));
   });
 });

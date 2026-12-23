@@ -15,7 +15,7 @@ import 'react-native-gesture-handler/jestSetup';
 
 import { act } from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
-import type { TextStyle } from 'react-native';
+import type { ImageStyle, TextStyle } from 'react-native';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -28,8 +28,10 @@ import type { Dir, Level } from '../../game';
 import { levelById, levelIndex } from '../../game/__testutils__/levels';
 import type { ClearOutcome, FieldBest } from '../../play/progress';
 import type { Run } from '../../play/session';
-import { contrast } from '../../theme/__testutils__/colour';
-import { palette } from '../../theme/palette';
+import { headerRows, textScale } from '../../play/textLayout';
+import { INK_FAMILY } from '../../theme/inkFamily';
+import { panelInk } from '../../theme/palette';
+import { panelBehind, uiPart } from '../__testutils__/glyphs';
 import { FieldScreen } from '../FieldScreen';
 
 // Capture the paddock gesture FieldScreen creates, without changing it. FieldScreen
@@ -114,6 +116,11 @@ function textOf(id: string): string {
 
 const label = (id: string): string => byTestID(id).props.accessibilityLabel;
 const flatStyle = (id: string) => StyleSheet.flatten(byTestID(id).props.style);
+/** The first view under a button that holds text of its own. */
+const textIn = (id: string): TestInstance =>
+  byTestID(id).queryAll((n) => n.children.length > 0 && n.children.every((c) => typeof c === 'string'))[0];
+/** The variant of the panel drawn behind a button's text. */
+const variantOf = (id: string) => panelBehind(textIn(id)).variant;
 
 // TouchEventType values from RNGH: DOWN 1, MOVE 2, UP 3.
 const TOUCHES_DOWN = 1;
@@ -270,22 +277,22 @@ describe('FieldScreen controls', () => {
     expect(mockSheep.run).not.toBeNull();
     expect(queryTestID('field-failed')).toHaveLength(0);
     expect(queryTestID('field-hint')).toHaveLength(1);
-    expect(flatStyle('undo-button').backgroundColor).not.toBe(palette.butter);
+    expect(variantOf('undo-button')).toBe('cream');
 
     endRun();
     expect(queryTestID('field-failed')).toHaveLength(1);
     expect(textOf('field-failed')).toContain('Flowers trampled');
     expect(textOf('field-failed')).toContain('Undo that run or restart the field.');
     expect(queryTestID('field-hint')).toHaveLength(0);
-    expect(flatStyle('undo-button').backgroundColor).toBe(palette.butter);
-    expect(flatStyle('restart-button').backgroundColor).not.toBe(palette.butter);
+    expect(variantOf('undo-button')).toBe('butter');
+    expect(variantOf('restart-button')).toBe('cream');
 
     // Undo leaves the fail state: the hint is back and Undo is no longer primary.
     press('undo-button');
     expect(textOf('moves-count')).toBe('1');
     expect(queryTestID('field-failed')).toHaveLength(0);
     expect(queryTestID('field-hint')).toHaveLength(1);
-    expect(flatStyle('undo-button').backgroundColor).not.toBe(palette.butter);
+    expect(variantOf('undo-button')).toBe('cream');
   });
 
   it('AC14: each button is at least 44 pt tall', () => {
@@ -325,15 +332,15 @@ describe('FieldScreen controls', () => {
 });
 
 /**
- * Every piece of text under a view with its colour, a nested text on its own.
+ * Every piece of text under a view with its colour and font, a nested text on its own.
  * Colours are inherited from the text around, as React Native does.
  */
-function colouredTexts(under: TestInstance): { text: string; colour: unknown; weight: unknown }[] {
-  const found: { text: string; colour: unknown; weight: unknown }[] = [];
+function colouredTexts(under: TestInstance): { text: string; colour: unknown; font: unknown }[] {
+  const found: { text: string; colour: unknown; font: unknown }[] = [];
   const walk = (n: TestInstance, around: TextStyle) => {
     const own = { ...around, ...StyleSheet.flatten(n.props.style) };
     for (const child of n.children) {
-      if (typeof child === 'string') found.push({ text: child.trim(), colour: own.color, weight: own.fontWeight });
+      if (typeof child === 'string') found.push({ text: child.trim(), colour: own.color, font: own.fontFamily });
       else walk(child, own);
     }
   };
@@ -341,10 +348,9 @@ function colouredTexts(under: TestInstance): { text: string; colour: unknown; we
   return found;
 }
 
-// Literals from the spec (2.3): `pageContrast.test.ts` measures these same colours
-// on the real page, so the two must not drift apart.
+// A literal: `pageContrast.test.ts` measures this same colour on the real page, so the
+// two must not drift apart.
 const INK = '#1c2333';
-const SOFT = '#2f3a52';
 
 describe('text on the dawn page (AC13)', () => {
   const colours = (id: string) => colouredTexts(byTestID(id)).map(({ colour }) => colour);
@@ -353,22 +359,27 @@ describe('text on the dawn page (AC13)', () => {
     mount(LEVELS[0], 0);
     expect(colouredTexts(byTestID('app-root'))[0]).toMatchObject({ text: 'Lamb Chomp', colour: INK });
     expect(colouredTexts(byTestID('fields-button'))).toMatchObject([
-      { text: 'Field 1', colour: SOFT },
-      { text: '\u203a', colour: INK },
+      { text: 'Field 1', colour: INK, font: INK_FAMILY.brush },
+      { text: '\u203a', colour: INK, font: INK_FAMILY.brush },
     ]);
-    expect(colouredTexts(byTestID('app-root')).find(({ text }) => text === 'MOVES')).toMatchObject({ colour: SOFT });
+    expect(colouredTexts(byTestID('app-root')).find(({ text }) => text === 'MOVES')).toMatchObject({
+      colour: INK,
+      font: INK_FAMILY.hand,
+    });
     expect(colours('moves-count')).toEqual([INK]);
     expect(colours('par-value')).toEqual([INK]);
-    expect(colours('par-caption')).toEqual([SOFT]);
+    expect(colours('par-caption')).toEqual([INK]);
   });
 
   it('star targets use the darkest ink, and so does the best result', () => {
     mount(LEVELS[0], 0, { stars: 2, badge: false, bestMoves: 7 });
-    expect(colours('star-targets')).toEqual([INK]);
-    expect(colours('field-best')).toEqual([INK]);
+    for (const id of ['star-targets', 'field-best']) {
+      expect(colours(id).length).toBeGreaterThan(0);
+      expect(new Set(colours(id))).toEqual(new Set([INK]));
+    }
   });
 
-  it('the hint, and the fail message with its bold first line', () => {
+  it('the hint, and the fail message with its first line in the heading font', () => {
     mount(levelById('field-05'), levelIndex('field-05'));
     expect(colours('field-hint')).toEqual([INK]);
     for (const dir of ['right', 'up'] as const) {
@@ -376,19 +387,16 @@ describe('text on the dawn page (AC13)', () => {
       endRun();
     }
     expect(colouredTexts(byTestID('field-failed'))).toEqual([
-      { text: 'Flowers trampled', colour: INK, weight: '700' },
-      { text: 'Undo that run or restart the field.', colour: INK, weight: undefined },
+      { text: 'Flowers trampled', colour: INK, font: INK_FAMILY.brush },
+      { text: 'Undo that run or restart the field.', colour: INK, font: INK_FAMILY.hand },
     ]);
   });
 
   it('the rows are spaced as the contrast test places its text boxes', () => {
     mount(LEVELS[0], 0);
-    // HEADER in pageContrast.test.ts: 14 + 44 + 10 + 29 + 10 - 6 + 16 + 10. The 29 and
-    // 16 are iOS line heights of these font sizes; screenshots confirm the sum (127).
+    // The row heights and text sizes are in FieldScreen.rows.test.tsx.
     expect(flatStyle('app-root')).toMatchObject({ paddingTop: metrics.insets.top + 14, gap: 10, paddingBottom: 16 });
     expect(flatStyle('fields-button').minHeight).toBe(44);
-    expect(flatStyle('moves-count').fontSize).toBe(24);
-    expect(flatStyle('star-targets').fontSize).toBe(13);
     expect(StyleSheet.flatten(byTestID('star-targets').parent!.props.style).marginTop).toBe(-6);
     expect(flatStyle('undo-button').height).toBe(48);
   });
@@ -416,8 +424,9 @@ describe('the star row near the fence (AC8)', () => {
     for (const [width, size] of [[375, 0.823], [320, 1]]) {
       setWindow(width, size);
       expect(row().transform).toEqual([{ translateY: -2 }]);
-      // Only the drawing moves: the layout is the same, so the paddock is too.
-      expect(place()).toEqual(before);
+      // Only the drawing moves: the row's height follows the text size, as set, and
+      // nothing else in the layout changes, so the lift never moves the paddock.
+      expect(place()).toEqual({ ...before, height: headerRows(textScale(width, size), 2).stars });
       setWindow(375, 1);
       expect(row()).not.toHaveProperty('transform');
     }
@@ -425,33 +434,38 @@ describe('the star row near the fence (AC8)', () => {
 });
 
 describe('the buttons on the dawn page (AC14, AC15)', () => {
-  /** A button's fill and text colour; its size, corners and opacity must never change. */
+  /** A button's panel, icon, and icon and text colour; its size and opacity must never change. */
   function look(id: string) {
-    const { backgroundColor, height, borderRadius, opacity, flex } = flatStyle(id);
-    expect({ height, borderRadius, opacity, flex }).toEqual({ height: 48, borderRadius: 12, opacity: undefined, flex: 1 });
+    const { height, opacity, flex } = flatStyle(id);
+    expect({ height, opacity, flex }).toEqual({ height: 48, opacity: undefined, flex: 1 });
+    const variant = variantOf(id);
     const [{ colour }] = colouredTexts(byTestID(id));
-    expect(contrast(String(colour), String(backgroundColor))).toBeGreaterThanOrEqual(4.5);
-    return [backgroundColor, colour];
+    // At least 4.5:1 on every pixel of the panel (`panelContrast.test.ts`).
+    expect(colour).toBe(panelInk(variant));
+    const [icon] = byTestID(id).queryAll((n) => uiPart(n)?.startsWith('icon-') ?? false);
+    expect((StyleSheet.flatten(icon.props.style) as ImageStyle).tintColor).toBe(colour);
+    return [variant, colour, uiPart(icon)];
   }
-  const ENABLED = ['#1f4d41', '#f6f1e4'];
-  const DISABLED = ['#8fb39f', '#1f3d2e'];
-  const PRIMARY = ['#f4c542', '#23211f'];
+  const ENABLED = ['cream', '#1c2333'];
+  const DISABLED = ['dull', '#33443f'];
+  const PRIMARY = ['butter', '#1c2333'];
+  const both = (undo: string[], restart: string[]) => [[...undo, 'icon-undo'], [...restart, 'icon-restart']];
 
-  it('disabled label and fill are solid, and every state is readable', () => {
+  it('disabled label and panel are solid, and every state is readable', () => {
     mount(levelById('field-05'), levelIndex('field-05'));
     expectDisabled('undo-button', true);
-    expect([look('undo-button'), look('restart-button')]).toEqual([DISABLED, DISABLED]);
+    expect([look('undo-button'), look('restart-button')]).toEqual(both(DISABLED, DISABLED));
 
     swipe('right');
     endRun();
     expectDisabled('undo-button', false);
-    expect([look('undo-button'), look('restart-button')]).toEqual([ENABLED, ENABLED]);
+    expect([look('undo-button'), look('restart-button')]).toEqual(both(ENABLED, ENABLED));
 
     swipe('up');
     endRun();
-    expect([look('undo-button'), look('restart-button')]).toEqual([PRIMARY, ENABLED]);
+    expect([look('undo-button'), look('restart-button')]).toEqual(both(PRIMARY, ENABLED));
 
     press('restart-button');
-    expect([look('undo-button'), look('restart-button')]).toEqual([DISABLED, DISABLED]);
+    expect([look('undo-button'), look('restart-button')]).toEqual(both(DISABLED, DISABLED));
   });
 });

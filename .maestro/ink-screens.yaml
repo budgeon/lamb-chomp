@@ -1,0 +1,179 @@
+# seed: v1-550-coins.json
+# Journey: a player goes through every screen with the drawn (Ink and wash) lettering,
+# buttons and panels. Covers ink-screens AC1, AC8, AC9, AC16, AC17 and AC19: the
+# screenshots are the evidence for the look (Maestro cannot read a picture), the
+# assertions for what is on screen. Verify also runs it on the SE at XXL, XXXL and the
+# largest accessibility size (`xcrun simctl ui <udid> content_size ...`), so it asserts
+# no position and never scrolls to find a button. Exact text fit, contrast and wording
+# are guarded by Jest (titleRow, hintLines, panelContrast, wording).
+# The `# seed:` line makes scripts/maestro-flow.sh start from fields 1-22 cleared at
+# par and 550 coins. No `clearState`: it would delete the seed. Nothing is bought.
+#   field 4    one-digit number, a hint, the least room above and below on the SE
+#   field 16   two-digit limits beside a saved best: the widest star row but field 100's
+#   field 100  the widest "Field N" button; two sheep
+#   field 61   RIGHT, UP tramples the flowerbed (board in flowerbed-fail.yaml)
+#   field 1    par U L D R U (field-1.yaml)
+appId: com.lambchomp.app
+name: Ink screens - lettering, buttons, field list, Shop and cleared card
+tags:
+  - journey
+---
+# 1. The title row and the numbers on the three field numbers (AC8).
+- launchApp:
+    arguments:
+      startField: 4
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 4"}
+    timeout: 20000
+- assertVisible: {id: "fields-button", text: "Fields, Field 4"}
+- assertVisible: {id: "field-hint", text: "The fence stops a run too. Run edge to edge."}
+- assertVisible: {id: "undo-button", enabled: false}
+- assertVisible: {id: "restart-button", enabled: false}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: ink-field4
+- launchApp:
+    arguments:
+      startField: 16
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 16"}
+    timeout: 20000
+- assertVisible: {id: "star-targets"}
+- assertVisible: {id: "field-best"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: ink-field16
+- launchApp:
+    arguments:
+      startField: 100
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 100"}
+    timeout: 20000
+- assertVisible: {id: "fields-button", text: "Fields, Field 100"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: ink-field100
+
+# 2. The fail message, with Undo in butter yellow, and Undo.
+- launchApp:
+    arguments:
+      startField: 61
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 61"}
+    timeout: 20000
+- swipe:
+    from: {id: "sheep-0"}
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- swipe:
+    from: {id: "sheep-0"}
+    direction: UP
+- extendedWaitUntil:
+    visible: {id: "field-failed", text: 'Flowers trampled[\s\S]*Undo that run or restart the field\.'}
+    timeout: 3000
+- assertVisible: {id: "undo-button", enabled: true}
+- assertVisible: {id: "restart-button", enabled: true}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-failed
+- tapOn: {id: "undo-button"}
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "1"}
+    timeout: 3000
+- assertNotVisible: {id: "field-failed"}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-after-undo
+
+# 3. The field list opens on World 2, whose header stays pinned over the tiles.
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "coin-balance", text: "550 coins"}
+- assertVisible: {id: "world-header-2", text: "World 2, Tall grass, 6 of 60 stars"}
+- assertVisible: {id: "field-tile-23", text: "Field 23, not cleared"}
+- assertVisible: {id: "field-tile-24", text: "Field 24, locked"}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: ink-list
+- swipe:
+    start: "50%,70%"
+    end: "50%,58%"
+    duration: 600
+- waitForAnimationToEnd: {timeout: 1500}
+- assertVisible: {id: "world-header-2"}
+- takeScreenshot: ink-list-pinned
+
+# 4. The Shop: three tabs with all three rows on screen, a try-on and the buy confirm.
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "shop-coins", text: "550 coins"}
+- assertVisible: {id: "shop-tab-sheep", selected: true}
+- assertVisible: {id: "shop-action-skin-classic", text: "Equipped"}
+- assertVisible: {id: "shop-action-skin-black", text: "Buy · 100"}
+- assertVisible: {id: "shop-action-skin-golden", text: "Buy · 400"}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-shop-sheep
+- tapOn: {id: "shop-tab-fence"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-fence", selected: true}
+    timeout: 3000
+- tapOn: {id: "shop-item-fence-hedge"}
+- extendedWaitUntil:
+    visible: {id: "shop-preview", text: "Preview: Classic Wool, Hawthorn Hedge, Summer Pasture"}
+    timeout: 3000
+- assertVisible: {id: "shop-item-fence-timber"}
+- assertVisible: {id: "shop-item-fence-picket"}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-shop-fence-try-on
+- tapOn: {id: "shop-tab-paddock"}
+- extendedWaitUntil:
+    visible: {id: "shop-tab-paddock", selected: true}
+    timeout: 3000
+- assertVisible: {id: "shop-item-paddock-summer"}
+- assertVisible: {id: "shop-item-paddock-autumn"}
+- assertVisible: {id: "shop-item-paddock-moonlit"}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-shop-paddock
+- tapOn: {id: "shop-action-paddock-moonlit"}
+- extendedWaitUntil:
+    visible: {id: "shop-confirm"}
+    timeout: 3000
+- assertVisible: {id: "shop-confirm-question", text: "Buy Moonlit Pasture for 350 coins?"}
+- assertVisible: {id: "shop-confirm-after", text: "Balance after: 200 coins"}
+- assertVisible: {id: "shop-confirm-cancel"}
+- assertVisible: {id: "shop-confirm-buy"}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-confirm
+- tapOn: {id: "shop-confirm-cancel"}
+- assertNotVisible: {id: "shop-confirm"}
+- assertVisible: {id: "shop-coins", text: "550 coins"}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-shop-after-cancel
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+
+# 5. The cleared card. Field 1 is cleared at par again: badge, no coins and no new best.
+- launchApp:
+    arguments:
+      startField: 1
+- extendedWaitUntil:
+    visible: {id: "field-title", text: "Field 1"}
+    timeout: 20000
+- swipe: {from: {id: "sheep-0"}, direction: UP}
+- swipe: {from: {id: "sheep-0"}, direction: LEFT}
+- swipe: {from: {id: "sheep-0"}, direction: DOWN}
+- swipe: {from: {id: "sheep-0"}, direction: RIGHT}
+- swipe: {from: {id: "sheep-0"}, direction: UP}
+- extendedWaitUntil:
+    visible: {id: "cleared-card"}
+    timeout: 3000
+- assertVisible: {id: "clear-stars", text: "3 of 3 stars"}
+- assertVisible: {id: "clear-badge", text: "Shepherd's best!"}
+- assertVisible: {id: "clear-moves", text: "5 moves · Shepherd's best 5"}
+- assertVisible: {id: "next-field-button"}
+- assertVisible: {id: "clear-fields-button"}
+- assertVisible: {id: "undo-button", enabled: true}
+- waitForAnimationToEnd: {timeout: 1500}
+- takeScreenshot: ink-cleared

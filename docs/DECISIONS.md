@@ -39,12 +39,21 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Cells keep their size:** the fence lies outside the grid and is not part of the cell size formula. It reaches at most 23 pt from the grid at the sides and 26 pt above and below, enforced by Jest. The hedge has no room to grow at the sides of a 7-column field on an iPhone SE.
   - **Drawing order:** the far row and the sides go behind the paper, and the near row goes over the paper's 2 pt rim. The whole fence is behind the tiles and sheep.
   - **Page:** a dawn landscape behind the field screen, the same for every paddock and fence. The horizon is at the top of the paddock area, so it stays put from field to field. A window wider than 480 pt repeats the pictures, every second copy mirrored.
-  - **Text size and narrow windows:** the sun is left out when the system text size is not the default or the window is narrower than 375 pt, so it is never behind text. With smaller text or a narrower window the star row is drawn 2 pt higher, clear of the fence.
+  - **Text size and narrow windows:** the sun is left out when the system text size is not the default or the window is narrower than 375 pt, because elsewhere text can reach it on some phones. One simple rule leaves it out on all of them, even where it would be clear. With smaller text or a narrower window the star row is drawn 2 pt higher, clear of the fence.
   - **Differences from `play-screen.png`:** a smaller sun beside the move counts, one group of trees, and no birds or robin. The title is plain dark ink until the lettering run.
   - **Text:** dark ink, at least 4.5:1 on every pixel behind it (lowest measured 5.42). Disabled buttons are a solid colour instead of see-through. The rule is in `docs/GAME_DESIGN.md`.
   - **Shop:** the previews show the whole fence, and the fence swatches show a piece of it at full size.
   - **Export:** `npm run art:fences` writes 23 drawings to `assets/fences/` and `npm run art:page` writes 5 to `assets/page/`, at three scales and with the same kind of checks as the tiles.
-- **Still to come:** the lettering, buttons, field list, Shop and cleared card keep the prototype look until the fourth art run. The fifth is the icon and splash screen.
+- **Settled with the lettering, buttons and screens (fourth art run, 23 Dec 2026).** The owner approved the drawings and the spec on 22 Dec 2026: the ten `screens-*.png` pictures in `docs/art/ink-and-wash/`. How the screens look and feel on a phone still has to be judged.
+  - **Text size (#56):** text stops growing at iOS text size XXXL. The title and headings keep one size, so the title row is made to fit an iPhone SE at every text size.
+  - **Wording:** no word changes. MOVES and SHEPHERD'S BEST keep their capitals; `play-screen.png` shows them in small letters.
+  - **Field list and Shop:** a strip of the dawn sky over flat pale green `#dfe9cf`. This replaces the dark page, on which the fence outlines almost vanished.
+  - **Fonts:** Caveat Brush and Kalam Bold load when the app starts, through `expo-font` 58.0.12, now a direct dependency. Their licences (SIL OFL 1.1) are beside them in `assets/fonts/`. A credits line in the app comes later (#58). If the fonts fail or take more than a second, the app opens in the system font, with smaller headings so the title row still fits.
+  - **Panels:** buttons, tiles, cards and Shop rows are each put together from four quarters. Nothing is stretched. A plain body in the panel's own colour lies behind them, so a button or tile is never see-through while its pictures load.
+  - **Cells keep their size:** the rows round the paddock have set heights that do not depend on the fonts. At the default text size every cell is the size it was, enforced by Jest.
+  - **Differences from the approved pictures:** every tile of a kind has the same outline, outlines are tidier, the edge wash on disabled and locked panels is lighter, hints are 15 pt instead of 15.5, and unselected Shop tabs have a thinner outline. At XXXL the move counts and the Undo and Restart text grow more than in `screens-xxxl-se.png`.
+  - **Export:** `npm run art:ui` writes 69 drawings at three scales to `assets/ui/`, with the same kind of checks as the tiles.
+- **Still to come:** the fifth art run, the icon and splash screen.
 
 ## D9. Cosmetics catalogue v1 and save v2
 

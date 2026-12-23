@@ -20,6 +20,7 @@ import type { FenceId } from '../../play/fenceArt';
 import { defaultProgress } from '../../play/progress';
 import type { Progress } from '../../play/progress';
 import { PADDOCK_LOOKS } from '../../theme/cosmetics';
+import { textOf as textIn } from '../__testutils__/glyphs';
 import { Shop } from '../Shop';
 
 jest.mock('react-native-safe-area-context', () =>
@@ -64,15 +65,8 @@ function byTestID(id: string): TestInstance {
   return found[0];
 }
 
-function textOf(id: string): string {
-  const parts: string[] = [];
-  const walk = (n: TestInstance | string) => {
-    if (typeof n === 'string') parts.push(n);
-    else n.children.forEach(walk);
-  };
-  walk(byTestID(id));
-  return parts.join('');
-}
+/** The tick is a picture; it reads as the character it was. */
+const textOf = (id: string): string => textIn(byTestID(id));
 
 const label = (id: string): string => byTestID(id).props.accessibilityLabel;
 
@@ -97,7 +91,9 @@ const shows = (image: TestInstance) => {
 };
 /** The sheep pictures shown inside a view, back to front. */
 const sheepIn = (n: TestInstance) =>
-  n.queryAll((c) => c.props.source !== undefined).filter(shows);
+  n
+    .queryAll((c) => ([c.props.source].flat()[0] as { testUri?: string } | undefined)?.testUri?.includes('assets/sheep/') === true)
+    .filter(shows);
 const sheepFilesIn = (n: TestInstance) =>
   sheepIn(n).map(
     (c) => ([c.props.source].flat()[0] as { testUri: string }).testUri.split('assets/sheep/')[1],
@@ -355,7 +351,7 @@ describe('buying (AC4, UI half)', () => {
 
   it('while the panel is open, the Shop behind it is hidden from accessibility', () => {
     render(progressWith({ coins: 300 }));
-    const content = byTestID('shop-back').parent!.parent!;
+    const content = byTestID('shop').children[0] as TestInstance;
     expect(content.props.accessibilityElementsHidden).toBe(false);
     press('shop-action-skin-black');
     expect(content.props.accessibilityElementsHidden).toBe(true);

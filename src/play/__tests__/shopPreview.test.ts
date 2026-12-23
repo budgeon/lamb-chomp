@@ -8,6 +8,8 @@ import {
   PREVIEW_CELL_MAX,
   PREVIEW_CELL_MIN,
   PREVIEW_POSES,
+  SWATCH,
+  confirmCellSize,
   previewBoard,
   previewCellSize,
   shownLooks,
@@ -80,6 +82,22 @@ describe('previewCellSize (AC8)', () => {
       expect(c).toBeLessThanOrEqual(PREVIEW_CELL_MAX);
       if (c > PREVIEW_CELL_MIN) expect(4 * c + 12).toBeLessThanOrEqual(w - 32);
     }
+  });
+});
+
+describe('the drawn screens keep every preview size (art run 4)', () => {
+  it.each([
+    ['iPhone SE', 375, 667, 46, 32],
+    ['Pro Max', 440, 956, 64, 45],
+  ])('%s', (_device, w, h, preview, confirm) => {
+    expect(previewCellSize(w, h)).toBe(preview);
+    expect(confirmCellSize(preview)).toBe(confirm);
+  });
+
+  it('the smallest confirm cell is 20 pt, and a swatch is 32 pt', () => {
+    expect(confirmCellSize(PREVIEW_CELL_MIN)).toBe(20);
+    expect(confirmCellSize(20)).toBe(20);
+    expect(SWATCH).toBe(32);
   });
 });
 

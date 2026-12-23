@@ -70,10 +70,9 @@ const SHADE_TO = 0.6;
  * The page in paint order, clipped to the window. `hz` is the horizon's distance
  * from the top. `fontScale` is the system text size.
  *
- * The sun shows only where it stands clear of the text: at the default text size,
- * in a window at least as wide as an iPhone SE's. With larger text or in a narrower
- * window "SHEPHERD'S BEST" reaches it; with smaller text the horizon rises and takes
- * it up into "Field N". The trees stay clear in all of these.
+ * The sun shows only at the default text size, in a window at least 375 pt wide.
+ * Elsewhere text can reach it on some phones, so one simple rule leaves it out on all
+ * of them, even where it would be clear. The trees stay clear in all of these.
  */
 export function pageLayout(win: PageWindow, hz: number, scale: number, fontScale = 1): (Placed<PagePart> | Fill)[] {
   const px = (points: number) => Math.round(points * scale) / scale;
@@ -123,7 +122,9 @@ export function pageLayout(win: PageWindow, hz: number, scale: number, fontScale
 
   if (win.width >= FULL_WIDTH && Math.abs(fontScale - 1) < TEXT_SIZE_TOLERANCE) {
     const { x: sunX, y: sunY } = PAGE_PARTS['page-sun'];
-    picture('page-sun', px(width - SUN_RIGHT) + sunX, px(hz - SUN_UP) + sunY);
+    // Down to a whole point: a pixel higher, its rays would cross the outline of "Field N" at 3x.
+    const sunMiddle = Math.ceil(hz - SUN_UP - 1e-3);
+    picture('page-sun', px(width - SUN_RIGHT) + sunX, sunMiddle + sunY);
   }
   const { x: treesX, y: treesY } = PAGE_PARTS['page-trees'];
   picture('page-trees', px(width * TREES_AT) + treesX, horizon + treesY);
