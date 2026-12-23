@@ -79,7 +79,7 @@ describe.each(CASES)('$name at text size $size', ({ phone, size }) => {
     const app = styleOf(byTestID(root, 'app-root'));
     const { title, numbers, stars, hint, controls } = rowsOf(root);
     const [t, n, s] = [title, numbers, stars].map(styleOf);
-    expect({ title: t.height, numbers: n.height, stars: s.height }).toEqual({ title: 44, ...headerRows(k) });
+    expect({ title: t.height, numbers: n.height, stars: s.height }).toEqual({ title: 44, ...headerRows(k, phone.scale) });
     expect(styleOf(hint).minHeight).toBe(HINT_MIN);
     const buttons = ['undo-button', 'restart-button'].map((id) => styleOf(byTestID(controls, id)).height);
 
@@ -144,13 +144,18 @@ describe.each(CASES)('$name at text size $size', ({ phone, size }) => {
 });
 
 it.each([
-  [SE, 147, 396],
-  [PRO_MAX, 189, 609],
-])('at the default size the paddock is where it was before the lettering: %o', (phone, top, height) => {
+  // Measured in the app before the lettering, on both phones.
+  { phone: SE, rows: [29, 16], top: 147, height: 396 },
+  { phone: PRO_MAX, rows: [28.667, 15.667], top: 188.333, height: 609.667 },
+])('at the default size the paddock is where it was before the lettering, to the pixel: $phone.name', ({ phone, rows, top, height }) => {
   const { title, numbers, stars } = rowsOf(screen(phone, 1));
   const [t, n, s] = [title, numbers, stars].map(styleOf);
-  expect([t.height, n.height, s.height, s.marginTop]).toEqual([44, 29, 16, -6]);
-  expect(paddock(phone, 1, HINT_MIN)).toEqual({ top, height });
+  expect([t.height, s.marginTop]).toEqual([44, -6]);
+  expect(n.height).toBeCloseTo(rows[0], 2);
+  expect(s.height).toBeCloseTo(rows[1], 2);
+  const at = paddock(phone, 1, HINT_MIN);
+  expect(at.top).toBeCloseTo(top, 2);
+  expect(at.height).toBeCloseTo(height, 2);
 });
 
 it('the texts have the sizes and room the fit tests measure', () => {

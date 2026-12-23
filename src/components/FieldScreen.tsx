@@ -85,10 +85,10 @@ export function FieldScreen({
   look = STARTER_LOOK,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, scale, fontScale } = useWindowDimensions();
   const lift = starRowLift(width, fontScale);
   const k = useTextScale();
-  const heights = headerRows(k);
+  const heights = headerRows(k, scale);
   const drop = starDrop(k);
   const [session, dispatch] = useReducer(sessionReducer, level, initialSession);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);

@@ -43,7 +43,7 @@ describe.each(CASES)('$width pt wide at text size $size', ({ width, size }) => {
     const row = value('888') + 6 + caption('MOVES') + 18 + par + 6 + caption("SHEPHERD'S BEST");
     expect(row + SPARE).toBeLessThanOrEqual(room);
     const ink = FONTS.brush.ink('0123456789', FIELD_TEXT.value * k)!;
-    expect(ink.top - ink.bottom).toBeLessThanOrEqual(headerRows(k).numbers);
+    expect(ink.top - ink.bottom).toBeLessThanOrEqual(headerRows(k, 3).numbers);
   });
 
   it('the star targets fit beside a best result of two digits', () => {

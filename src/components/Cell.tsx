@@ -1,11 +1,12 @@
 import { memo } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 
 import type { CellKind } from '../play/boardView';
 import { TILE, tileArt } from '../play/tiles';
 import type { PaddockLook } from '../theme/cosmetics';
 import { GROUND_IMAGES, PIECE_IMAGES } from '../theme/tileImages';
+import { Picture } from './Picture';
 
 interface Props {
   kind: CellKind;
@@ -21,16 +22,14 @@ interface Props {
 
 /**
  * One tile picture. Its margins reach outside the cell, over the cells already
- * drawn. `fadeDuration={0}` stops Android fading every grazed tile in.
+ * drawn.
  */
 function Drawing({ source, size }: { source: ImageSourcePropType; size: number }) {
   const k = size / TILE.cell;
   return (
-    <Image
+    <Picture
       source={source}
       accessible={false}
-      fadeDuration={0}
-      resizeMode="stretch"
       style={[
         styles.drawing,
         {

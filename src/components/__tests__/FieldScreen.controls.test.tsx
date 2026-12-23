@@ -426,7 +426,7 @@ describe('the star row near the fence (AC8)', () => {
       expect(row().transform).toEqual([{ translateY: -2 }]);
       // Only the drawing moves: the row's height follows the text size, as set, and
       // nothing else in the layout changes, so the lift never moves the paddock.
-      expect(place()).toEqual({ ...before, height: headerRows(textScale(width, size)).stars });
+      expect(place()).toEqual({ ...before, height: headerRows(textScale(width, size), 2).stars });
       setWindow(375, 1);
       expect(row()).not.toHaveProperty('transform');
     }

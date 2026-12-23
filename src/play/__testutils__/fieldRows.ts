@@ -32,6 +32,6 @@ export function paddockBetween(phone: Phone, header: number, hint: number): { to
 
 /** The paddock at a text size, with a hint area `hint` points high. */
 export function paddock(phone: Phone, fontScale: number, hint: number): { top: number; height: number } {
-  const { numbers, stars } = headerRows(textScale(phone.width, fontScale));
+  const { numbers, stars } = headerRows(textScale(phone.width, fontScale), phone.scale);
   return paddockBetween(phone, TITLE_ROW + numbers + stars, hint);
 }

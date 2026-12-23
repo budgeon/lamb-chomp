@@ -1,10 +1,11 @@
 import { memo } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BODY_INSET, CORNERS, HAS_SHADOW, PANEL_BODY, PANEL_FAMILY, PANEL_MARGIN, PANEL_SHADOW, UI_PARTS } from '../play/uiArt';
 import type { Corner, PanelVariant } from '../play/uiArt';
 import { UI_IMAGES } from '../theme/uiImages';
-import { DECORATION, PICTURE } from './Drawing';
+import { DECORATION } from './Drawing';
+import { Picture } from './Picture';
 
 /** How a pressed panel and the text on it are drawn: 2 pt lower. Layout and touch area stay. */
 export const PRESSED_STYLE = { transform: [{ translateY: 2 }] };
@@ -43,7 +44,7 @@ export const Panel = memo(function Panel({ variant, pressed = false }: Props) {
         const { width, height } = UI_PARTS[part];
         return (
           <View key={corner} style={[styles.window, WINDOW[corner]]}>
-            <Image {...PICTURE} source={UI_IMAGES[part]} style={[styles.picture, PICTURE_AT[corner], { width, height }]} />
+            <Picture {...DECORATION} source={UI_IMAGES[part]} style={[styles.picture, PICTURE_AT[corner], { width, height }]} />
           </View>
         );
       })}

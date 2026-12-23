@@ -100,6 +100,17 @@ describe('tiles', () => {
     for (const view of [at, ...at.queryAll(() => true)]) expect(styleOf(view).opacity ?? 1).toBe(1);
   });
 
+  // Every picture is drawn again in each frame of a scroll, and one with a mask costs many times more.
+  it('no tile shows more than 11 pictures, and none in the list has a mask (AC23)', () => {
+    const root = render(list(allBadges()));
+    const counts = LEVELS.map((_, i) => pictures(tile(root, i + 1)).length);
+    // Four for the tile, four for the pill, three stars.
+    expect(new Set(counts)).toEqual(new Set([4 + 4 + 3]));
+    const all = pictures(byTestID(root, 'field-list'));
+    expect(all.length).toBeGreaterThan(1100);
+    expect(all.filter((p) => styleOf(p).overflow !== 'visible').map(uiPart)).toEqual([]);
+  });
+
   it('a locked tile is disabled and an open one opens its field', () => {
     const onOpenField = jest.fn();
     const root = render(list(someCleared(), { onOpenField }));

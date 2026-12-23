@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { StyleProp, ImageStyle, ViewProps } from 'react-native';
 
 import { UI_PARTS, starSize } from '../play/uiArt';
@@ -7,8 +7,9 @@ import type { StarSize, UiPart } from '../play/uiArt';
 import { SPACE_WIDTH } from '../theme/inkFamily';
 import type { InkFont } from '../theme/inkFamily';
 import { UI_IMAGES } from '../theme/uiImages';
-import { PICTURE } from './Drawing';
+import { DECORATION } from './Drawing';
 import { InkText, useTextScale } from './InkText';
+import { Picture } from './Picture';
 
 interface InlineProps {
   part: UiPart;
@@ -20,7 +21,7 @@ interface InlineProps {
 /** A picture in the flow of its row. The room its canvas has round the drawing takes no space. */
 function Inline({ part, gap = 0, style }: InlineProps) {
   const { x: edge, width, height } = UI_PARTS[part];
-  return <Image {...PICTURE} source={UI_IMAGES[part]} style={[{ width, height, margin: edge, marginLeft: edge + gap }, style]} />;
+  return <Picture {...DECORATION} source={UI_IMAGES[part]} style={[{ width, height, margin: edge, marginLeft: edge + gap }, style]} />;
 }
 
 /** A drawn star that takes `size` x `size`. Find the size with `starSize(wanted * k)`; it is never scaled. */

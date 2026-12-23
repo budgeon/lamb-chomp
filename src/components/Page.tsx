@@ -1,22 +1,21 @@
 import { memo } from 'react';
-import { Image, PixelRatio, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { PixelRatio, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PAGE_FILLS, PAGE_PARTS, pageLayout } from '../play/pageArt';
 import type { PagePart } from '../play/pageArt';
 import type { Placed } from '../play/pictureParts';
 import { PAGE_IMAGES } from '../theme/pageImages';
+import { Picture } from './Picture';
 
 /** One page picture at its exported size, in a window that clips it, mirrored about its own middle. */
 function Part({ part, left, top, width, height, dx, dy, flipX, flipY }: Placed<PagePart>) {
   const full = PAGE_PARTS[part];
   return (
     <View style={[styles.window, { left, top, width, height }]}>
-      <Image
+      <Picture
         source={PAGE_IMAGES[part]}
         accessible={false}
-        fadeDuration={0}
-        resizeMode="stretch"
         style={[
           styles.placed,
           { left: dx, top: dy, width: full.width, height: full.height },

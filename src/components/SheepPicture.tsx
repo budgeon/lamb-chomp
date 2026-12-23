@@ -1,9 +1,10 @@
-import { Image, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 
 import { SHEEP } from '../play/sheepArt';
 import type { SheepLook } from '../theme/cosmetics';
 import { SHADOW_IMAGES, SHEEP_IMAGES } from '../theme/sheepImages';
+import { Picture } from './Picture';
 
 interface Props {
   source: ImageSourcePropType;
@@ -23,11 +24,9 @@ interface Props {
 export function SheepPicture({ source, cell, visible = true }: Props) {
   const k = cell / SHEEP.cell;
   return (
-    <Image
+    <Picture
       source={source}
       accessible={false}
-      fadeDuration={0}
-      resizeMode="stretch"
       style={[
         styles.picture,
         {

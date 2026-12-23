@@ -75,7 +75,7 @@ const longest = (write: (par: number, three: number, two: number) => number) =>
 function textBoxes({ width: W, height, top, bottom, scale }: Phone, size = 1): Box[] {
   const k = textScale(W, size);
   const { brush, hand } = FONTS;
-  const { numbers, stars } = headerRows(k);
+  const { numbers, stars } = headerRows(k, scale);
   const down = (y: number) => Math.floor(y * scale) / scale;
   const up = (y: number) => Math.ceil(y * scale) / scale;
   const box = (name: string, left: number, width: number, from: number, row: number): Box => ({
@@ -187,7 +187,8 @@ describe('text on the page (AC10, AC11)', () => {
 
   it.each(TEXT_SIZES)('the rows hold all the ink of their text at text size %d', (size) => {
     const k = textScale(SE.width, size);
-    const { numbers, stars } = headerRows(k);
+    // Rows at 3x are the lower ones.
+    const { numbers, stars } = headerRows(k, 3);
     const { brush, hand } = FONTS;
     const value = FIELD_TEXT.value * k;
     // The captions stand on the baseline of the numbers.

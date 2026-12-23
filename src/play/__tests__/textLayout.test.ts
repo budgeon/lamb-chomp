@@ -45,14 +45,16 @@ describe('text scale', () => {
   it('property: the scale never passes its limit, and rows never shrink as text grows', () => {
     const size = fc.double({ min: 0.5, max: 4, noNaN: true });
     fc.assert(
-      fc.property(fc.integer({ min: 280, max: 1100 }), size, size, fc.constantFrom(TEXT_LIMIT, WORLD_TITLE_LIMIT), (width, a, b, max) => {
+      fc.property(fc.integer({ min: 280, max: 1100 }), size, size, fc.constantFrom(TEXT_LIMIT, WORLD_TITLE_LIMIT), fc.constantFrom(2, 3), (width, a, b, max, scale) => {
         const [small, large] = [Math.min(a, b), Math.max(a, b)].map((s) => textScale(width, s, max));
         expect(large).toBeLessThanOrEqual(textLimit(width, max));
         expect(textLimit(width, max)).toBeLessThanOrEqual(width < 375 ? NARROW_LIMIT : max);
         expect(small).toBeLessThanOrEqual(large);
-        const [low, high] = [headerRows(small), headerRows(large)];
+        const [low, high] = [headerRows(small, scale), headerRows(large, scale)];
         expect(low.numbers).toBeLessThanOrEqual(high.numbers);
         expect(low.stars).toBeLessThanOrEqual(high.stars);
+        // Whole pixels, so everything placed in and under the rows stands on them too.
+        for (const row of [low.numbers, low.stars]) expect(row * scale).toBeCloseTo(Math.round(row * scale), 6);
       }),
     );
   });
@@ -71,11 +73,13 @@ describe('the default text size keeps every cell (AC4, AC5)', () => {
   };
 
   it.each([
+    // Measured in the app before the lettering, on both phones.
     [SE, 0, { top: 147, height: 396 }],
-    [PRO_MAX, 1, { top: 189, height: 609 }],
+    [PRO_MAX, 1, { top: 188.333, height: 609.667 }],
   ] as const)('$name', (phone, column, place) => {
     const { top, height } = paddock(phone, 1, HINT_MIN);
-    expect({ top, height }).toEqual(place);
+    expect(top).toBeCloseTo(place.top, 2);
+    expect(height).toBeCloseTo(place.height, 2);
     expect(LEVELS).toHaveLength(100);
     const wrong = LEVELS.flatMap(({ rows }, i) => {
       const cell = cellSize(phone.width - 2 * SIDE, height, rows[0].length, rows.length);
@@ -102,7 +106,7 @@ describe('the star row ends above the fence (AC14)', () => {
     const { width, scale } = phone;
     const k = textScale(width, size);
     const { top } = paddock(phone, size, HINT_MIN);
-    const row = headerRows(k).stars;
+    const row = headerRows(k, scale).stars;
     const rowTop = top - GAP - row;
     const onPixel = (y: number) => Math.round(y * scale) / scale;
     const font = FIELD_TEXT.targets * k;

@@ -122,7 +122,9 @@ export function pageLayout(win: PageWindow, hz: number, scale: number, fontScale
 
   if (win.width >= FULL_WIDTH && Math.abs(fontScale - 1) < TEXT_SIZE_TOLERANCE) {
     const { x: sunX, y: sunY } = PAGE_PARTS['page-sun'];
-    picture('page-sun', px(width - SUN_RIGHT) + sunX, px(hz - SUN_UP) + sunY);
+    // Down to a whole point: a pixel higher, its rays would cross the outline of "Field N" at 3x.
+    const sunMiddle = Math.ceil(hz - SUN_UP - 1e-3);
+    picture('page-sun', px(width - SUN_RIGHT) + sunX, sunMiddle + sunY);
   }
   const { x: treesX, y: treesY } = PAGE_PARTS['page-trees'];
   picture('page-trees', px(width * TREES_AT) + treesX, horizon + treesY);

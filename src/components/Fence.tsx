@@ -1,11 +1,12 @@
 import { memo } from 'react';
-import { Image, PixelRatio, StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 
 import { FENCE_PARTS, FENCE_VERGE, fenceLayout, fenceSwatch } from '../play/fenceArt';
 import type { FenceId, FencePart } from '../play/fenceArt';
 import { FENCE } from '../play/layout';
 import type { Placed } from '../play/pictureParts';
 import { FENCE_IMAGES } from '../theme/fenceImages';
+import { Picture } from './Picture';
 
 interface Props {
   id: FenceId;
@@ -22,11 +23,9 @@ function Part({ part, left, top, width, height, dx, dy }: Placed<FencePart>) {
   const full = FENCE_PARTS[part];
   const whole = dx === 0 && dy === 0 && width === full.width && height === full.height;
   const picture = (x: number, y: number) => (
-    <Image
+    <Picture
       source={FENCE_IMAGES[part]}
       accessible={false}
-      fadeDuration={0}
-      resizeMode="stretch"
       style={[styles.placed, { left: x, top: y, width: full.width, height: full.height }]}
     />
   );

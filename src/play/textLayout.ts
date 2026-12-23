@@ -67,12 +67,15 @@ export const CONTROLS_ROW = 48;
 /** The hint and the fail message take at least this, so most fields keep one paddock. */
 export const HINT_MIN = 40;
 
-/** Half points are whole pixels at 2x. Rounded down, so a row never takes room from the cells. */
-const halves = (points: number) => Math.floor(points * 2) / 2;
-
-/** Heights of the rows above the paddock that follow the text size. */
-export function headerRows(k: number): { numbers: number; stars: number } {
-  return { numbers: halves(29 * k), stars: halves(16 * k) };
+/**
+ * Heights of the rows above the paddock that follow the text size, on a screen with
+ * `scale` pixels to a point. They are the line heights of the system font the rows had
+ * before the lettering (24 and 13 pt, 1.1934 em), rounded up to whole pixels as iOS
+ * does with text: 29 and 16 pt at 2x, 28.67 and 15.67 at 3x. So the paddock stays.
+ */
+export function headerRows(k: number, scale: number): { numbers: number; stars: number } {
+  const line = (points: number) => Math.ceil(points * k * scale - 1e-6) / scale;
+  return { numbers: line(28.64), stars: line(15.514) };
 }
 
 /** Lowest ink of Kalam's digits below the middle of its line, in em. */
