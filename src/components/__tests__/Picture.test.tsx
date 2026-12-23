@@ -21,11 +21,30 @@ const SRC = join(__dirname, '../..');
 const files = ['../App.tsx', ...readdirSync(SRC, { recursive: true, encoding: 'utf8' })].filter(
   (file) => /\.tsx?$/.test(file) && !file.includes('__'),
 );
-/** Takes `Image`, `ImageBackground` or all of React Native: a way round `Picture`. */
-const usesImage = (code: string) =>
-  [...code.matchAll(/import ([^;]*?) from 'react-native';/g)].some(([, names]) =>
-    names.startsWith('type') ? false : /\bImage(Background)?\b|\*/.test(names),
-  ) || /Animated\.Image\b/.test(code);
+/** Packages with a picture view of their own: `expo-image`, `react-native-fast-image` and their like. */
+const IMAGE_PACKAGE = /^(@[\w-]+\/)?(expo-image|react-native-[\w-]*image[\w-]*)(\/|$)/;
+/**
+ * Every way round `Picture`: `Image` or `ImageBackground` from any package, all of React
+ * Native (default, `* as`, `require`), a file inside it, `Animated.Image`, or another
+ * package's pictures. Types are fine.
+ */
+function usesImage(source: string): boolean {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+  const named = /\bImage(Background)?\b/;
+  const outside = (from: string) => !from.startsWith('.');
+  const isPictures = (from: string) => from.startsWith('react-native/') || IMAGE_PACKAGE.test(from);
+  return (
+    [...code.matchAll(/\b(?:import|export)\s+([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g)].some(([, names, from]) => {
+      if (/^type\b/.test(names)) return false;
+      const whole = from === 'react-native' && !names.startsWith('{');
+      return whole || isPictures(from) || (outside(from) && named.test(names));
+    }) ||
+    [...code.matchAll(/\b(?:require|import)\s*\(\s*['"`]([^'"`]+)['"`]/g)].some(([, from]) => from === 'react-native' || isPictures(from)) ||
+    /\bAnimated\s*\.\s*Image\b/.test(code) ||
+    // Taken out of `Animated`.
+    /\{[^{}]*\bImage(Background)?\b[^{}]*\}\s*=[^=>]/.test(code)
+  );
+}
 
 it('a picture has no mask, whatever style it is given', () => {
   const [picture] = pictures(render(<Picture source={1} style={{ width: 9, height: 7, overflow: 'hidden' }} />));
@@ -43,6 +62,37 @@ it.each([
   "import { View,\n  ImageBackground } from 'react-native';",
   "import * as RN from 'react-native';",
   'const a = <Animated.Image />;',
+  "const { Image } = require('react-native');",
+  "const a = require('react-native').Image;",
+  'const a = require("react-native").Image;',
+  "const a = (await import('react-native')).Image;",
+  "import RN from 'react-native';",
+  "import RN, { View } from 'react-native';",
+  "import Image from 'react-native/Libraries/Image/Image';",
+  "import Pic from 'react-native/Libraries/Image/Image';",
+  "const a = require('react-native/Libraries/Image/Image').default;",
+  'import { Image } from "react-native"',
+  "export { Image } from 'react-native';",
+  "export * from 'react-native';",
+  "import { Image } from 'expo-image';",
+  "import { Image as Pic } from 'expo-image';",
+  "import * as Pics from 'expo-image';",
+  "const { Image } = require('expo-image');",
+  "import FastImage from 'react-native-fast-image';",
+  "import FastImage from '@d11/react-native-fast-image';",
+  'const { Image: Pic } = Animated;',
 ])('another way to show one is caught: %s', (code) => {
   expect(usesImage(code)).toBe(true);
+});
+
+it.each([
+  "import type { ImageProps } from 'react-native';",
+  "import type { Image } from 'react-native';",
+  "import { StyleSheet, View } from 'react-native';",
+  "import type { ImageSourcePropType } from 'react-native';\nimport { View } from 'react-native';",
+  "import { UI_IMAGES } from '../theme/uiImages';\nimport { Picture } from './Picture';",
+  "const star = require('../../assets/ui/star-on-12.png');",
+  "/** Never use `Image` itself: import { Image } from 'react-native'; */",
+])('what the app may do is not: %s', (code) => {
+  expect(usesImage(code)).toBe(false);
 });

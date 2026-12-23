@@ -105,6 +105,7 @@ describe('a panel is four windows, at any size (AC15)', () => {
 
   it.each([
     ['cream', 495, 48], // Undo on a 1032 pt window
+    ['cream', 512, 48], // and on every window over 1066 pt
     ['thin', 96, 34],
     ['tile-cream', 241, 241],
     ['tile-locked', 63, 76], // 320 pt window

@@ -4,6 +4,7 @@
  * out for a parent of a set size, against `panelWindows`, whose pixels
  * `panelJoins.test.ts` measures. The rounding to pixels is Yoga's (Verify).
  */
+import { act } from 'react';
 import type { TestInstance } from 'test-renderer';
 
 import { BODY_INSET, CORNERS, HAS_SHADOW, PANEL_BODY, PANEL_FAMILY, PANEL_MARGIN, PANEL_SHADOW, PANEL_VARIANTS, UI_PARTS, panelWindows, ruleWindows } from '../../play/uiArt';
@@ -161,4 +162,45 @@ it.each([288, 343, 1000])('the rule in a parent %d pt wide is `ruleWindows`', (w
     return { part: uiPart(picture), left: at.left, top: outer.top + at.top - 40, width: at.width, height: at.height, dx: own.left, dy: own.top, ...flip };
   });
   expect(shown).toEqual(ruleWindows(w, 2));
+});
+
+describe('a drawing larger or smaller than its pictures reach (Review 1)', () => {
+  const laidOut = (n: TestInstance, width: number, height: number) =>
+    act(() => n.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height } } }));
+  const { __DEV__: dev } = globalThis as { __DEV__?: boolean };
+  const setDev = (value?: boolean) => Object.assign(globalThis, { __DEV__: value });
+  afterEach(() => setDev(dev));
+  /** The panel's view reaches 3 pt outside the panel. */
+  const outside = (size: number) => size + 2 * PANEL_MARGIN;
+
+  it('is reported once by a development build, which does not stop', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const panel = panelIn(render(<Panel variant="cream" />));
+    laidOut(panel, outside(512), outside(64));
+    // Rounded to pixels.
+    laidOut(panel, outside(512.33), outside(48));
+    expect(warn).not.toHaveBeenCalled();
+    laidOut(panel, outside(584), outside(48));
+    laidOut(panel, outside(667), outside(48));
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('cream cannot be 584 x 48 pt')]]);
+    laidOut(panelIn(render(<Panel variant="pill" />)), outside(60), outside(12));
+    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining('pill cannot be 60 x 12 pt'));
+
+    const rule = pictures(render(<Rule y={40} />))[0].parent!.parent!;
+    warn.mockClear();
+    laidOut(rule, 1008, 6);
+    expect(warn).not.toHaveBeenCalled();
+    laidOut(rule, 1178, 6);
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('at most 1008 pt long, not 1178')]]);
+  });
+
+  it('is not looked for in a Release build, where iOS is asked for no layout event', () => {
+    const asked = () => {
+      const root = render(<><Panel variant="cream" /><Rule y={40} /></>);
+      return root.queryAll((n) => n.props.onLayout !== undefined).length;
+    };
+    expect(asked()).toBe(2);
+    setDev(false);
+    expect(asked()).toBe(0);
+  });
 });

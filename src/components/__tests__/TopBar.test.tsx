@@ -20,6 +20,7 @@ const WINDOWS = [
   { name: 'iPhone SE', width: 375, top: 20, scale: 2 },
   { name: 'Pro Max', width: 440, top: 62, scale: 3 },
   { name: 'iPad', width: 1032, top: 24, scale: 2 },
+  { name: 'iPad on its side', width: 1376, top: 24, scale: 2 },
 ];
 
 const onBack = jest.fn();

@@ -1,11 +1,13 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { LayoutChangeEvent } from 'react-native';
 
-import { BODY_INSET, CORNERS, HAS_SHADOW, PANEL_BODY, PANEL_FAMILY, PANEL_MARGIN, PANEL_SHADOW, UI_PARTS } from '../play/uiArt';
+import { BODY_INSET, CORNERS, HAS_SHADOW, PANEL_BODY, PANEL_FAMILY, PANEL_MARGIN, PANEL_SHADOW, UI_PARTS, panelProblem } from '../play/uiArt';
 import type { Corner, PanelVariant } from '../play/uiArt';
 import { UI_IMAGES } from '../theme/uiImages';
 import { DECORATION } from './Drawing';
 import { Picture } from './Picture';
+import { warnOfSize } from './sizeWarning';
 
 /** How a pressed panel and the text on it are drawn: 2 pt lower. Layout and touch area stay. */
 export const PRESSED_STYLE = { transform: [{ translateY: 2 }] };
@@ -17,9 +19,10 @@ interface Props {
 }
 
 /**
- * A drawn panel that fills its parent, whatever its size (`PANEL_FAMILY` has the
- * limits). Put it first in the parent, before the content, and leave the parent's
- * overflow visible: the ink and shadow reach a few points outside.
+ * A drawn panel that fills its parent, up to the size its pictures reach: `columns.ts`
+ * keeps the parents below that, and a development build warns of one that is not. Put it
+ * first in the parent, before the content, and leave the parent's overflow visible: the
+ * ink and shadow reach a few points outside.
  *
  * Four windows of half the width and height, each onto the picture of its own
  * corner: `panelWindows` without measuring. Pictures are cut, never stretched.
@@ -34,7 +37,7 @@ interface Props {
  */
 export const Panel = memo(function Panel({ variant, pressed = false }: Props) {
   return (
-    <View {...DECORATION} style={[styles.panel, pressed && PRESSED_STYLE]}>
+    <View {...DECORATION} style={[styles.panel, pressed && PRESSED_STYLE]} onLayout={__DEV__ ? checkSize(variant) : undefined}>
       {HAS_SHADOW[variant] && !pressed ? (
         <View style={[styles.shadow, { borderRadius: PANEL_FAMILY[variant].radius }]} />
       ) : null}
@@ -51,6 +54,12 @@ export const Panel = memo(function Panel({ variant, pressed = false }: Props) {
     </View>
   );
 });
+
+/** Development only. The view reaches `PANEL_MARGIN` outside the panel. */
+const checkSize = (variant: PanelVariant) => (e: LayoutChangeEvent) => {
+  const { width, height } = e.nativeEvent.layout;
+  warnOfSize(variant, panelProblem(variant, width - 2 * PANEL_MARGIN, height - 2 * PANEL_MARGIN, 0.5));
+};
 
 const styles = StyleSheet.create({
   panel: {

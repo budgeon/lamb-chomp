@@ -5,6 +5,7 @@ import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Level } from '../game';
+import { LIST, listMargin, tileWidth } from '../play/columns';
 import { isUnlocked } from '../play/progress';
 import type { FieldBest, Progress } from '../play/progress';
 import { WORLD_TITLE_LIMIT } from '../play/textLayout';
@@ -38,11 +39,6 @@ interface Props {
   /** True while the Shop covers the list: the list is then hidden from accessibility. */
   covered?: boolean;
 }
-
-const PER_ROW = 4;
-/** Margin at the sides, and the gap between tiles and rows. */
-const SIDE = 16;
-const GAP = 12;
 
 /** Heights and font sizes in a tile at the default text size; the heights follow the text size. */
 const TILE = {
@@ -84,7 +80,7 @@ const Tile = memo(function Tile({
   const { width } = useWindowDimensions();
   const k = useTextScale();
   const grown = Math.max(1, k);
-  const height = Math.max((width - 2 * SIDE - (PER_ROW - 1) * GAP) / PER_ROW, TILE.min * grown);
+  const height = Math.max(tileWidth(width), TILE.min * grown);
   const n = index + 1;
   const kind = best ? 'cleared' : 'other';
   const variant = best ? 'tile-cream' : unlocked ? 'tile-butter' : 'tile-locked';
@@ -166,6 +162,9 @@ function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => voi
  * stars, the shepherd's best pill, or a lock. Unlocks come from the saved
  * results (`isUnlocked`), never from stored flags.
  *
+ * Headers and tiles share one column in the middle of the window, at most `LIST_MAX`
+ * wide: past that the drawings of the tiles and of the line would have a hole.
+ *
  * The top bar stays put; the groups scroll. The headers pin under the top bar
  * while their world is on screen (`stickyHeaderIndices`). That prop takes
  * indices of the scroll content's direct children, so the content is one flat
@@ -189,6 +188,9 @@ function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => voi
  */
 export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false }: Props) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The headers' and rows' own padding, so that a pinned header still covers the window's whole width.
+  const column = { paddingHorizontal: listMargin(width) };
   const bottomPad = insets.bottom + 16;
   // Set here and not by the font, so a pinned header always hides the same strip.
   const headerHeight = WORLD_HEADER * Math.max(1, useTextScale(WORLD_TITLE_LIMIT));
@@ -307,7 +309,7 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
         accessible
         accessibilityRole="header"
         accessibilityLabel={worldHeaderLabel(group.world, stars, total)}
-        style={[styles.worldHeader, { height: headerHeight }]}
+        style={[styles.worldHeader, column, { height: headerHeight }]}
         onLayout={isTarget ? onTargetHeaderLayout : undefined}
       >
         {/* The row layout lives on this inner View: RN's sticky-header wrapper
@@ -322,17 +324,17 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
         <Rule y={headerHeight - RULE_ABOVE} />
       </View>,
     );
-    for (let k = 0; k < group.indices.length; k += PER_ROW) {
-      const row = group.indices.slice(k, k + PER_ROW);
+    for (let k = 0; k < group.indices.length; k += LIST.perRow) {
+      const row = group.indices.slice(k, k + LIST.perRow);
       children.push(
         <View
           key={`row-${row[0]}`}
-          style={styles.row}
+          style={[styles.row, column]}
           onLayout={row.includes(lastOpen) ? onTargetRowLayout : undefined}
         >
           {row.map(renderTile)}
           {/* Keep the group's last row's tiles the same size as the others. */}
-          {Array.from({ length: PER_ROW - row.length }, (_, g) => (
+          {Array.from({ length: LIST.perRow - row.length }, (_, g) => (
             <View key={`gap-${g}`} style={styles.tileGap} />
           ))}
         </View>,
@@ -429,12 +431,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   grid: {
-    gap: GAP,
+    gap: LIST.gap,
   },
   // The sticky child. With stickyHeaderIndices RN applies this style to the
   // sticky wrapper (ScrollViewStickyHeader), not to the header View itself.
   worldHeader: {
-    paddingHorizontal: SIDE,
     // Opaque, so a pinned header hides the tiles scrolling under it; as wide as the
     // window, so it hides their ink in the margins too.
     backgroundColor: palette.paperGreen,
@@ -454,8 +455,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    gap: GAP,
-    paddingHorizontal: SIDE,
+    gap: LIST.gap,
   },
   tileContent: {
     flexDirection: 'column',

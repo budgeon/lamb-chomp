@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
-import type { ImageSourcePropType } from 'react-native';
+import type { ImageSourcePropType, LayoutChangeEvent } from 'react-native';
 
 import type { PartCanvas, Placed } from '../play/pictureParts';
-import { UI_PARTS } from '../play/uiArt';
+import { UI_PARTS, ruleProblem } from '../play/uiArt';
 import type { UiPart } from '../play/uiArt';
 import { UI_IMAGES } from '../theme/uiImages';
 import { Picture } from './Picture';
+import { warnOfSize } from './sizeWarning';
 
 /** Hides a drawing from touches (with `styles.untouched`), VoiceOver and Maestro. */
 export const DECORATION = {
@@ -51,13 +52,13 @@ export function PlacedPicture({ at, canvas, source }: { at: Placed<string>; canv
 }
 
 /**
- * The thin line under a world's title, as wide as its parent (at most 1008 pt), its
+ * The thin line under a world's title, as wide as its parent (at most `RULE_MAX`), its
  * middle `y` points from the parent's top. Two halves cut in the middle, the second mirrored.
  */
 export function Rule({ y }: { y: number }) {
   const { width, height, y: above } = UI_PARTS.rule;
   return (
-    <View {...DECORATION} style={[styles.rule, { top: y + above, height }]}>
+    <View {...DECORATION} style={[styles.rule, { top: y + above, height }]} onLayout={__DEV__ ? checkLength : undefined}>
       <View style={[styles.window, styles.leftHalf]}>
         <Picture {...DECORATION} source={UI_IMAGES.rule} style={[styles.placed, { left: 0, top: 0, width, height }]} />
       </View>
@@ -67,6 +68,9 @@ export function Rule({ y }: { y: number }) {
     </View>
   );
 }
+
+/** Development only. */
+const checkLength = (e: LayoutChangeEvent) => warnOfSize('rule', ruleProblem(e.nativeEvent.layout.width, 0.5));
 
 const styles = StyleSheet.create({
   placed: { position: 'absolute', pointerEvents: 'none' },

@@ -166,6 +166,8 @@ const STAR_PARTS = Object.fromEntries(
 /** Width of the line under the strip of sky: one copy covers every phone, as `page-sky` does. */
 export const STRIP_WIDTH = 480;
 const RULE_LENGTH = 504;
+/** The longest line under a world's title: its two halves. */
+export const RULE_MAX = 2 * RULE_LENGTH;
 
 const OTHER_PARTS = {
   // 0,0 is the left end of the heading's text, at the middle of its height.
@@ -193,6 +195,19 @@ export const UI_PARTS: Readonly<Record<UiPart, PartCanvas>> = { ...PANEL_PARTS, 
 /** A whole number of pixels, for sizes that are already whole up to rounding. */
 const toPixels = (points: number, scale: number) => Math.round(points * scale) / scale;
 
+/** What is wrong with a panel of `w` x `h`, or null. `slack` is for sizes already rounded to pixels. */
+export function panelProblem(variant: PanelVariant, w: number, h: number, slack = 0): string | null {
+  const { arm, min } = PANEL_FAMILY[variant];
+  const fits =
+    w <= 2 * arm.width + slack && h <= 2 * arm.height + slack && w >= min.width - slack && h >= min.height - slack;
+  return fits ? null : `${variant} cannot be ${w} x ${h} pt: ${min.width} x ${min.height} to ${2 * arm.width} x ${2 * arm.height}`;
+}
+
+/** What is wrong with a rule `w` wide, or null. */
+export function ruleProblem(w: number, slack = 0): string | null {
+  return w <= RULE_MAX + slack ? null : `the rule is at most ${RULE_MAX} pt long, not ${w}`;
+}
+
 /**
  * The four quarters of a `w` x `h` panel with its top left at 0,0, cut on the pixel
  * nearest the middle. The windows include `PANEL_MARGIN` outside the panel.
@@ -201,10 +216,8 @@ const toPixels = (points: number, scale: number) => Math.round(points * scale) /
  * reaches `PANEL_MARGIN` outside the panel, each picture fixed to its own corner.
  */
 export function panelWindows(variant: PanelVariant, w: number, h: number, scale: number): Placed<PanelPart>[] {
-  const { arm, min } = PANEL_FAMILY[variant];
-  if (w > 2 * arm.width || h > 2 * arm.height || w < min.width || h < min.height) {
-    throw new Error(`${variant} cannot be ${w} x ${h} pt: ${min.width} x ${min.height} to ${2 * arm.width} x ${2 * arm.height}`);
-  }
+  const problem = panelProblem(variant, w, h);
+  if (problem) throw new Error(problem);
   const [width, height] = [toPixels(w, scale), toPixels(h, scale)];
   const [midX, midY] = [toPixels(width / 2, scale), toPixels(height / 2, scale)];
   return CORNERS.map((corner) => {
@@ -228,7 +241,8 @@ export function panelWindows(variant: PanelVariant, w: number, h: number, scale:
 /** The line under a world's title, `w` wide, its middle at y = 0: one half and its mirror image. */
 export function ruleWindows(w: number, scale: number): Placed<'rule'>[] {
   const { width: length, height, y } = UI_PARTS.rule;
-  if (w > 2 * length) throw new Error(`the rule is at most ${2 * length} pt long, not ${w}`);
+  const problem = ruleProblem(w);
+  if (problem) throw new Error(problem);
   const width = toPixels(w, scale);
   const mid = toPixels(width / 2, scale);
   return [

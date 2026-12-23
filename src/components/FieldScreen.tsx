@@ -8,6 +8,7 @@ import { isCleared, starLimits } from '../game';
 import type { Level, State } from '../game';
 import { FingerTracker } from '../input/gesture';
 import { buildBoardView } from '../play/boardView';
+import { CONTROLS_GAP, CONTROLS_MAX } from '../play/columns';
 import { cellAt } from '../play/hitTest';
 import { cellSize, starRowLift } from '../play/layout';
 import { BUTTON_GAP } from '../play/pageArt';
@@ -455,9 +456,13 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
   },
+  // As wide as the screen, up to what the buttons' pictures reach; then in the middle.
   controls: {
     flexDirection: 'row',
-    gap: 10,
+    gap: CONTROLS_GAP,
+    width: '100%',
+    maxWidth: CONTROLS_MAX,
+    alignSelf: 'center',
   },
   button: {
     flex: 1,

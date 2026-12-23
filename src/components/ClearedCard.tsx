@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
+import { BUTTON_MAX, CARD_MAX } from '../play/columns';
 import type { ClearOutcome } from '../play/progress';
 import { CONTROLS_ROW } from '../play/textLayout';
-import { PANEL_FAMILY } from '../play/uiArt';
 import { GlyphText } from './GlyphText';
 import { Heading } from './Heading';
 import { InkButton } from './InkButton';
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   place: { alignItems: 'center', pointerEvents: 'box-none' },
   card: {
     width: '100%',
-    maxWidth: 2 * PANEL_FAMILY.card.arm.width,
+    maxWidth: CARD_MAX,
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 15,
@@ -148,8 +148,10 @@ const styles = StyleSheet.create({
   moves: { flexShrink: 1 },
   buttons: {
     flexDirection: 'row',
+    // For Fields alone, on the last field in a wide window.
+    justifyContent: 'center',
     gap: 10,
     marginTop: 5,
   },
-  button: { flex: 1, height: CONTROLS_ROW },
+  button: { flex: 1, maxWidth: BUTTON_MAX, height: CONTROLS_ROW },
 });

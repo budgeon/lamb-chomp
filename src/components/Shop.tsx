@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { findCosmetic } from '../economy/catalog';
 import { ECONOMY } from '../economy/config';
 import type { Cosmetic, CosmeticCategory } from '../economy/config';
+import { CARD_MAX, LOOKS_MAX } from '../play/columns';
 import { FULL_WIDTH } from '../play/layout';
 import type { Progress } from '../play/progress';
 import { actionText, itemsIn, previewLabel, rowLabel, rowState } from '../play/shop';
@@ -20,7 +21,7 @@ import {
   shownNames,
 } from '../play/shopPreview';
 import { CONTROLS_ROW } from '../play/textLayout';
-import { PANEL_FAMILY, PANEL_SAFE } from '../play/uiArt';
+import { PANEL_SAFE } from '../play/uiArt';
 import { FENCE_LOOKS, PADDOCK_LOOKS, SHEEP_LOOKS, resolveLook } from '../theme/cosmetics';
 import { palette } from '../theme/palette';
 import { Board } from './Board';
@@ -388,7 +389,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     width: '100%',
-    maxWidth: 2 * PANEL_FAMILY.row.arm.width,
+    maxWidth: LOOKS_MAX,
   },
   tab: {
     flex: 1,
@@ -397,7 +398,7 @@ const styles = StyleSheet.create({
   rows: {
     gap: 8,
     width: '100%',
-    maxWidth: 2 * PANEL_FAMILY.row.arm.width,
+    maxWidth: LOOKS_MAX,
   },
   row: {
     flexDirection: 'row',
@@ -456,7 +457,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    maxWidth: 2 * PANEL_FAMILY.card.arm.width,
+    maxWidth: CARD_MAX,
     padding: 14,
   },
   confirmPreview: {

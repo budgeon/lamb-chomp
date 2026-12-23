@@ -57,6 +57,11 @@ const OTHERS: Phone[] = [
   { name: '744 x 1133', width: 744, height: 1133, top: 24, bottom: 20, scale: 2 },
   { name: '834 x 1194', width: 834, height: 1194, top: 24, bottom: 20, scale: 2 },
   { name: '1032 x 1376', width: 1032, height: 1376, top: 24, bottom: 20, scale: 2 },
+  // An iPad on its side.
+  { name: '1133 x 744', width: 1133, height: 744, top: 24, bottom: 20, scale: 2 },
+  { name: '1210 x 834', width: 1210, height: 834, top: 24, bottom: 20, scale: 2 },
+  { name: '1366 x 1024', width: 1366, height: 1024, top: 24, bottom: 20, scale: 2 },
+  { name: '1376 x 1032', width: 1376, height: 1032, top: 24, bottom: 20, scale: 2 },
 ];
 
 interface Box {
