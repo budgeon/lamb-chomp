@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "coins": 2500,
+  "fields": {
+    "field-01": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "field-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 5
+    },
+    "w1-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w1-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w1-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w1-09": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-10": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w1-11": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w1-12": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w1-13": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w1-14": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w1-15": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w1-16": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w1-17": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w1-18": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "w1-19": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "w1-20": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 14
+    },
+    "field-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w2-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w2-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w2-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w2-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w2-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w2-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w2-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w2-09": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w2-10": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w2-11": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w2-12": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w2-13": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w2-14": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w2-15": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w2-16": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "w2-17": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 14
+    },
+    "w2-18": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 14
+    },
+    "w2-19": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 15
+    },
+    "w2-20": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 16
+    },
+    "field-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w3-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w3-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 6
+    },
+    "w3-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w3-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w3-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w3-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w3-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w3-09": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w3-10": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w3-11": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w3-12": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w3-13": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w3-14": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "w3-15": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 14
+    },
+    "w3-16": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 15
+    },
+    "w3-17": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 16
+    },
+    "w3-18": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 16
+    },
+    "w3-19": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 17
+    },
+    "w3-20": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 17
+    },
+    "field-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w4-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w4-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w4-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w4-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w4-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w4-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w4-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w4-09": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w4-10": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w4-11": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w4-12": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w4-13": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "w4-14": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 14
+    },
+    "field-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w4-16": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 14
+    },
+    "w4-17": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 15
+    },
+    "w4-18": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 16
+    },
+    "w4-19": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 17
+    },
+    "w4-20": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 18
+    },
+    "field-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w5-02": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 7
+    },
+    "w5-03": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w5-04": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 8
+    },
+    "w5-05": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w5-06": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 9
+    },
+    "w5-07": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w5-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 10
+    },
+    "w5-09": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w5-10": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w5-11": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 11
+    },
+    "w5-12": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 12
+    },
+    "w5-13": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "w5-14": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "field-08": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 13
+    },
+    "w5-16": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 14
+    },
+    "w5-17": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 15
+    },
+    "w5-18": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 16
+    },
+    "w5-19": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 17
+    },
+    "w5-20": {
+      "stars": 3,
+      "badge": true,
+      "bestMoves": 17
+    }
+  }
+}

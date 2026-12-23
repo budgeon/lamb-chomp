@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native';
@@ -38,6 +38,8 @@ interface Props {
   onOpenShop?: () => void;
   /** True while the Shop covers the list: the list is then hidden from accessibility. */
   covered?: boolean;
+  /** Called once, when the list stands where it opens: scrolled, with its header pinned. */
+  onReady?: () => void;
 }
 
 /** Heights and font sizes in a tile at the default text size; the heights follow the text size. */
@@ -186,7 +188,7 @@ function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => voi
  * accessible view hides its children from the accessibility tree Maestro reads,
  * so `coin-balance` inside the button would vanish from the existing flows.
  */
-export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false }: Props) {
+export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false, onReady }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   // The headers' and rows' own padding, so that a pinned header still covers the window's whole width.
@@ -217,6 +219,11 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
   // scroll events drive the sticky headers, so the open-time sync must not
   // move them back to the open-time offset. A ref: nothing needs to render.
   const dragged = useRef(false);
+  // Read by the sync effect below, which must not run again for a new `onReady`.
+  const onReadyRef = useRef(onReady);
+  useLayoutEffect(() => {
+    onReadyRef.current = onReady;
+  });
   const layout = useRef<{
     viewport: number | null;
     contentHeight: number | null;
@@ -243,6 +250,8 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
     if (y > 0) {
       scrollRef.current?.scrollTo({ y, animated: false });
       setStickySync({ y, commits: 0 });
+    } else {
+      onReady?.();
     }
   };
   // Then tell the sticky headers about that offset, after each of the next two
@@ -259,6 +268,7 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
     // the headers' attach commit, so its effect can sync again.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (stickySync.commits === 0) setStickySync({ y: stickySync.y, commits: 1 });
+    else onReadyRef.current?.();
   }, [stickySync]);
   const onViewportLayout = (e: LayoutChangeEvent) => {
     layout.current.viewport = e.nativeEvent.layout.height;

@@ -209,6 +209,36 @@ Built in the app:
 
 Still to add: tiles popping as they are eaten (a follow-up to the chew, timed to its bites), haptics on each bite, sound.
 
+## App icon and launch
+
+The app icon and splash screen are drawn too (D10). The pictures are in `assets/icon/`, exported with `npm run art:icon`. The app never loads them: iOS, Android and the browser read them through `app.json`, not from the app's code. A changed app icon or splash therefore needs a new native build and a store release.
+
+**Launch, in order:**
+
+1. The splash: the sheep on its strip of turf, centred on `#8ec9cb`, the blue at the top of the page's sky. The picture is 280 pt wide on iPhone and 190 dp on Android, where it has to fit a circle 192 dp across.
+2. The splash stays while the save is read, the fonts load and the first screen is laid out.
+3. When the first screen is ready and 1.5 seconds have passed, the splash dissolves into it in 200 ms. Nothing moves, so Reduce Motion keeps the dissolve.
+
+- **Ready** means the first screen is laid out in its final place, every picture drawn so far has loaded or failed, and two more frames have passed. The first screen is a field, or the field list when every field is cleared. The list is in place once its opening scroll is done.
+- **Minimum time:** the splash stays at least 1.5 seconds, counted from when the app's code starts. A first screen that is ready later than that does not wait any longer. If "ready" never comes, the splash leaves after 3 seconds. The rules are in `src/launch/launch.ts`.
+- **No input under the splash:** until it starts to leave, no swipe, tap or button works, and the screen under it is hidden from VoiceOver and TalkBack (`src/components/UnderSplash.tsx`). Otherwise a swipe would move a sheep nobody can see.
+- Nothing after launch brings the splash back: not opening a field, the list or the Shop.
+
+**Icon floors** (Jest, `scripts/__tests__/iconLegibility.test.ts`). The icon must be easy to recognise when iOS shows it small. If a drawing misses a floor, change the drawing and show it to the owner again. Never lower the floor.
+
+| Check | Size | Floor | Measured |
+|---|---|---|---|
+| Wool against each yellow of the background, signature colours | - | ΔE 23.779 (as R1) | 43.05 (lowest) |
+| Ink against wool, signature colours | - | 4.5:1 | 15.09 |
+| Ink against the face, signature colours | - | 4.5:1 | 10.07 |
+| Width of the sheep, as a share of the icon | 1024 px | 60% | 95.8% |
+| Pixels within ΔE 10 of the wool colour | 40 px (20 pt at 2x) | 15% | **15.94%** |
+| Darkest pixel of each eye against the face colour | 58 px (29 pt at 2x) | 3:1 | 10.07 (both) |
+
+- **Method:** the committed `icon.png` is scaled down by area averaging in linear light, which is how light adds up in the eye. The wool share counts only the pixels inside iOS's rounded corners.
+- **Wool at 40 px is only just over its floor**, by less than one percentage point. The method matters here: averaging the stored sRGB values instead gives 14.4%, which would miss. A small change to the fleece or its ink lines can fail this check.
+- Jest keeps two bad copies that must fail: the icon blurred, and its wool in the background's yellow.
+
 ## Ideas parked for after v1
 
 - Regrowing grass (grows back after N moves)

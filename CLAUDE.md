@@ -39,7 +39,9 @@ assets/sheep/           exported sheep PNGs + manifest; never edit by hand
 assets/fences/          exported fence PNGs + manifest; never edit by hand
 assets/page/            exported dawn page PNGs + manifest; never edit by hand
 assets/ui/              exported button, card, heading and star PNGs + manifest; never edit by hand
+assets/icon/            exported app icon, Android icon, favicon and splash PNGs + manifest; never edit by hand
 assets/fonts/           Caveat Brush and Kalam Bold, each with its licence (SIL OFL)
+src/launch/             keeps the splash up until the first screen is ready, with tests
 src/economy/            coin/cosmetic/ad config and the balance simulation
 scripts/gate.ts         runs every quality gate; scripts/gates/ holds the level and economy gates
 scripts/export-tiles.ts exports the board tiles from docs/art/ink-and-wash to assets/tiles/
@@ -47,6 +49,7 @@ scripts/export-sheep.ts exports the sheep and selection ring the same way to ass
 scripts/export-fences.ts exports the fence parts the same way to assets/fences/
 scripts/export-page.ts  exports the dawn page the same way to assets/page/
 scripts/export-ui.ts    exports the buttons, cards, headings and stars the same way to assets/ui/
+scripts/export-icon.ts  exports the app icon and splash picture the same way to assets/icon/
 scripts/levelgen.ts     seeded level generator and scorer: candidates + shortlist for /new-levels
 .claude/skills/         /deliver-feature, /fix-bug, /new-levels workflows
 .claude/agents/         spec, planner, implementer, verifier, reviewer, bug and level agents
@@ -77,7 +80,8 @@ npm run art:sheep       # re-export the sheep
 npm run art:fences      # re-export the fence parts (fences.py)
 npm run art:page        # re-export the dawn page (page.py)
 npm run art:ui          # re-export the buttons, cards, headings and stars (ui.py, page.py)
-                        # any edit to ink_gen.py or scripts/artExport.ts needs all five;
+npm run art:icon        # re-export the app icon, Android icons, favicon and splash (icon.py)
+                        # any edit to ink_gen.py or scripts/artExport.ts needs all six;
                         # an edit to page.py needs art:page and art:ui
 npm test                # jest (rules, parity, properties, economy)
 npx expo run:ios        # build and run on the iOS Simulator
@@ -103,5 +107,5 @@ All feature work goes through `/deliver-feature`, bugs through `/fix-bug`, new l
 - Keep the rules in one pure module with no rendering or platform code, and cover it with tests. Whatever the stack, port `slide()` first and prove it against `tools/check.js` solutions.
 - Every shipped level must be verified solvable by the solver, with par stored alongside it.
 - v1 scope is frozen (25 Nov 2026, D2) at: rocks, tall grass, mud, flowerbeds, two sheep, stars against par, undo, restart, ~100 levels, coin economy and cosmetics shop. Regrowing grass, gates and pressure plates, wolves, cliffs and herding are parked for later updates.
-- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was a starting point. The final art style is **Ink and wash** (D10); the approved pictures are in `docs/art/ink-and-wash/`. Everything on the screens is built in it: tiles, sheep, fences, page, lettering, buttons, field list, Shop and cleared card. The app icon and splash screen are still to come.
+- The prototype's visual direction (deep spruce page, fenced paddock, buttery yellow accent, sheep that get rounder as they eat) was a starting point. The final art style is **Ink and wash** (D10); the approved pictures are in `docs/art/ink-and-wash/`. Everything on the screens is built in it: tiles, sheep, fences, page, lettering, buttons, field list, Shop and cleared card. The app icon and splash screen are built in it too.
 - Explain game-engine specifics, not general programming.

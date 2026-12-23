@@ -20,7 +20,8 @@ The order agreed in the planning session. Steps 2 and 3 are the foundation; the 
    - Done (22 Dec 2026): the drawn sheep in all three fleeces. They get rounder as they eat, turn left and right, dip deeper for each bite and munch after a run. The owner still has to judge the chew on a phone.
    - Done (22 Dec 2026): the three drawn fences, all the way round the paddock, and the dawn page behind the field screen. The owner still has to judge them on a phone.
    - Done (23 Dec 2026): the drawn lettering, buttons, field list, Shop and cleared card. The owner still has to judge them on a phone.
-   - Still to come: the last of the Ink and wash art (run 5: icon and splash screen), tiles popping as they are eaten, haptics, sound.
+   - Done (23 Dec 2026): the drawn app icon and splash screen, the last run of the Ink and wash art. The owner checked both on an iPhone 17 Pro Max and found them good. The Android icons and splash have not been seen on a device.
+   - Still to come: tiles popping as they are eaten, haptics, sound.
 6. [ ] **Add a reason to return.** Stars and world progression first, then the coin economy and cosmetics shop (in v1 scope). A daily field after launch.
    - Done: stars, the shepherd's best badge and saved progress (D7); the field list grouped by world (D8).
    - Done (20 Dec 2026) for earned coins: the coin shop with catalogue v1 (3 free starters, 6 paid looks, 1450 coins, all reachable by play alone) and save v2 (D9).
