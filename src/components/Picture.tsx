@@ -1,5 +1,8 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Image, StyleSheet } from 'react-native';
 import type { ImageProps } from 'react-native';
+
+import { launch } from '../launch/launch';
 
 /**
  * Every picture in the app: an `Image` that is never masked. Give it its size in `style`.
@@ -12,9 +15,28 @@ import type { ImageProps } from 'react-native';
  *
  * Never use `Image` itself, not even once: React Native uses its views again, and a view
  * that had a mask keeps it, at its old size, and cuts off the next picture shown in it.
+ *
+ * During launch it holds the splash until it has loaded, failed or gone (`launch.ts`).
  */
-export function Picture({ style, ...rest }: ImageProps) {
-  return <Image fadeDuration={0} resizeMode="stretch" {...rest} style={[style, styles.unmasked]} />;
+export function Picture({ style, onLoadEnd, ...rest }: ImageProps) {
+  const release = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    release.current = launch.hold();
+    return release.current;
+  }, []);
+  return (
+    <Image
+      fadeDuration={0}
+      resizeMode="stretch"
+      {...rest}
+      // After an error too.
+      onLoadEnd={() => {
+        release.current?.();
+        onLoadEnd?.();
+      }}
+      style={[style, styles.unmasked]}
+    />
+  );
 }
 
 const styles = StyleSheet.create({ unmasked: { overflow: 'visible' } });

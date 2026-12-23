@@ -53,7 +53,17 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Cells keep their size:** the rows round the paddock have set heights that do not depend on the fonts. At the default text size every cell is the size it was, enforced by Jest.
   - **Differences from the approved pictures:** every tile of a kind has the same outline, outlines are tidier, the edge wash on disabled and locked panels is lighter, hints are 15 pt instead of 15.5, and unselected Shop tabs have a thinner outline. At XXXL the move counts and the Undo and Restart text grow more than in `screens-xxxl-se.png`.
   - **Export:** `npm run art:ui` writes 69 drawings at three scales to `assets/ui/`, with the same kind of checks as the tiles.
-- **Still to come:** the fifth art run, the icon and splash screen.
+- **Settled with the icon and splash (fifth art run, 23 Dec 2026).** The owner approved the spec, the drawings and the final sheet: `icon-sizes.png`, `splash-se.png` and `splash-max.png` in `docs/art/ink-and-wash/`, plus the Android icons and the favicon. They still have to be judged on a real phone, and the Android ones have not been seen on a device.
+  - **Icon:** the woolly face, eating, on butter yellow. The owner chose it from four drawings. It has no text, and it wears Classic Wool whatever fleece is equipped.
+  - **Dark and tinted:** iOS gets a drawing of its own for each: the same face on a night sky, and in grey on black.
+  - **Floors:** Jest measures the committed icon at small sizes. Wool at 40 px is only just over its floor: 15.94% against 15%. The numbers are in `docs/GAME_DESIGN.md`.
+  - **Splash:** the full sheep on a strip of turf, without the name, on `#8ec9cb`, the blue at the top of the page's sky. A drawn name could not grow with the text size or be read by VoiceOver.
+  - **Hand-over:** the splash stays until the first screen is in place, then dissolves in 200 ms, also with Reduce Motion, because nothing moves. It has no minimum time. If the first screen never reports ready, the splash leaves after 3 seconds.
+  - **Android and web:** the Android icons and the favicon were placeholders, so they are replaced too. The themed icon is a line drawing, because a solid shape looks like a photo negative in light mode.
+  - **Smaller splash on Android:** the picture is 190 dp wide there, against 280 pt on iPhone. Android 12 and later cut it to a circle 192 dp across.
+  - **Package:** `expo-splash-screen` 58.0.16 is a new direct dependency with native code.
+  - **Release:** a changed icon or splash needs a new native build and a store release. An over-the-air update cannot change them.
+  - **Export:** `npm run art:icon` writes 8 pictures to `assets/icon/`, one scale each, with the same kind of checks as the tiles.
 
 ## D9. Cosmetics catalogue v1 and save v2
 

@@ -5,15 +5,30 @@
  * scrolled at a third of the speed. One masked picture is enough to spoil others: its view
  * is used again, with the mask at its old size (seen: Shop rows with half an outline).
  *
+ * During launch each picture also holds the splash (icon and splash: AC9, AC11).
+ *
  * What it cannot model: how iOS draws and reuses the views (Verify: scroll recordings and
  * screenshots of the Shop after changing tabs).
  */
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 
+import { createLaunch } from '../../launch/launch';
+import type { Launch } from '../../launch/launch';
 import { pictures, render, styleOf, unmount } from '../__testutils__/render';
 import { Picture } from '../Picture';
 
+// A fresh launch per test: it hides the splash only once.
+const mockLaunch: { launch: Launch | null } = { launch: null };
+jest.mock('../../launch/launch', () => ({
+  createLaunch: jest.requireActual('../../launch/launch').createLaunch,
+  get launch() {
+    return mockLaunch.launch;
+  },
+}));
+beforeEach(() => {
+  mockLaunch.launch = createLaunch();
+});
 afterEach(unmount);
 
 const SRC = join(__dirname, '../..');
@@ -50,6 +65,51 @@ it('a picture has no mask, whatever style it is given', () => {
   const [picture] = pictures(render(<Picture source={1} style={{ width: 9, height: 7, overflow: 'hidden' }} />));
   expect(styleOf(picture)).toEqual({ width: 9, height: 7, overflow: 'visible' });
   expect(picture.props).toMatchObject({ resizeMode: 'stretch' });
+});
+
+describe('the splash waits for a picture', () => {
+  const hide = jest.fn();
+  beforeEach(() => {
+    jest.useFakeTimers();
+    hide.mockClear();
+    mockLaunch.launch!.start({ preventAutoHideAsync: async () => true, setOptions: () => {}, hide });
+  });
+  afterEach(() => jest.useRealTimers());
+
+  /** Shows a picture on a screen that is ready but for it. */
+  function show(onLoadEnd?: () => void) {
+    const [picture] = pictures(render(<Picture source={1} onLoadEnd={onLoadEnd} />));
+    mockLaunch.launch!.screenReady();
+    jest.advanceTimersByTime(1000);
+    expect(hide).not.toHaveBeenCalled();
+    return picture.props;
+  }
+  const expectHidden = () => {
+    jest.advanceTimersByTime(100);
+    expect(hide).toHaveBeenCalledTimes(1);
+  };
+
+  it('until it has loaded; its own `onLoadEnd` is called too', () => {
+    const onLoadEnd = jest.fn();
+    const props = show(onLoadEnd);
+    props.onLoad?.({ nativeEvent: {} });
+    props.onLoadEnd?.();
+    expect(onLoadEnd).toHaveBeenCalledTimes(1);
+    expectHidden();
+  });
+
+  it('until it has failed', () => {
+    const props = show();
+    props.onError?.({ nativeEvent: {} });
+    props.onLoadEnd?.();
+    expectHidden();
+  });
+
+  it('until it is taken away', () => {
+    show();
+    render(<></>);
+    expectHidden();
+  });
 });
 
 it('every picture in the app is a `Picture`', () => {

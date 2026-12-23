@@ -362,6 +362,82 @@ describe('FieldList scrolling', () => {
     });
   });
 
+  // Icon and splash (AC9): App takes the splash away on this signal.
+  describe('onReady', () => {
+    let onReady: jest.Mock;
+    let setValue: jest.Mock;
+    let responder: jest.SpyInstance;
+
+    const list = (progress: Progress, ready: () => void) => (
+      <FieldList levels={LEVELS} progress={progress} onOpenField={() => {}} onBack={() => {}} onReady={ready} />
+    );
+    function open(progress: Progress) {
+      act(() => {
+        root = createRoot();
+        root.render(list(progress, onReady));
+      });
+    }
+
+    beforeEach(() => {
+      onReady = jest.fn();
+      setValue = jest.fn();
+      responder = jest
+        .spyOn(ScrollView.prototype as unknown as { getScrollResponder: () => unknown }, 'getScrollResponder')
+        .mockReturnValue({ _scrollAnimatedValue: { setValue } });
+    });
+    afterEach(() => responder.mockRestore());
+
+    it.each(ORDERS.map((o) => [o.join(' > '), o] as const))(
+      'comes once, after the scroll and the second sync, order %s',
+      (_name, order) => {
+        open(cleared(20));
+        order.forEach((ev) => {
+          expect(onReady).not.toHaveBeenCalled();
+          send(ev, world2);
+        });
+        expect(scrollTo).toHaveBeenCalledTimes(1);
+        expect(setValue).toHaveBeenCalledTimes(2);
+        expect(onReady).toHaveBeenCalledTimes(1);
+        const [ready] = onReady.mock.invocationCallOrder;
+        expect(ready).toBeGreaterThan(scrollTo.mock.invocationCallOrder[0]);
+        expect(ready).toBeGreaterThan(setValue.mock.invocationCallOrder[1]);
+        // Later layouts, and another handler, add nothing: no signal and no sync.
+        act(() => scrollHost().props.onLayout(layoutEvent(0, 400)));
+        const other = jest.fn();
+        act(() => root.render(list(cleared(20), other)));
+        expect(onReady).toHaveBeenCalledTimes(1);
+        expect(other).not.toHaveBeenCalled();
+        expect(setValue).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('comes once, straight after the last measurement, with nothing to scroll', () => {
+      open(defaultProgress());
+      const scene: Scene = {
+        viewport: 500,
+        content: 1700,
+        header: { id: 'world-header-1', y: 0 },
+        row: { tile: 1, y: 56, height: 100 },
+      };
+      for (const ev of ['viewport', 'content', 'header', 'row'] as const) {
+        expect(onReady).not.toHaveBeenCalled();
+        send(ev, scene);
+      }
+      expect(onReady).toHaveBeenCalledTimes(1);
+      act(() => scrollHost().props.onLayout(layoutEvent(0, 400)));
+      expect(onReady).toHaveBeenCalledTimes(1);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('comes too when the player drags before the second sync', () => {
+      setValue.mockImplementationOnce(() => scrollHost().props.onScrollBeginDrag({ nativeEvent: {} }));
+      open(cleared(20));
+      sendLayouts(['viewport', 'content', 'header', 'row'], world2);
+      expect(setValue).toHaveBeenCalledTimes(1);
+      expect(onReady).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // Issue #24 (AC3): getScrollResponder is itself guarded. Outside the
   // describe above, so its getScrollResponder spy is not in place. Jest 30's
   // replaceProperty refuses function properties, so the method is swapped by

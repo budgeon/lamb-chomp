@@ -12,19 +12,23 @@
   - `screens-cleared-se.png`: the cleared card.
   - `screens-list-se.png`, `screens-list-max.png`: the field list.
   - `screens-shop-se.png`, `screens-confirm-se.png`: the Shop, and its card before buying.
+- `icon-sizes.png`: the approved app icon at 60, 40, 29 and 20 pt, at 2x and at 3x, with iOS's rounded corners, on a light and a dark wallpaper.
+- `splash-se.png` and `splash-max.png`: the approved splash screen, on an iPhone SE at 2x and a Pro Max at 3x. These three pictures are put together from the exported files by `npm run art:icon`. They are not screenshots.
 - `ink_gen.py`: draws `play-screen.png` and `parts.png`. `python3 ink_gen.py` writes `Ink.dc.html` and `InkParts.dc.html` here. The tiles, the sheep, the pen and wash tools, and the single post, tree and cloud are defined in it. Its whole fences and landscape are only for those two pictures. No dependencies.
 - `fences.py`: draws the parts of the three fences with the tools of `ink_gen.py`.
 - `page.py`: draws the five pictures of the page the same way.
 - `ui.py`: draws the panels (buttons, tiles, cards, Shop rows), the brush strokes behind headings, stars, icons and lines. It uses one tool of `page.py`.
+- `icon.py`: draws the app icon with its dark and tinted versions, the Android icons, the favicon and the splash picture. It uses only `ink_gen.py`.
 - `export_tiles.py`: hands the 32 board tile drawings to the export command below.
 - `export_sheep.py`: does the same for the 31 sheep drawings.
 - `export_fences.py`: does the same for the 23 fence drawings.
 - `export_page.py`: does the same for the 5 page drawings.
 - `export_ui.py`: does the same for the 69 drawings of `ui.py`.
+- `export_icon.py`: does the same for the 8 drawings of `icon.py`.
 
 ## Exporting the pictures
 
-The app's pictures in `assets/tiles/`, `assets/sheep/`, `assets/fences/`, `assets/page/` and `assets/ui/` are exported from these scripts. Rebuild them with:
+The app's pictures in `assets/tiles/`, `assets/sheep/`, `assets/fences/`, `assets/page/`, `assets/ui/` and `assets/icon/` are exported from these scripts. Rebuild them with:
 
 ```
 npm run art:tiles
@@ -32,9 +36,10 @@ npm run art:sheep
 npm run art:fences
 npm run art:page
 npm run art:ui
+npm run art:icon
 ```
 
-All five need Python 3 and Google Chrome (set `CHROME_PATH` if Chrome is not in `/Applications`). Each also writes a `manifest.json` beside its pictures, which records checksums of the scripts and of every picture.
+All six need Python 3 and Google Chrome (set `CHROME_PATH` if Chrome is not in `/Applications`). Each also writes a `manifest.json` beside its pictures, which records checksums of the scripts and of every picture.
 
 The sheep export has a body, a head and a closed-eye head for each fleece and size, a shadow for each size, and the selection ring. The app moves the head over the body and mirrors the sheep when it faces right. The chewing pose in `parts.png` is not exported.
 
@@ -42,7 +47,9 @@ The fence export has strips, posts, pickets and corners. The app cuts the strips
 
 The UI export has four quarters for each of 11 panels. The app cuts them where they meet, so a panel of any size is never stretched (`src/play/uiArt.ts`). Lettering is not exported: it is live text in the two fonts of `assets/fonts/`, where their licences are too.
 
-**Any edit to `ink_gen.py` or `scripts/artExport.ts` needs all five exports**, even one that changes no drawing. `page.py` is a source of two. Other edits need one:
+The icon export keeps one file per drawing, at the scale its use needs, because `app.json` takes one picture for each use. The three iOS icons and the Android background are written without an alpha channel. A changed icon or splash needs a new native build and a store release: an over-the-air update cannot change them.
+
+**Any edit to `ink_gen.py` or `scripts/artExport.ts` needs all six exports**, even one that changes no drawing. `page.py` is a source of two. Other edits need one:
 
 | Edited file | Export |
 |---|---|
@@ -52,8 +59,9 @@ The UI export has four quarters for each of 11 panels. The app cuts them where t
 | `page.py` | `art:page` and `art:ui` |
 | `export_page.py`, `scripts/export-page.ts` | `art:page` |
 | `ui.py`, `export_ui.py`, `scripts/export-ui.ts` | `art:ui` |
+| `icon.py`, `export_icon.py`, `scripts/export-icon.ts`, `scripts/iconArt.ts` | `art:icon` |
 
-The size of each fence, page and UI picture is set in `src/play/fenceArt.ts`, `src/play/pageArt.ts` and `src/play/uiArt.ts`. A change there needs that export too. Jest fails until the pictures and manifest are rebuilt and committed. Never edit the PNGs by hand. CI does not need Python or Chrome.
+The size of each fence, page and UI picture is set in `src/play/fenceArt.ts`, `src/play/pageArt.ts` and `src/play/uiArt.ts`. A change there needs that export too. The canvas and scale of each icon and splash picture are in `scripts/iconArt.ts`. Jest fails until the pictures and manifest are rebuilt and committed. Never edit the PNGs by hand. CI does not need Python or Chrome.
 
 ## Changes since approval
 
@@ -75,4 +83,4 @@ The built screens differ slightly from the `screens-*.png` pictures, which the o
 - Unselected Shop tabs have a thinner outline, so the selected one differs in more than colour.
 - At XXXL the move counts and the text on Undo and Restart grow more than in `screens-xxxl-se.png`.
 
-MOVES and SHEPHERD'S BEST are in capitals, not in small letters as in `play-screen.png`. The app icon and splash screen are not drawn yet.
+MOVES and SHEPHERD'S BEST are in capitals, not in small letters as in `play-screen.png`.

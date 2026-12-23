@@ -1,0 +1,159 @@
+{
+  "command": "npm run art:icon",
+  "chrome": "159.0.8154.113",
+  "canvases": {
+    "icon": {
+      "width": 512,
+      "height": 512,
+      "x": 0,
+      "y": 0,
+      "bleed": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    "icon-dark": {
+      "width": 512,
+      "height": 512,
+      "x": 0,
+      "y": 0,
+      "bleed": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    "icon-tinted": {
+      "width": 512,
+      "height": 512,
+      "x": 0,
+      "y": 0,
+      "bleed": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    "android-background": {
+      "width": 216,
+      "height": 216,
+      "x": 0,
+      "y": 0,
+      "bleed": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    "android-foreground": {
+      "width": 216,
+      "height": 216,
+      "x": 0,
+      "y": 0,
+      "bleed": []
+    },
+    "android-monochrome": {
+      "width": 216,
+      "height": 216,
+      "x": 0,
+      "y": 0,
+      "bleed": []
+    },
+    "splash": {
+      "width": 280,
+      "height": 280,
+      "x": 0,
+      "y": 10,
+      "bleed": []
+    },
+    "favicon": {
+      "width": 96,
+      "height": 96,
+      "x": 0,
+      "y": 0,
+      "bleed": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ]
+    }
+  },
+  "sources": {
+    "docs/art/ink-and-wash/export_icon.py": "c14bb5a144f060e1a7198fac85daab7d84190add2d11b28386c04802de8fbfb5",
+    "docs/art/ink-and-wash/icon.py": "1be2afb39a9cf5c3406390d29ef63f9c1691a794678886eda604c8d134c22980",
+    "docs/art/ink-and-wash/ink_gen.py": "e024559310bf84a510deb552b9da017f17e5b233f1d6c0b5f21427d70ea92772",
+    "scripts/artExport.ts": "0753640934656d6200a8250dafbbe12f97f1a6c10d6a3a679a44051470d10475",
+    "scripts/export-icon.ts": "9ba5cb6d82dd580c2cd036bf43a0b8822cc2a1b8b57cf0d8ccf762b1fb16a212",
+    "scripts/iconArt.ts": "e604fe441f88fcfbb3081474689d199a0a0f3961860307fe4e3443ff33b4951a"
+  },
+  "signatures": {
+    "wool": "#fffaf0",
+    "ink": "#1c2333",
+    "face": "#f3c79d",
+    "ear": "#ef9a86",
+    "backgrounds": [
+      "#ffd23f",
+      "#f7b82e",
+      "#ffe68a"
+    ],
+    "eyes": [
+      [
+        40.59,
+        49.6
+      ],
+      [
+        55.16,
+        48.33
+      ]
+    ],
+    "eyeRadius": 3.45
+  },
+  "files": {
+    "android-background.png": {
+      "sha256": "e6de7102137a9a81bd9c1b4fa8f5cf8ad94536c02c13a9491eeee61f9f03869c",
+      "width": 432,
+      "height": 432
+    },
+    "android-foreground.png": {
+      "sha256": "a35fe7813a69be294465045703b17430ec58610daeb169d4a928af1506296d90",
+      "width": 432,
+      "height": 432
+    },
+    "android-monochrome.png": {
+      "sha256": "514bc7d03eed6f7c9fb179c2c450961e9b396553f3cd53f2c952688a276c10ec",
+      "width": 432,
+      "height": 432
+    },
+    "favicon.png": {
+      "sha256": "930a3fc275e1e4788343e217f330c021c2b5c5ae52c63d9cf21c7f4429388d10",
+      "width": 96,
+      "height": 96
+    },
+    "icon-dark.png": {
+      "sha256": "e67e4a538ed9c57226be09de2d5e549dea8173ef2f92a894cffce5c83475835f",
+      "width": 1024,
+      "height": 1024
+    },
+    "icon-tinted.png": {
+      "sha256": "f56e81fd1e765f465cf1e1a4a0ae3108e92c2d3e492ccad967eb6553b54ec330",
+      "width": 1024,
+      "height": 1024
+    },
+    "icon.png": {
+      "sha256": "3a191cb0eb66a269a45f31982c025a5cf9e354b2711e419f255ddefd0cfc4031",
+      "width": 1024,
+      "height": 1024
+    },
+    "splash.png": {
+      "sha256": "b1258a10914b539aedb538fa5b5eab2d7dea9af7fe78e3cb3fd8ec69fc9dec0e",
+      "width": 840,
+      "height": 840
+    }
+  }
+}

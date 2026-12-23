@@ -1,3 +1,6 @@
+// First: it keeps the splash up while everything below loads.
+import './src/launch/start';
+
 import { registerRootComponent } from 'expo';
 
 import App from './App';
