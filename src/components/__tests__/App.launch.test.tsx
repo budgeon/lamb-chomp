@@ -63,6 +63,7 @@ jest.mock('../../launch/launch', () => ({
 
 // Native Reanimated does not load in Jest.
 jest.mock('../Finish');
+jest.mock('../TilePops');
 const mockSheepRender = jest.fn();
 jest.mock('../Sheep', () => ({
   Sheep: () => {

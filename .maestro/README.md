@@ -42,6 +42,7 @@ Against a **Debug** build, point `--test-output-dir` at `.delivery/evidence/` or
 - Cleared-field finish: with Reduce Motion on (every Verify simulator) there is no celebration, and the cleared card fades in at the moment the field is cleared. With Reduce Motion off (the bob check), the wash and hop play for about 0.9 s before the card. The flows' existing 3000 ms waits on the card cover that; don't add `waitForAnimationToEnd` or sleeps for it. Maestro's settle wait outlasts the celebration, so a flow can't tap within the 0.9 s: the `finish-skip` tap is checked in Jest (`FieldScreen.finish.test.tsx`).
 
 - Head dips and munches: with Reduce Motion on there are none, so no flow can show them. They need a recording with Reduce Motion off (`xcrun simctl io <udid> recordVideo`), and Maestro's settle wait outlasts the munches (0.56 or 0.82 s), so a flow can't act during one. The rules for cutting them short are in Jest (`session.munch.test.ts`, `Sheep.munch.test.tsx`).
+- Tile pops: with Reduce Motion on there are none, and tiles change at the swipe, so no flow can show them. They need a recording with Reduce Motion off, like the head dips. Cell labels change at the swipe either way, so label checks need no extra wait. The timing rules are in Jest (`pop.test.ts`, `TilePops.test.tsx`).
 
 ## Known Maestro limits (2.12.1, iOS)
 

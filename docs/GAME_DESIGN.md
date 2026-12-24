@@ -203,11 +203,16 @@ Built in the app:
 - **Facing.** Sheep start facing left. A run to the left or right turns the sheep as the run starts; up and down keep the side. A blocked swipe does not turn it, and undo brings the earlier side back. Size and side are worked out from the moves made (`src/play/sheepPose.ts`), so neither is saved.
 - **Chew.** The sheep's head dips by 14% of the cell once for each cell it eats on a run (grass to soil, or tall grass to grass). Soil, mud and flowerbeds are not bites. Each dip starts at the prototype's tile pop moment, 0.6 of a step into the cell, and every dip ends by the time the sheep stops. Depth and timing live in `src/play/chew.ts`.
 - **Munches.** After a run that ate, the sheep munches with its eyes closed: twice after one or two bites, three times after more, for 0.56 or 0.82 seconds. The head goes down 22% of the cell with a 10 degree nod. Nothing waits for the munches. A new move cuts them short, and undo or restart ends them at once. There are none after a run that clears the field or ends in a flowerbed, or when a buffered swipe starts the next run straight away.
+- **Tile pop.** Each tile changes as the sheep bites it, at the moment the head starts to dip (0.6 of a step into the cell), not at the swipe. The old grass squashes down towards its roots and fades in 260 ms, with the new picture already under it. Four small clippings in the paddock's grass colours hop up and fall, and are gone 340 ms after the bite. They fly over the tiles and under the sheep. Tall grass pops to grass, and a second pass pops it to soil.
+  - A flowerbed the sheep runs into changes to trampled at the same point of its step, as the sheep arrives. It has no pop, because it is not eaten.
+  - Only the pictures wait. The move count, the VoiceOver labels and Undo and Restart change at the swipe.
+  - The last pop outlasts the run by up to 312 ms. Nothing waits for it. Undo and restart end every pop at once.
+  - Timing and movement live in `src/play/pop.ts`; the bite moment is shared with `src/play/chew.ts`.
 - **Cleared-field finish.** When the last grass goes, a butter wash brightens the paddock and fades (0–400 ms), every sheep hops once (350–850 ms), and the cleared card fades in at about 0.9 s (200 ms fade). A tap anywhere during the celebration skips straight to the card; the tap does nothing else. Undo and re-clear celebrates again. Timeline in `src/play/finish.ts`.
 - **Recorded first.** The save, stars and coins are written the moment the field is cleared, before the celebration, so skipping it or leaving the screen never loses a clear.
-- **Reduce Motion.** With the system setting on (read at launch) there are no dips or munches, no bob, no wash and no hop. The sheep still changes size and side. The card mounts as soon as the field is cleared and keeps only its 200 ms fade.
+- **Reduce Motion.** With the system setting on (read at launch) there are no dips or munches, no tile pops, no bob, no wash and no hop. The sheep does not slide: it goes straight to its end cell, and the tiles (a trampled flowerbed too) change at the swipe. The sheep still changes size and side. The card mounts as soon as the field is cleared and keeps only its 200 ms fade.
 
-Still to add: tiles popping as they are eaten (a follow-up to the chew, timed to its bites), haptics on each bite, sound.
+Still to add: haptics on each bite, sound.
 
 ## App icon and launch
 

@@ -15,7 +15,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Shop looks:** the same nine ids and prices (D9), redrawn in this style.
 - **Why:** the owner liked it best. It has the most personality of the six, and the sheep's expressions carry the joke of the game.
 - **Not chosen:** Storybook paddock (the runner-up), Cut paper, Toy farm, Block print, Felt and stitch, Storybook with a new sheep, and Ink and wash with either Storybook sheep.
-- **Costs accepted:** it is a busy style, so expressions are small at game size. New poses, hats and fences need careful drawing in the same line. Getting rounder must swap between drawn sizes, because stretching distorts the ink line.
+- **Costs accepted:** it is a busy style, so expressions are small at game size. New poses, hats and fences need careful drawing in the same line. Getting rounder must swap between drawn sizes, because stretching distorts the ink line. The tile pop is the one exception (see below).
 - **Settled with the tiles (first art run, 21 Dec 2026).** That run built only the tiles.
   - **PNGs, not live SVG:** the paths are too detailed to draw every frame. `npm run art:tiles` exports 32 drawings at three scales from `ink_gen.py` to `assets/tiles/`, and Jest fails if the script and the pictures no longer match. The later art should be exported too.
   - **Drawing order:** rows draw back to front with sheep on top, so tall grass never hides a sheep's feet or ring. Tall grass covers at most 20% of the cell above, enforced by Jest. The mockup's covered 22%, so its seed heads were shortened.
@@ -65,6 +65,13 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Package:** `expo-splash-screen` 58.0.16 is a new direct dependency with native code.
   - **Release:** a changed icon or splash needs a new native build and a store release. An over-the-air update cannot change them.
   - **Export:** `npm run art:icon` writes 8 pictures to `assets/icon/`, one scale each, with the same kind of checks as the tiles.
+- **Settled with the tile pop (23 Dec 2026).** The owner chose the look from three moving mock-ups and approved the spec. How it feels still has to be judged on a phone.
+  - **Look:** C, With clippings. The old grass shrinks away over the new picture, and four small clippings hop up and fall.
+  - **Not chosen:** A, Soil pop (the new picture grows into place) and B, Grass shrinks (C without the clippings).
+  - **Moment:** tiles used to change at the swipe. They now change as the sheep bites them, in step with the head dips.
+  - **Flowerbed:** it changes to trampled when the sheep arrives, with no pop, because it is not eaten. Changing at the swipe gave the fail away early.
+  - **Reduce Motion:** tiles change at the swipe, as before. The sheep does not slide there either: it goes straight to its end cell.
+  - **Squashed on purpose:** the old grass is squashed towards its roots as it goes. This is a deliberate exception to "do not stretch the ink line". It lasts 260 ms and the picture is fading out. Sheep, fences and panels are still never stretched.
 
 ## D9. Cosmetics catalogue v1 and save v2
 

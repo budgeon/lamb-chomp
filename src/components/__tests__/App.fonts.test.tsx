@@ -60,6 +60,7 @@ jest.mock('expo-status-bar', () => ({
 
 // Native Reanimated does not load in Jest.
 jest.mock('../Finish');
+jest.mock('../TilePops');
 jest.mock('../Sheep', () => ({ Sheep: () => null }));
 
 let root: Root;

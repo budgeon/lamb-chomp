@@ -92,6 +92,7 @@ jest.mock('react-native-gesture-handler', () => {
 
 const mockSheep: { run: Run | null; onRunEnd: ((id: number) => void) | null } = { run: null, onRunEnd: null };
 jest.mock('../Finish');
+jest.mock('../TilePops');
 jest.mock('../Sheep', () => {
   const { View: MockView } = jest.requireActual('react-native');
   return {

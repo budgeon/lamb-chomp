@@ -34,6 +34,7 @@ import { Panel } from '../Panel';
 import { Shop } from '../Shop';
 
 jest.mock('../Finish');
+jest.mock('../TilePops');
 // Sheep are no panels, and Reanimated does not load without its own setup.
 jest.mock('../Sheep', () => ({ Sheep: () => null }));
 

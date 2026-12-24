@@ -27,6 +27,7 @@ import { FieldScreen } from '../FieldScreen';
 import { Shop } from '../Shop';
 
 jest.mock('../Finish');
+jest.mock('../TilePops');
 jest.mock('../Sheep', () => ({ Sheep: () => null, SheepThumbnail: () => null }));
 // Sets the state a field starts in, so that a failed one can be shown without playing.
 let mockStart: Session | null = null;

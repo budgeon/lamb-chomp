@@ -40,8 +40,8 @@ export const MUNCH = {
   cutMs: 30,
 } as const;
 
-/** Share of a step after which the bite starts (prototype pop moment). */
-const BITE_LEAD = 0.6;
+/** Share of a step after which the bite starts (prototype pop moment). Shared with the tile pop in `pop.ts`. */
+export const BITE_LEAD = 0.6;
 /** Share of a dip spent going down; the rest is the way back up. */
 const DOWN_SHARE = 3 / 7;
 /** Slack in ms that absorbs rounding, so the head is at exactly 0 once a dip has ended. */
