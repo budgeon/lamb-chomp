@@ -22,6 +22,8 @@ tags:
   - journey
 ---
 # 1. The app opens on the list, already at World 5, with the field under it hidden.
+#    On the SE World 5 only just fits above the bar with the haptics switch, so World 4's
+#    pinned header is mostly pushed out behind the top bar.
 - launchApp
 - extendedWaitUntil:
     visible: {id: "field-list"}

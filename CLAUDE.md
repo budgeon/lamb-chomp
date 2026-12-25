@@ -42,6 +42,7 @@ assets/ui/              exported button, card, heading and star PNGs + manifest;
 assets/icon/            exported app icon, Android icon, favicon and splash PNGs + manifest; never edit by hand
 assets/fonts/           Caveat Brush and Kalam Bold, each with its licence (SIL OFL)
 src/launch/             keeps the splash up until the first screen is ready, with tests
+src/haptics/            plays the haptics; the only place that imports expo-haptics, with tests
 src/economy/            coin/cosmetic/ad config and the balance simulation
 scripts/gate.ts         runs every quality gate; scripts/gates/ holds the level and economy gates
 scripts/export-tiles.ts exports the board tiles from docs/art/ink-and-wash to assets/tiles/

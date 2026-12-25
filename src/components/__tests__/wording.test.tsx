@@ -197,7 +197,7 @@ const BEFORE: Record<string, { words: string; found: string[] }> = {
     ],
   },
   'field list': {
-    words: '‹ BackFields300 coinsWorld 1 · Rocks★ 4 / 601★★★Best!2★☆☆3Play4Locked5Locked6Locked7Locked8Locked9Locked10Locked11Locked12Locked13Locked14Locked15Locked16Locked17Locked18Locked19Locked20LockedWorld 2 · Tall grass★ 0 / 6021Locked22Locked23Locked24Locked25Locked26Locked27Locked28Locked29Locked30Locked31Locked32Locked33Locked34Locked35Locked36Locked37Locked38Locked39Locked40LockedWorld 3 · Mud★ 0 / 6041Locked42Locked43Locked44Locked45Locked46Locked47Locked48Locked49Locked50Locked51Locked52Locked53Locked54Locked55Locked56Locked57Locked58Locked59Locked60LockedWorld 4 · Flowerbeds★ 0 / 6061Locked62Locked63Locked64Locked65Locked66Locked67Locked68Locked69Locked70Locked71Locked72Locked73Locked74Locked75Locked76Locked77Locked78Locked79Locked80LockedWorld 5 · Two sheep★ 0 / 6081Locked82Locked83Locked84Locked85Locked86Locked87Locked88Locked89Locked90Locked91Locked92Locked93Locked94Locked95Locked96Locked97Locked98Locked99Locked100Locked',
+    words: '‹ BackFields300 coinsWorld 1 · Rocks★ 4 / 601★★★Best!2★☆☆3Play4Locked5Locked6Locked7Locked8Locked9Locked10Locked11Locked12Locked13Locked14Locked15Locked16Locked17Locked18Locked19Locked20LockedWorld 2 · Tall grass★ 0 / 6021Locked22Locked23Locked24Locked25Locked26Locked27Locked28Locked29Locked30Locked31Locked32Locked33Locked34Locked35Locked36Locked37Locked38Locked39Locked40LockedWorld 3 · Mud★ 0 / 6041Locked42Locked43Locked44Locked45Locked46Locked47Locked48Locked49Locked50Locked51Locked52Locked53Locked54Locked55Locked56Locked57Locked58Locked59Locked60LockedWorld 4 · Flowerbeds★ 0 / 6061Locked62Locked63Locked64Locked65Locked66Locked67Locked68Locked69Locked70Locked71Locked72Locked73Locked74Locked75Locked76Locked77Locked78Locked79Locked80LockedWorld 5 · Two sheep★ 0 / 6081Locked82Locked83Locked84Locked85Locked86Locked87Locked88Locked89Locked90Locked91Locked92Locked93Locked94Locked95Locked96Locked97Locked98Locked99Locked100LockedHaptics: On',
     found: [
       'field-list',
       'field-list-back | label=Back | role=button | state={} | "‹ Back"',
@@ -214,6 +214,8 @@ const BEFORE: Record<string, { words: string; found: string[] }> = {
       'world-header-3 | label=World 3, Mud, 0 of 60 stars | role=header | "World 3 · Mud★ 0 / 60"',
       'world-header-4 | label=World 4, Flowerbeds, 0 of 60 stars | role=header | "World 4 · Flowerbeds★ 0 / 60"',
       'world-header-5 | label=World 5, Two sheep, 0 of 60 stars | role=header | "World 5 · Two sheep★ 0 / 60"',
+      // Added with haptics (AC17); the lines above are as before.
+      'haptics-switch | label=Haptics | role=switch | state={"checked":true} | "Haptics: On"',
     ],
   },
   'shop, sheep': {

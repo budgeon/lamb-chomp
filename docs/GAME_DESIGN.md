@@ -194,7 +194,7 @@ Things that worked in the prototype and should survive:
 
 - The sheep gets visibly rounder as it eats.
 - Tiles pop as they are eaten, in step with the run.
-- A blocked swipe gives a small head-shake instead of nothing.
+- A blocked swipe gets an answer instead of nothing: the sheep nudges at the obstacle.
 - Input is buffered by one swipe so fast players are not ignored.
 
 Built in the app:
@@ -208,11 +208,26 @@ Built in the app:
   - Only the pictures wait. The move count, the VoiceOver labels and Undo and Restart change at the swipe.
   - The last pop outlasts the run by up to 312 ms. Nothing waits for it. Undo and restart end every pop at once.
   - Timing and movement live in `src/play/pop.ts`; the bite moment is shared with `src/play/chew.ts`.
+- **Nudge.** When a swipe is blocked, the whole sheep leans 10% of a cell towards the obstacle in 51 ms and springs back in 169 ms. The shadow and the selection ring stay on the ground, and the sheep does not turn. It is not a move, and nothing waits for it. Another blocked swipe starts it again from where the sheep is. A new run ends it within 30 ms; undo and restart end it at once. The numbers live in `src/play/nudge.ts`.
+- **Haptics.** Each event has its own feel:
+
+  | Event | Haptic | When |
+  |---|---|---|
+  | Bite | light impact | as the head starts to dip and the tile pops; one per bite |
+  | Flowerbed | error notification | as the bed changes to trampled |
+  | Cleared field | success notification | with the hop, 350 ms after the run ends |
+  | Blocked swipe | two rigid impacts, 110 ms apart | when the swipe is applied: at once, or at the end of the run if it was buffered |
+
+  - A flowerbed or blocked swipe right after a bite waits until 100 ms after that bite, so the two do not blur. A bite more than 70 ms late is skipped.
+  - Undo, restart, opening the field list or another field, and leaving the app stop what is still to come. Nothing is played later to catch up. Skipping the celebration plays the clear at once, if it has not played yet.
+  - Buttons, choosing a sheep and the Shop have no haptics.
+  - The patterns and times live in `src/play/haptics.ts`; `src/haptics/` plays them.
+- **Haptics switch.** A button in a fixed bar at the bottom of the field list, `Haptics: On` or `Haptics: Off`. Haptics are on by default. Turning them on plays one bite tap. The nudge shows either way. The choice is kept in `settings.json`, apart from the saved progress. iOS plays nothing when its own System Haptics setting is off or in Low Power Mode, whatever the switch says.
 - **Cleared-field finish.** When the last grass goes, a butter wash brightens the paddock and fades (0–400 ms), every sheep hops once (350–850 ms), and the cleared card fades in at about 0.9 s (200 ms fade). A tap anywhere during the celebration skips straight to the card; the tap does nothing else. Undo and re-clear celebrates again. Timeline in `src/play/finish.ts`.
 - **Recorded first.** The save, stars and coins are written the moment the field is cleared, before the celebration, so skipping it or leaving the screen never loses a clear.
-- **Reduce Motion.** With the system setting on (read at launch) there are no dips or munches, no tile pops, no bob, no wash and no hop. The sheep does not slide: it goes straight to its end cell, and the tiles (a trampled flowerbed too) change at the swipe. The sheep still changes size and side. The card mounts as soon as the field is cleared and keeps only its 200 ms fade.
+- **Reduce Motion.** With the system setting on (read at launch) there are no dips or munches, no tile pops, no bob, no nudge, no wash and no hop. The sheep does not slide: it goes straight to its end cell, and the tiles (a trampled flowerbed too) change at the swipe. The sheep still changes size and side. The card mounts as soon as the field is cleared and keeps only its 200 ms fade. On a blocked swipe the sheep's eyes close for 280 ms and nothing moves. Haptics still play, but at most one for each run, at the swipe: the flowerbed, the clear, or one bite tap if the sheep ate. A blocked swipe keeps its two taps.
 
-Still to add: haptics on each bite, sound.
+Still to add: sound.
 
 ## App icon and launch
 

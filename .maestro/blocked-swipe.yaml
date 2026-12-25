@@ -1,5 +1,7 @@
 # Journey: input edge cases on field 1.
-#   Part 1 (spec AC5): a swipe into the fence is not a move.
+#   Part 1 (spec AC5; haptics AC23): a swipe into the fence is not a move, once or
+#   repeated quickly. The move count, the sheep and Undo stay as they were. The nudge
+#   itself is checked in Jest (Sheep.nudge.test.tsx) and from a recording.
 #   Part 2 (spec AC9, simulator part): two quick swipes, the second sent while
 #   the first run is still animating, are both applied.
 #   Part 3 (spec section 2 item 4): the 16 pt threshold is measured from
@@ -37,6 +39,34 @@ tags:
 - assertVisible: {id: "moves-count", text: "1"}
 - assertVisible: {id: "board"}
 - takeScreenshot: blocked-after
+
+# Three more into the fence, quickly: still one move, and one Undo takes it back.
+- swipe:
+    from: {id: "paddock"}
+    direction: RIGHT
+    duration: 100
+    waitToSettleTimeoutMs: 0
+- swipe:
+    from: {id: "paddock"}
+    direction: RIGHT
+    duration: 100
+    waitToSettleTimeoutMs: 0
+- swipe:
+    from: {id: "paddock"}
+    direction: RIGHT
+    duration: 100
+    waitToSettleTimeoutMs: 0
+- waitForAnimationToEnd
+- assertVisible: {id: "moves-count", text: "1"}
+- assertVisible: {id: "sheep-0", text: "Sheep, column 5, row 3"}
+- assertVisible: {id: "undo-button", enabled: true}
+- takeScreenshot: blocked-repeat-after
+- tapOn: {id: "undo-button"}
+- extendedWaitUntil:
+    visible: {id: "moves-count", text: "0"}
+    timeout: 3000
+- assertVisible: {id: "sheep-0", text: "Sheep, column 4, row 3"}
+- assertVisible: {id: "undo-button", enabled: false}
 
 # Part 2, AC9: UP then LEFT, short swipes with no settle wait in between.
 - launchApp:

@@ -20,6 +20,14 @@ function swipeAndSettle(s: Session, dir: Dir): Session {
   return next.run ? sessionReducer(next, runEnd(next.run.id)) : next;
 }
 
+/** Everything except `blocked` and `nextBlockedId` is identical, by reference. */
+function expectOnlyBlockedMark(after: Session, before: Session): void {
+  expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
+  for (const key of Object.keys(before) as (keyof Session)[]) {
+    if (key !== 'blocked' && key !== 'nextBlockedId') expect(after[key]).toBe(before[key]);
+  }
+}
+
 function playAll(dirs: Dir[]): Session {
   return dirs.reduce(swipeAndSettle, initialSession(FIELD1));
 }
@@ -53,12 +61,12 @@ describe('session reducer (AC8: board changes only through slide)', () => {
     }
   });
 
-  it('a blocked swipe returns the same session object and is not a move', () => {
+  it('a blocked swipe changes nothing but the blocked mark and is not a move', () => {
     const s = playAll(['right']); // (3,2) -> (4,2), now at the fence
     expect(s.game.moves).toBe(1);
     expect(s.run).toBeNull();
     const blocked = sessionReducer(s, swipe('right'));
-    expect(blocked).toBe(s);
+    expectOnlyBlockedMark(blocked, s);
     expect(blocked.game.moves).toBe(1);
     expect(blocked.run).toBeNull();
   });

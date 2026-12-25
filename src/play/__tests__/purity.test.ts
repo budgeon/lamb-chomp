@@ -2,14 +2,16 @@
 /**
  * Purity guards (AC17, AC20). The play modules in `src/play`, the input
  * logic in `src/input` (finger tracking and swipe classification), the rules
- * in `src/game` and the save logic in `src/save/progressStore.ts` stay plain
+ * in `src/game`, the save logic in `src/save` (`progressStore.ts`, `settingsStore.ts`)
+ * and the haptics player (`src/haptics/player.ts`) stay plain
  * TypeScript: no React, React Native or Expo imports, and no timers in
  * `src/play` or `src/input`. Timing belongs to the components (Reanimated),
  * not the reducer or the gesture logic.
  *
  * Every non-test file under `src/play`, `src/input` and `src/game` is
  * scanned, so a new module is covered without editing this test. `expo-file-system` may only be
- * imported under `src/save/` (the save adapter, `progressFile.ts`).
+ * imported under `src/save/` (the save adapter, `progressFile.ts`), and `expo-haptics` only by
+ * `src/haptics/device.ts`.
  *
  * Read-only: this reads source text and adds no test to `src/game`.
  */
@@ -23,6 +25,9 @@ const GAME_DIR = path.join(SRC_DIR, 'game');
 const INPUT_DIR = path.join(SRC_DIR, 'input');
 const SAVE_DIR = path.join(SRC_DIR, 'save');
 const PROGRESS_STORE = path.join(SAVE_DIR, 'progressStore.ts');
+const SETTINGS_STORE = path.join(SAVE_DIR, 'settingsStore.ts');
+const HAPTICS_PLAYER = path.join(SRC_DIR, 'haptics', 'player.ts');
+const HAPTICS_DEVICE = path.join(SRC_DIR, 'haptics', 'device.ts');
 
 /** `.ts`/`.tsx` files under `dir`, recursively. With `skipTests`, skips `__tests__`, `__testutils__` and other `__` folders. */
 function sourceFiles(dir: string, skipTests: boolean): string[] {
@@ -55,6 +60,7 @@ function specifiers(src: string): string[] {
 const FORBIDDEN_IMPORT = [/^react($|-native|\/)/, /^react-native-/, /^expo($|-|\/)/, /^@expo\//];
 const TIMERS = /\b(setTimeout|setInterval|requestAnimationFrame)\b/;
 const FILE_SYSTEM = /^expo-file-system($|\/)/;
+const HAPTICS = /^expo-haptics($|\/)/;
 
 const rel = (f: string) => path.relative(ROOT, f);
 const base = (f: string) => path.basename(f).replace(/\.tsx?$/, '');
@@ -75,9 +81,9 @@ describe('purity (AC17, AC20)', () => {
     expect(fs.existsSync(PROGRESS_STORE)).toBe(true);
   });
 
-  it('play modules, src/input, src/game and progressStore import no React, React Native or Expo; play and input modules use no timers', () => {
+  it('play modules, src/input, src/game, the save stores and the haptics player import no React, React Native or Expo; play and input modules use no timers', () => {
     const badImports: string[] = [];
-    for (const f of [...play, ...input, ...game, PROGRESS_STORE]) {
+    for (const f of [...play, ...input, ...game, PROGRESS_STORE, SETTINGS_STORE, HAPTICS_PLAYER]) {
       for (const spec of specifiers(fs.readFileSync(f, 'utf8'))) {
         if (FORBIDDEN_IMPORT.some((re) => re.test(spec))) badImports.push(`${rel(f)}: '${spec}'`);
       }
@@ -105,5 +111,13 @@ describe('purity (AC17, AC20)', () => {
 
     expect(hits.map(rel)).toContain(path.join('src', 'save', 'progressFile.ts'));
     expect(hits.filter((f) => !f.startsWith(SAVE_DIR + path.sep)).map(rel)).toEqual([]);
+  });
+
+  it('expo-haptics is imported only by src/haptics/device.ts (AC21)', () => {
+    const candidates = [...sourceFiles(SRC_DIR, false), path.join(ROOT, 'App.tsx'), path.join(ROOT, 'index.ts')];
+    const hits = candidates.filter((f) =>
+      specifiers(fs.readFileSync(f, 'utf8')).some((spec) => HAPTICS.test(spec)),
+    );
+    expect(hits).toEqual([HAPTICS_DEVICE]);
   });
 });

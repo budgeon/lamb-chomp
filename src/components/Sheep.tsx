@@ -3,6 +3,7 @@ import type { AccessibilityActionEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
   cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
@@ -17,8 +18,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { SheepView } from '../play/boardView';
 import { MUNCH, chewPlan, dipAt, munchPlan, nodDegrees } from '../play/chew';
 import { FINISH } from '../play/finish';
+import { NUDGE, leanOf } from '../play/nudge';
 import { STEP_MS } from '../play/session';
-import type { Munch, Run } from '../play/session';
+import type { Blocked, Munch, Run } from '../play/session';
 import { HEAD_CENTRE, SHEEP_SIZES } from '../play/sheepArt';
 import type { SheepPose } from '../play/sheepPose';
 import type { SheepLook } from '../theme/cosmetics';
@@ -45,7 +47,12 @@ interface Props {
   onRunEnd: (runId: number) => void;
   /** Set while this sheep's last run ate and nothing has moved since: it munches once per id. */
   munch?: Munch | null;
-  /** Whether any sheep is running. A new run cuts the munches short. */
+  /**
+   * The last blocked swipe, of any sheep, until the next move, undo or restart. This
+   * sheep nudges once per id of its own; another sheep's id ends its nudge.
+   */
+  blocked?: Blocked | null;
+  /** Whether any sheep is running. A new run cuts the munches and the nudge short. */
   busy?: boolean;
   /**
    * Whether the selected sheep bobs: true only for the selected sheep of a
@@ -72,6 +79,8 @@ const BOB_EASING = Easing.inOut(Easing.sin);
 const BOB_SETTLE_MS = 200;
 const ACTIVATE = [{ name: 'activate' }] as const;
 const NO_BITES: readonly number[] = [];
+const NUDGE_OUT = { duration: NUDGE.upMs, easing: Easing.out(Easing.quad) };
+const NUDGE_BACK = { duration: NUDGE.backMs, easing: Easing.out(Easing.quad) };
 const HOP_UP = { duration: FINISH.hopUpMs, easing: Easing.out(Easing.quad) };
 const HOP_DOWN = { duration: FINISH.hopDownMs, easing: Easing.in(Easing.quad) };
 
@@ -83,7 +92,7 @@ const HOP_DOWN = { duration: FINISH.hopDownMs, easing: Easing.in(Easing.quad) };
  *
  * Structure: an outer view carries the run translation and holds, back to front, the
  * shadow, the selection ring (two-sheep fields only) and the accessible sheep
- * (`sheep-N`), which bobs and hops. The shadow and ring travel with the run but stay
+ * (`sheep-N`), which bobs, hops and nudges. The shadow and ring travel with the run but stay
  * on the ground. The ring is a sibling, not a child, because iOS hides the children
  * of an accessible view from the accessibility tree that Maestro reads.
  *
@@ -105,6 +114,7 @@ export function Sheep({
   run,
   onRunEnd,
   munch = null,
+  blocked = null,
   busy = false,
   bob = false,
   onSelect,
@@ -120,7 +130,7 @@ export function Sheep({
   const runBites = run ? run.bites : NO_BITES;
 
   // Read once at launch by Reanimated, so a Reduce Motion change applies after
-  // a relaunch. Turns off the bob, the dips and the munches.
+  // a relaunch. Turns off the bob, the dips, the munches and the nudge.
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -271,7 +281,47 @@ export function Sheep({
       hopV.set(0);
     }
   }, [hop, cell, hopV]);
-  const bobbed = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() + hopV.get() }] }));
+
+  // The nudge at an obstacle: two more values of their own, added to the bob and the
+  // hop. A repeat starts from wherever the sheep is, so it never jumps. Every ending
+  // is a plain assignment, never cancelAnimation. Under Reduce Motion nothing moves
+  // and the eyes close instead; otherwise the eyes belong to the munch. The mark
+  // already set when the sheep mounts counts as played, as with the munch.
+  const nudgeX = useSharedValue(0);
+  const nudgeY = useSharedValue(0);
+  const blockedId = blocked ? blocked.id : null;
+  const blockedDir = blocked && blocked.sheep === view.i ? blocked.dir : null;
+  const startedNudge = useRef<number | null>(blockedId);
+  useEffect(() => {
+    const fresh = blockedId !== null && blockedId !== startedNudge.current;
+    if (fresh) startedNudge.current = blockedId;
+    if (fresh && blockedDir !== null) {
+      if (reduced) {
+        shut.set(1);
+        // ReduceMotion.Never: this is a wait, which Reanimated would otherwise skip.
+        const open = withTiming(0, { duration: 0, reduceMotion: ReduceMotion.Never });
+        shut.set(withDelay(NUDGE.shutMs, open, ReduceMotion.Never));
+        return;
+      }
+      const lean = leanOf(blockedDir);
+      nudgeX.set(withSequence(withTiming(lean.x * cell, NUDGE_OUT), withTiming(0, NUDGE_BACK)));
+      nudgeY.set(withSequence(withTiming(lean.y * cell, NUDGE_OUT), withTiming(0, NUDGE_BACK)));
+      return;
+    }
+    if (reduced) shut.set(0);
+    if (fresh || (blockedId === null && busy)) {
+      // The other sheep was blocked, or a new run: at rest before its first dip.
+      nudgeX.set(withTiming(0, { duration: NUDGE.restMs }));
+      nudgeY.set(withTiming(0, { duration: NUDGE.restMs }));
+    } else {
+      // Undo, restart or a resize (`cell`): at rest at once.
+      nudgeX.set(0);
+      nudgeY.set(0);
+    }
+  }, [blockedId, blockedDir, busy, reduced, cell, nudgeX, nudgeY, shut]);
+  const bobbed = useAnimatedStyle(() => ({
+    transform: [{ translateX: nudgeX.get() }, { translateY: lift.get() + hopV.get() + nudgeY.get() }],
+  }));
 
   const { i, selectable, selected } = view;
   const onAction = useCallback(

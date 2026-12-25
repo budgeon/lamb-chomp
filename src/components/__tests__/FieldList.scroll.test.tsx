@@ -2,7 +2,7 @@
 /**
  * The field list scrolls (100 fields in five world groups, overflow an iPhone
  * SE): the groups are inside a ScrollView under the fixed header, every tile
- * renders, the bottom safe-area padding is on the scroll content, and on open
+ * renders, the bar under the list has the bottom safe area, and on open
  * the list scrolls once so the header of the last open field's world is at the
  * top (issue #18), falling back to just showing that field's row when the world
  * is taller than the viewport, and never past the end of the content.
@@ -15,6 +15,7 @@
  */
 import { Profiler, act } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
@@ -116,8 +117,15 @@ describe('FieldList scrolling', () => {
     expect(isInside(byTestID('coin-balance'), scroll)).toBe(false);
   });
 
-  it('puts the bottom safe-area padding on the scroll content, not the root', () => {
-    render(defaultProgress());
+  it('pads the scroll content by 16 whatever the bottom safe area, which is not on the root either', () => {
+    act(() => {
+      root = createRoot();
+      root.render(
+        <SafeAreaInsetsContext.Provider value={{ top: 62, right: 0, bottom: 34, left: 0 }}>
+          <FieldList levels={LEVELS} progress={defaultProgress()} onOpenField={() => {}} onBack={() => {}} />
+        </SafeAreaInsetsContext.Provider>,
+      );
+    });
     const content = StyleSheet.flatten(scrollHost().props.contentContainerStyle);
     expect(content.paddingBottom).toBe(16);
     const rootStyle = StyleSheet.flatten(byTestID('field-list').props.style);

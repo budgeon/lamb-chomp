@@ -1,0 +1,66 @@
+# Journey: turn haptics off, quit, and find them still off. Covers haptics AC15 and
+# the device half of AC17 (the switch cannot be reached while the Shop covers the list).
+# The switch's accessibility label is always "Haptics", so no assertion here reads On or
+# Off: judge that from the screenshots ("Haptics: On" / "Haptics: Off") and from
+# `settings.json` in the app's Documents folder. No simulator plays a haptic: how they
+# feel can only be judged on a phone.
+# The flow ends with haptics on again. A save seed replaces only `progress.json`, so an
+# "off" left behind would carry over into the seeded flows.
+appId: com.lambchomp.app
+name: Haptics switch - off survives a relaunch
+tags:
+  - journey
+---
+# 1. Clean install: the switch is under the field list, and on.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 1"}
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "haptics-switch", text: "Haptics"}
+- takeScreenshot: haptics-on
+
+# 2. AC17: out of reach while the Shop covers the list, and back after it.
+- tapOn: {id: "shop-button"}
+- extendedWaitUntil:
+    visible: {id: "shop"}
+    timeout: 3000
+- assertNotVisible: {id: "haptics-switch"}
+- tapOn: {id: "shop-back"}
+- extendedWaitUntil:
+    notVisible: {id: "shop"}
+    timeout: 3000
+- assertVisible: {id: "haptics-switch"}
+
+# 3. Turn haptics off. The list stays open.
+- tapOn: {id: "haptics-switch"}
+- waitForAnimationToEnd: {timeout: 1500}
+- assertVisible: {id: "field-list"}
+- takeScreenshot: haptics-off
+
+# 4. Quit and relaunch without clearState: still off.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "app-root"
+    timeout: 20000
+- assertVisible: {id: "field-title", text: "Field 1"}
+- tapOn: {id: "fields-button"}
+- extendedWaitUntil:
+    visible: {id: "field-list"}
+    timeout: 3000
+- assertVisible: {id: "haptics-switch"}
+- takeScreenshot: haptics-off-relaunch
+
+# 5. Turn them on again, and leave them on.
+- tapOn: {id: "haptics-switch"}
+- waitForAnimationToEnd: {timeout: 1500}
+- assertVisible: {id: "field-list"}
+- takeScreenshot: haptics-on-again
