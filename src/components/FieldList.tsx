@@ -38,6 +38,10 @@ interface Props {
   onOpenShop?: () => void;
   /** True while the Shop covers the list: the list is then hidden from accessibility. */
   covered?: boolean;
+  /** Whether haptics are on: what the switch under the list says. */
+  hapticsOn?: boolean;
+  /** Turns haptics off or on. Keep it the same function, so the switch does not render for nothing. */
+  onToggleHaptics?: () => void;
   /** Called once, when the list stands where it opens: scrolled, with its header pinned. */
   onReady?: () => void;
 }
@@ -58,6 +62,12 @@ const TILE = {
 const WORLD_HEADER = 44;
 /** The middle of the line under a world's title, above the header's bottom edge. */
 const RULE_ABOVE = 4;
+/** Room under the last row. The bar below the list keeps clear of the home indicator. */
+const BOTTOM_PAD = 16;
+/** Room above and below the button in the bar under the list. */
+const BAR_PAD = 5;
+/** Font size on that button: at the largest text size the tail of the "p" still clears its outline. */
+const SWITCH_TEXT = 22;
 
 /** The tile's accessibility label (AC10). */
 export function tileLabel(n: number, best: FieldBest | undefined, unlocked: boolean): string {
@@ -156,6 +166,32 @@ function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => voi
 }
 
 /**
+ * The bar under the list, with the haptics switch. It takes the bottom safe area over
+ * from the list. Memoised: scrolling on opening renders the list again, not this.
+ */
+const HapticsBar = memo(function HapticsBar({ on, onToggle }: { on: boolean; onToggle?: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  return (
+    <View style={[styles.bar, { paddingHorizontal: listMargin(width), paddingBottom: Math.max(BAR_PAD, insets.bottom) }]}>
+      {/* As wide as the column, so the line is too: it is placed absolutely, which ignores padding. */}
+      <View style={styles.barColumn}>
+        <Rule y={-BAR_PAD} />
+        <InkButton
+          testID="haptics-switch"
+          accessibilityRole="switch"
+          accessibilityLabel="Haptics"
+          accessibilityState={{ checked: on }}
+          text={on ? 'Haptics: On' : 'Haptics: Off'}
+          size={SWITCH_TEXT}
+          onPress={onToggle}
+        />
+      </View>
+    </View>
+  );
+});
+
+/**
  * The field list (layout L2): one ScrollView of world groups in play order. Each
  * group starts with a world header (title, stars earned out of the group's
  * total) and then its tiles, four per row; a group's last row is padded with
@@ -167,7 +203,8 @@ function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => voi
  * Headers and tiles share one column in the middle of the window, at most `LIST_MAX`
  * wide: past that the drawings of the tiles and of the line would have a hole.
  *
- * The top bar stays put; the groups scroll. The headers pin under the top bar
+ * The top bar and the bar with the haptics switch stay put; the groups scroll between
+ * them. The bottom safe area belongs to that bar, not to the scroll content. The headers pin under the top bar
  * while their world is on screen (`stickyHeaderIndices`). That prop takes
  * indices of the scroll content's direct children, so the content is one flat
  * array `[header, row, row, ..., header, row, ...]` with no wrapper per group
@@ -188,12 +225,10 @@ function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => voi
  * accessible view hides its children from the accessibility tree Maestro reads,
  * so `coin-balance` inside the button would vanish from the existing flows.
  */
-export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false, onReady }: Props) {
-  const insets = useSafeAreaInsets();
+export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false, hapticsOn = true, onToggleHaptics, onReady }: Props) {
   const { width } = useWindowDimensions();
   // The headers' and rows' own padding, so that a pinned header still covers the window's whole width.
   const column = { paddingHorizontal: listMargin(width) };
-  const bottomPad = insets.bottom + 16;
   // Set here and not by the font, so a pinned header always hides the same strip.
   const headerHeight = WORLD_HEADER * Math.max(1, useTextScale(WORLD_TITLE_LIMIT));
 
@@ -244,7 +279,7 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
     }
     l.done = true;
     const y = Math.min(
-      Math.max(l.headerTop, l.rowBottom + bottomPad - l.viewport),
+      Math.max(l.headerTop, l.rowBottom + BOTTOM_PAD - l.viewport),
       l.contentHeight - l.viewport,
     );
     if (y > 0) {
@@ -368,7 +403,7 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
         ref={scrollRef}
         testID="field-list-scroll"
         style={styles.scroll}
-        contentContainerStyle={[styles.grid, { paddingBottom: bottomPad }]}
+        contentContainerStyle={styles.grid}
         stickyHeaderIndices={headerIndices}
         onLayout={onViewportLayout}
         onContentSizeChange={onContentSizeChange}
@@ -378,6 +413,7 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
       >
         {children}
       </ScrollView>
+      <HapticsBar on={hapticsOn} onToggle={onToggleHaptics} />
     </View>
   );
 }
@@ -442,6 +478,15 @@ const styles = StyleSheet.create({
   },
   grid: {
     gap: LIST.gap,
+    paddingBottom: BOTTOM_PAD,
+  },
+  // Opaque, and drawn after the list: the tiles' ink never shows on it.
+  bar: {
+    backgroundColor: palette.paperGreen,
+    paddingTop: BAR_PAD,
+  },
+  barColumn: {
+    alignItems: 'center',
   },
   // The sticky child. With stickyHeaderIndices RN applies this style to the
   // sticky wrapper (ScrollViewStickyHeader), not to the header View itself.

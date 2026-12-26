@@ -11,10 +11,14 @@
 # Pin check: World 5's five rows fit on screen on both the SE and the Pro Max,
 # so at the end of the list World 5's header sits in its normal place and the
 # `world-header-5` assertion is a layout check, not a pin test. The header
-# pinned under the fixed bar there is World 4's (the verifier's field-list-more
-# screenshots show it on both devices), so the end-of-list `world-header-4`
-# assertion is the pin test. Pinning is also covered by the field-list-world-2
-# step and the Jest AC7 test (stickyHeaderIndices).
+# pinned under the fixed bar there is World 4's. On the Pro Max it shows whole.
+# On the SE the bar with the haptics switch makes the list about 54 pt shorter,
+# so World 5 only just fits: at the very end its header pushes World 4's mostly
+# up behind the top bar. That is how sticky headers work, not a fault.
+# Maestro counts a clipped header as visible, so the end-of-list
+# `world-header-4` assertion should hold either way, but on the SE it no longer
+# proves the pin. The field-list-world-2 step and the Jest AC7 test
+# (stickyHeaderIndices) do.
 appId: com.lambchomp.app
 name: Field list opens over a field and Back returns to it
 tags:
@@ -68,8 +72,9 @@ tags:
     direction: DOWN
     timeout: 20000
 - assertVisible: {id: "world-header-2", text: "World 2, Tall grass, 0 of 60 stars"}
-# On the SE that header is already on screen at the bottom of a fresh list, so
-# scroll on into World 2's tiles: its header is now pinned at the top.
+# On the SE that header is already at the bottom edge of a fresh list, behind the
+# bar with the haptics switch, which Maestro may count as visible. So scroll on
+# into World 2's tiles: its header is now pinned at the top.
 - scrollUntilVisible:
     element: {id: "field-tile-40"}
     direction: DOWN
@@ -78,9 +83,9 @@ tags:
 - takeScreenshot: field-list-world-2
 
 # On to the last tile (100 fields overflow the SE): World 5 with tile 100
-# locked. World 4's header is pinned under the fixed bar and World 5's header
-# is in its normal place (see the header comment), there is no More fields
-# header, and the fixed bar (Back, coins) stays on screen.
+# locked. World 5's header is in its normal place and World 4's is pinned above
+# it, mostly pushed out on the SE (see the header comment), there is no More
+# fields header, and the fixed bar (Back, coins) stays on screen.
 - scrollUntilVisible:
     element: {id: "field-tile-100"}
     direction: DOWN

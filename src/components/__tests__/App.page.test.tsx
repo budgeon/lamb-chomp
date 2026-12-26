@@ -38,6 +38,7 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('../../theme/useInkFonts');
 
 const mockSave: { text: string | null; store: unknown } = { text: null, store: null };
+jest.mock('../../save/settingsFile');
 jest.mock('../../save/progressFile', () => ({
   get progressStore() {
     return mockSave.store;

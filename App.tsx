@@ -1,5 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Settings, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform, Settings, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
@@ -12,13 +12,16 @@ import { UnderSplash } from './src/components/UnderSplash';
 import { LEVELS } from './src/game';
 import { ECONOMY } from './src/economy/config';
 import type { CosmeticCategory } from './src/economy/config';
+import { haptics } from './src/haptics/haptics';
 import { launch } from './src/launch/launch';
+import { BITE_PLAN } from './src/play/haptics';
 import { HORIZON_BELOW, PAGE_FILLS } from './src/play/pageArt';
 import { launchIndex, nextIndex, recordClear } from './src/play/progress';
 import type { Progress } from './src/play/progress';
 import { buyCosmetic, equipCosmetic } from './src/play/shop';
 import { parseStartFieldOrNull } from './src/play/startField';
 import { progressStore } from './src/save/progressFile';
+import { settingsStore } from './src/save/settingsFile';
 import { resolveLook } from './src/theme/cosmetics';
 import { InkFontContext } from './src/theme/inkFontContext';
 import { useInkFonts } from './src/theme/useInkFonts';
@@ -34,11 +37,11 @@ function readStartField(): number | null {
   return parseStartFieldOrNull(raw, LEVELS.length);
 }
 
-/** Loads the save once and applies the launch rule (`launchIndex`). Nothing is written here. */
+/** Loads the save and the settings once and applies the launch rule (`launchIndex`). Nothing is written here. */
 function initialState() {
   const { progress } = progressStore.load();
   const launch = launchIndex(progress, LEVELS, readStartField());
-  return { progress, index: launch.index, listOpen: launch.list };
+  return { progress, index: launch.index, listOpen: launch.list, hapticsOn: settingsStore.loadHaptics() };
 }
 
 /**
@@ -72,6 +75,7 @@ export default function App() {
   const [listOpen, setListOpen] = useState(initial.listOpen);
   const [openCount, setOpenCount] = useState(0);
   const [shopOpen, setShopOpen] = useState(false);
+  const [hapticsOn, setHapticsOn] = useState(initial.hapticsOn);
   // The paddock's distance from the top, reported by FieldScreen. The same on every field.
   const [paddockY, setPaddockY] = useState<number | null>(null);
 
@@ -123,6 +127,28 @@ export default function App() {
     progressStore.save(next);
   }, []);
 
+  // The saved choice holds from the first swipe.
+  useEffect(() => haptics.setEnabled(initial.hapticsOn), [initial.hapticsOn]);
+
+  // The latest choice, for the same reason as progressRef. The callback stays the
+  // same function, so the memo'd bar with the switch renders only when it changes.
+  const hapticsRef = useRef(initial.hapticsOn);
+  const onToggleHaptics = useCallback(() => {
+    const on = !hapticsRef.current;
+    hapticsRef.current = on;
+    settingsStore.saveHaptics(on);
+    haptics.setEnabled(on);
+    // One tap to show that it works.
+    if (on) haptics.play(BITE_PLAN);
+    setHapticsOn(on);
+  }, []);
+
+  // Nothing plays while the app is not in front, and nothing is made up for later.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => haptics.setForeground(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+
   const openField = useCallback((i: number) => {
     setIndex(i);
     setOpenCount((c) => c + 1);
@@ -169,6 +195,7 @@ export default function App() {
                   onHorizon={setPaddockY}
                   active={!listOpen}
                   look={look}
+                  haptics={haptics}
                 />
               </View>
               {listOpen ? (
@@ -179,6 +206,8 @@ export default function App() {
                   onBack={onBack}
                   onOpenShop={onOpenShop}
                   covered={shopOpen}
+                  hapticsOn={hapticsOn}
+                  onToggleHaptics={onToggleHaptics}
                   onReady={launch.screenReady}
                 />
               ) : null}

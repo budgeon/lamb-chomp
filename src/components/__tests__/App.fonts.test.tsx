@@ -43,6 +43,7 @@ jest.mock('react-native-safe-area-context', () =>
 
 // A fresh store per test: a store reads its file once and keeps the answer.
 const mockSave: { store: { load: jest.Mock } | null } = { store: null };
+jest.mock('../../save/settingsFile');
 jest.mock('../../save/progressFile', () => ({
   get progressStore() {
     return mockSave.store;

@@ -96,8 +96,8 @@ const SCREENS: Screen[] = [
   // The card, its badge and its two buttons.
   { name: 'the cleared card', element: field(CLEARED, noop), panels: 3 + 4 },
   { name: 'the last cleared card', element: field(CLEARED), panels: 3 + 3 },
-  // Back, the coin pill, 20 tiles and 10 badges.
-  { name: 'the field list', element: list, panels: 2 + 20 + 10, rules: 5 },
+  // Back, the coin pill, 20 tiles, 10 badges and the haptics switch; a line for each world and one above the switch.
+  { name: 'the field list', element: list, panels: 2 + 20 + 10 + 1, rules: 5 + 1 },
   // Back, the coins, three tabs, three rows and two actions; the equipped look has no button.
   { name: 'the Shop, rich', element: shop(99999), press: ['shop-item-skin-black'], panels: 2 + 3 + 3 + 2 },
   { name: 'the Shop, poor', element: shop(0), press: ['shop-tab-paddock'], panels: 2 + 3 + 3 + 2 },

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { BoardView } from '../play/boardView';
 import { FENCE } from '../play/layout';
-import type { Munch, Run } from '../play/session';
+import type { Blocked, Munch, Run } from '../play/session';
 import type { SheepPose } from '../play/sheepPose';
 import { STARTER_LOOK } from '../theme/cosmetics';
 import type { Look } from '../theme/cosmetics';
@@ -19,6 +19,8 @@ interface Props {
   onRunEnd: (runId: number) => void;
   /** The session's munch mark: the sheep that just ate munches. Default: none. */
   munch?: Munch | null;
+  /** The session's blocked mark: the sheep that could not move nudges. Default: none. */
+  blocked?: Blocked | null;
   /** VoiceOver `activate` on a two-sheep field's sheep: choose that sheep. */
   onSelect?: (i: number) => void;
   /** False once the field is failed or cleared: the selected sheep stops bobbing (A5). */
@@ -58,6 +60,7 @@ export function Board({
   run,
   onRunEnd,
   munch = null,
+  blocked = null,
   onSelect,
   playable = true,
   poses,
@@ -119,6 +122,7 @@ export function Board({
               run={run && run.sheep === s.i ? run : null}
               onRunEnd={onRunEnd}
               munch={munch && munch.sheep === s.i ? munch : null}
+              blocked={blocked}
               busy={run !== null}
               bob={s.selected && playable}
               onSelect={onSelect}

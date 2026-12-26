@@ -21,8 +21,9 @@ The order agreed in the planning session. Steps 2 and 3 are the foundation; the 
    - Done (22 Dec 2026): the three drawn fences, all the way round the paddock, and the dawn page behind the field screen. The owner still has to judge them on a phone.
    - Done (23 Dec 2026): the drawn lettering, buttons, field list, Shop and cleared card. The owner still has to judge them on a phone.
    - Done (23 Dec 2026): the drawn app icon and splash screen, the last run of the Ink and wash art. The owner checked both on an iPhone 17 Pro Max and found them good. The Android icons and splash have not been seen on a device.
-   - Done (23 Dec 2026): the tile pop. Grass shrinks and throws clippings as the sheep bites it, and a flowerbed is trampled when the sheep arrives. The owner still has to judge the feel on a phone.
-   - Still to come: haptics, sound.
+   - Done (23 Dec 2026): the tile pop. Grass shrinks and throws clippings as the sheep bites it, and a flowerbed is trampled when the sheep arrives. The owner tried it on 23 Dec 2026 and said "Feels good".
+   - Done (25 Dec 2026): haptics for each bite, a flowerbed, a cleared field and a blocked swipe, with a switch on the field list, and the nudge for a blocked swipe (D11). The owner tried them in the app on an iPhone on 25 Dec 2026 and said "feels good". They need a new native build and a store release.
+   - Still to come: sound.
 6. [ ] **Add a reason to return.** Stars and world progression first, then the coin economy and cosmetics shop (in v1 scope). A daily field after launch.
    - Done: stars, the shepherd's best badge and saved progress (D7); the field list grouped by world (D8).
    - Done (20 Dec 2026) for earned coins: the coin shop with catalogue v1 (3 free starters, 6 paid looks, 1450 coins, all reachable by play alone) and save v2 (D9).

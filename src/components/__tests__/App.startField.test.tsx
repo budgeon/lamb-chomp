@@ -31,6 +31,7 @@ jest.mock('react-native-safe-area-context', () =>
 );
 
 // No save: an in-memory store that starts empty. `expo-file-system` never loads.
+jest.mock('../../save/settingsFile');
 jest.mock('../../save/progressFile', () => {
   const { createProgressStore } = jest.requireActual('../../save/progressStore');
   return {

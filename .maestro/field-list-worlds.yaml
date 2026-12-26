@@ -69,7 +69,9 @@ tags:
     id: "field-tile-21"
     text: "Field 21, 3 of 3 stars, shepherd's best"
 - assertVisible: {id: "field-tile-22", text: "Field 22, not cleared", enabled: true}
-# AC16: all 20 World 2 tiles are on screen under the header (SE).
+# AC16: all 20 World 2 tiles are on screen under the header (SE). They only just fit
+# above the bar with the haptics switch, and Maestro cannot tell a tile behind that bar
+# from a visible one: check the last row in the screenshot.
 - assertVisible: {id: "field-tile-40"}
 # World 1 is scrolled away. Only tile 1 is checked: Maestro counts clipped
 # frames as visible, and once World 2's header is pinned it pushes World 1's

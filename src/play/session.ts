@@ -33,6 +33,12 @@
  * finishes, so the view can tell "finished" from "undone or restarted". Any
  * move, undo or restart clears it; a blocked swipe and a `select` keep it. It is
  * a mark, not a wait: `run` is already null, so swipes are applied at once.
+ *
+ * Blocked: a swipe that could not move its sheep leaves `blocked` behind when it is
+ * applied (at once, or at the end of the run for a buffered one), so the view can
+ * show it. Each one gets a new id from `nextBlockedId`, which is never reset. Any
+ * move, undo or restart clears the mark; `runEnd` and `select` keep it. Like
+ * `munch` it is a mark, not a wait, and it changes nothing else but `selected`.
  */
 import { isCleared, parseLevel, slide } from '../game';
 import type { Dir, Level, State } from '../game';
@@ -66,6 +72,16 @@ export interface Munch {
   bites: number;
 }
 
+/** The last applied swipe was blocked: its sheep nudges at the obstacle. */
+export interface Blocked {
+  /** Unique per session. */
+  id: number;
+  /** Sheep index (scan order) that was swiped. */
+  sheep: number;
+  /** Direction of the swipe. */
+  dir: Dir;
+}
+
 export interface Session {
   /** Committed state; single source of truth for rendering. */
   readonly game: State;
@@ -87,6 +103,10 @@ export interface Session {
   readonly movers: readonly number[];
   /** Set when a run that ate finishes on an unfinished field, until the next move, undo or restart. */
   readonly munch: Munch | null;
+  /** Set when a swipe is blocked, until the next move, undo or restart. */
+  readonly blocked: Blocked | null;
+  /** Next blocked id. Only ever grows; undo and restart never reset it. */
+  readonly nextBlockedId: number;
 }
 
 export type SessionAction =
@@ -109,6 +129,8 @@ export function initialSession(level: Level): Session {
     queuedSheep: null,
     movers: [],
     munch: null,
+    blocked: null,
+    nextBlockedId: 1,
   };
 }
 
@@ -131,12 +153,18 @@ function isOver(s: Session): boolean {
 
 /**
  * Apply a swipe to an idle session. The swiped sheep becomes the selected one,
- * also when it is blocked. Returns `s` itself when nothing changed (blocked and
- * already selected).
+ * also when it is blocked. A blocked swipe changes only that and the `blocked` mark.
  */
 function applySwipe(s: Session, sheep: number, dir: Dir): Session {
   const r = slide(s.game, sheep, dir);
-  if (!r.moved) return sheep === s.selected ? s : { ...s, selected: sheep };
+  if (!r.moved) {
+    return {
+      ...s,
+      selected: sheep,
+      blocked: { id: s.nextBlockedId, sheep, dir },
+      nextBlockedId: s.nextBlockedId + 1,
+    };
+  }
   const from = s.game.sheep[sheep];
   const to = r.state.sheep[sheep];
   return {
@@ -157,6 +185,8 @@ function applySwipe(s: Session, sheep: number, dir: Dir): Session {
     queuedSheep: null,
     movers: [...s.movers, sheep],
     munch: null,
+    blocked: null,
+    nextBlockedId: s.nextBlockedId,
   };
 }
 
@@ -176,6 +206,7 @@ function applyUndo(s: Session): Session {
     queuedSheep: null,
     movers: s.movers.slice(0, -1),
     munch: null,
+    blocked: null,
   };
 }
 
@@ -195,6 +226,7 @@ function applyRestart(s: Session): Session {
     queuedSheep: null,
     movers: [],
     munch: null,
+    blocked: null,
   };
 }
 

@@ -135,9 +135,14 @@ describe('selection: swipes (AC7, AC8)', () => {
     expect(t.nextRunId).toBe(s.nextRunId);
   });
 
-  it('a blocked swipe of the selected sheep returns the same session object', () => {
+  it('a blocked swipe of the selected sheep changes nothing but the blocked mark', () => {
     const s = sessionReducer(initialSession(FIELD6), select(1));
-    expect(sessionReducer(s, swipe(1, 'down'))).toBe(s);
+    const t = sessionReducer(s, swipe(1, 'down'));
+    expect(Object.keys(t).sort()).toEqual(Object.keys(s).sort());
+    // Everything except `blocked` and `nextBlockedId` is identical, by reference.
+    for (const key of Object.keys(s) as (keyof Session)[]) {
+      if (key !== 'blocked' && key !== 'nextBlockedId') expect(t[key]).toBe(s[key]);
+    }
   });
 });
 

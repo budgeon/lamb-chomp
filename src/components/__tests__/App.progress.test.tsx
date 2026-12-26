@@ -61,6 +61,7 @@ const mockFile: { text: string | null; writes: string[]; store: unknown } = {
   writes: [],
   store: null,
 };
+jest.mock('../../save/settingsFile');
 jest.mock('../../save/progressFile', () => ({
   get progressStore() {
     return mockFile.store;

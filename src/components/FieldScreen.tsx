@@ -6,6 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isCleared, starLimits } from '../game';
 import type { Level, State } from '../game';
+import { SILENT } from '../haptics/player';
+import type { Haptics } from '../haptics/player';
+import { useFieldHaptics } from '../haptics/useFieldHaptics';
 import { FingerTracker } from '../input/gesture';
 import { buildBoardView } from '../play/boardView';
 import { CONTROLS_GAP, CONTROLS_MAX } from '../play/columns';
@@ -61,6 +64,8 @@ interface Props {
   active?: boolean;
   /** Equipped cosmetics, passed to the board. Default: the starters. */
   look?: Look;
+  /** Plays the bites, a flowerbed, a clear and a blocked swipe. Default: silent. */
+  haptics?: Haptics;
 }
 
 /**
@@ -84,6 +89,7 @@ export function FieldScreen({
   onHorizon,
   active = true,
   look = STARTER_LOOK,
+  haptics = SILENT,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { width, scale, fontScale } = useWindowDimensions();
@@ -132,6 +138,12 @@ export function FieldScreen({
   const [finishedFor, setFinishedFor] = useState<State | null>(null);
   const celebrating = clearDone && !reduced && finishedFor !== session.game;
   const endCelebration = useCallback(() => setFinishedFor(session.game), [session.game]);
+  useFieldHaptics(haptics, session, { clearDone, reduced, active });
+  // A tap that ends the celebration before its haptic has played plays it now.
+  const onSkip = useCallback(() => {
+    haptics.skipWait();
+    endCelebration();
+  }, [haptics, endCelebration]);
   const showCard = clearDone && outcome !== null && !celebrating;
   const limits = starLimits(level.par);
   const cell = area ? cellSize(area.w, area.h, board.width, board.height) : 0;
@@ -315,6 +327,7 @@ export function FieldScreen({
               run={session.run}
               onRunEnd={onRunEnd}
               munch={session.munch}
+              blocked={session.blocked}
               onSelect={onSelect}
               playable={!session.game.failed && !cleared}
               poses={poses}
@@ -385,13 +398,14 @@ export function FieldScreen({
 
       {/* The skip layer, last so it is on top: during the celebration it takes
           every touch on the screen (paddock, Undo, Restart, Fields), and a tap
-          only ends the celebration. onPress fires on release, so the card mounts
-          after the finger has lifted. Not an accessibility element. */}
+          only ends the celebration (and brings its haptic forward). onPress fires on
+          release, so the card mounts after the finger has lifted. Not an
+          accessibility element. */}
       {celebrating ? (
         <Pressable
           testID="finish-skip"
           accessible={false}
-          onPress={endCelebration}
+          onPress={onSkip}
           style={StyleSheet.absoluteFill}
         />
       ) : null}

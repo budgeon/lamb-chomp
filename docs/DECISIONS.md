@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was decided, why, and what is still open.
 
+## D11. Haptics and the nudge
+
+- **Date:** 25 Dec 2026
+- **Status:** Patterns and movement chosen by the owner, who felt the haptics in a small tester app and watched the moving options. The answer was "crisp haptics and nudge". The owner raised nothing against the other recommendations, so they stand.
+- **Tried in the app:** the owner tried a Release build on an iPhone 17 Pro Max on 25 Dec 2026 and said "feels good". `expo-haptics` cannot get the hardware ready ahead of time, so the first tap after a quiet spell could come slightly late; the owner was asked to check for that and reported nothing.
+- **Decision:**
+  - **Haptics (H2, Crisp):** a light impact for each bite, two rigid impacts 110 ms apart for a blocked swipe, the error notification for a flowerbed, and the success notification for a cleared field, with the hop. Not chosen: H1, Gentle and H3, Hearty.
+  - **Blocked swipe (S2, Nudge):** the whole sheep leans 10% of a cell towards the obstacle and springs back, 51 ms out and 169 ms back. This replaces the head-shake planned from the prototype. Not chosen: S1, a head-shake, and S3, a smaller lean with a shake.
+  - **Reduce Motion:** nothing moves; a blocked swipe closes the sheep's eyes for 280 ms. Haptics still play, but at most one for each run, because the sheep and tiles change at once and a rhythm would trail behind.
+  - **Switch:** in a fixed bar at the bottom of the field list, on by default. The end of the list would be hard to find, and the top bar has no room on an iPhone SE. The bar takes about 54 pt from the list there.
+  - **Stored apart from the save:** the switch is kept in `settings.json`. `progress.json` stays at version 2, and a fault in the settings cannot harm a player's progress.
+  - **Android:** bites use the short clock tick, because a light impact there is a 50 ms buzz and quick bites would run together. Not tried on a device.
+- **Package:** `expo-haptics` 58.0.8 is a new direct dependency with native code.
+- **Release:** it needs a new native build and a store release. An over-the-air update cannot add it.
+
 ## D10. Final art style: Ink and wash
 
 - **Date:** 21 Dec 2026
@@ -65,7 +80,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
   - **Package:** `expo-splash-screen` 58.0.16 is a new direct dependency with native code.
   - **Release:** a changed icon or splash needs a new native build and a store release. An over-the-air update cannot change them.
   - **Export:** `npm run art:icon` writes 8 pictures to `assets/icon/`, one scale each, with the same kind of checks as the tiles.
-- **Settled with the tile pop (23 Dec 2026).** The owner chose the look from three moving mock-ups and approved the spec. How it feels still has to be judged on a phone.
+- **Settled with the tile pop (23 Dec 2026).** The owner chose the look from three moving mock-ups and approved the spec. The owner tried it on 23 Dec 2026 and said "Feels good".
   - **Look:** C, With clippings. The old grass shrinks away over the new picture, and four small clippings hop up and fall.
   - **Not chosen:** A, Soil pop (the new picture grows into place) and B, Grass shrinks (C without the clippings).
   - **Moment:** tiles used to change at the swipe. They now change as the sheep bites them, in step with the head dips.

@@ -47,6 +47,7 @@ jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 
 // A fresh store and a fresh launch per test: each does its work once.
 const mockSave: { store: unknown } = { store: null };
+jest.mock('../../save/settingsFile');
 jest.mock('../../save/progressFile', () => ({
   get progressStore() {
     return mockSave.store;
