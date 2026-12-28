@@ -5,7 +5,8 @@ Newest first. Each entry says what was decided, why, and what is still open.
 ## D12. Sound effects
 
 - **Date:** 27 Dec 2026
-- **Status:** The sounds, the switch's place and silent mode were chosen by the owner, who heard three sets of sounds first. The finished feature has not been tried on a phone yet. Both phone tests below used a small separate app, Sound Test.
+- **Status:** The sounds, the switch's place and silent mode were chosen by the owner, who heard three sets of sounds first. After the phone tests below, the owner also agreed to ship with `react-native-audio-api`. Both of those tests used a small separate app, Sound Test.
+- **Tried in the app:** the owner tried a Release build on an iPhone 17 Pro Max on 27 Dec 2026 and said "all good". The list they were given covered the four sounds, the switch, silent mode, music from another app, leaving and returning ten times, Siri or a call, and headphones or Bluetooth if at hand. They gave one answer for the whole list, not a result for each point.
 - **Decision:**
   - **Sounds (Recorded):** cucumber crunches for the bites, footsteps on stone for a blocked swipe and on sand for a flowerbed, and a sheep's baa for a cleared field. Not chosen: Script (every sound made by a program) and Mixed (recorded crunches with made or part-made sounds for the rest). All the recordings are CC0; their origins are in `docs/sound/README.md`.
   - **Same moments as haptics.** Both take their times from `src/play/haptics.ts`. With Reduce Motion there is at most one sound for each run.
@@ -31,7 +32,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
     - The bite that proves the switch may come up to 300 ms late while the engine starts.
     - Going to the background stops the sound at once, without a fade, so it could click.
     - If iOS never reports that an interruption is over, sound stays off until the next return to the app or use of the switch.
-  - **Not settled by the tests:** the log shows no interruption, so a call or Siri is unproved. Silent mode, other apps' music and headphones have no recorded result of their own.
+  - **Not measured:** interruptions (a call or Siri), silent mode, other apps' music and headphones have no measured result, only the owner's overall answer above.
 - **What it costs:**
   - **Not an Expo package.** It is pinned to an exact version, and `expo install --check` does not cover it. Check its React Native support at every SDK upgrade.
   - **Its plugin turns on background audio and an Android foreground service by default.** Our `app.json` entry must keep both off.
