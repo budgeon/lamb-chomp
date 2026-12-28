@@ -44,4 +44,6 @@ export const settingsProbe = {
 export const settingsStore: SettingsStore = {
   loadHaptics: () => store.loadHaptics(),
   saveHaptics: (on) => store.saveHaptics(on),
+  loadSound: () => store.loadSound(),
+  saveSound: (on) => store.saveSound(on),
 };

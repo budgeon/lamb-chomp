@@ -2,16 +2,17 @@
 /**
  * Purity guards (AC17, AC20). The play modules in `src/play`, the input
  * logic in `src/input` (finger tracking and swipe classification), the rules
- * in `src/game`, the save logic in `src/save` (`progressStore.ts`, `settingsStore.ts`)
- * and the haptics player (`src/haptics/player.ts`) stay plain
+ * in `src/game`, the save logic in `src/save` (`progressStore.ts`, `settingsStore.ts`),
+ * the haptics player (`src/haptics/player.ts`) and the sound player and voices
+ * (`src/sound/player.ts`, `voices.ts`) stay plain
  * TypeScript: no React, React Native or Expo imports, and no timers in
  * `src/play` or `src/input`. Timing belongs to the components (Reanimated),
  * not the reducer or the gesture logic.
  *
  * Every non-test file under `src/play`, `src/input` and `src/game` is
  * scanned, so a new module is covered without editing this test. `expo-file-system` may only be
- * imported under `src/save/` (the save adapter, `progressFile.ts`), and `expo-haptics` only by
- * `src/haptics/device.ts`.
+ * imported under `src/save/` (the save adapter, `progressFile.ts`), `expo-haptics` only by
+ * `src/haptics/device.ts`, and `react-native-audio-api` only by `src/sound/device.ts`.
  *
  * Read-only: this reads source text and adds no test to `src/game`.
  */
@@ -28,6 +29,9 @@ const PROGRESS_STORE = path.join(SAVE_DIR, 'progressStore.ts');
 const SETTINGS_STORE = path.join(SAVE_DIR, 'settingsStore.ts');
 const HAPTICS_PLAYER = path.join(SRC_DIR, 'haptics', 'player.ts');
 const HAPTICS_DEVICE = path.join(SRC_DIR, 'haptics', 'device.ts');
+const SOUND_PLAYER = path.join(SRC_DIR, 'sound', 'player.ts');
+const SOUND_VOICES = path.join(SRC_DIR, 'sound', 'voices.ts');
+const SOUND_DEVICE = path.join(SRC_DIR, 'sound', 'device.ts');
 
 /** `.ts`/`.tsx` files under `dir`, recursively. With `skipTests`, skips `__tests__`, `__testutils__` and other `__` folders. */
 function sourceFiles(dir: string, skipTests: boolean): string[] {
@@ -61,6 +65,7 @@ const FORBIDDEN_IMPORT = [/^react($|-native|\/)/, /^react-native-/, /^expo($|-|\
 const TIMERS = /\b(setTimeout|setInterval|requestAnimationFrame)\b/;
 const FILE_SYSTEM = /^expo-file-system($|\/)/;
 const HAPTICS = /^expo-haptics($|\/)/;
+const AUDIO = /^react-native-audio-api($|\/)/;
 
 const rel = (f: string) => path.relative(ROOT, f);
 const base = (f: string) => path.basename(f).replace(/\.tsx?$/, '');
@@ -81,9 +86,9 @@ describe('purity (AC17, AC20)', () => {
     expect(fs.existsSync(PROGRESS_STORE)).toBe(true);
   });
 
-  it('play modules, src/input, src/game, the save stores and the haptics player import no React, React Native or Expo; play and input modules use no timers', () => {
+  it('play modules, src/input, src/game, the save stores, the haptics player, the sound player and voices import no React, React Native or Expo; play and input modules use no timers', () => {
     const badImports: string[] = [];
-    for (const f of [...play, ...input, ...game, PROGRESS_STORE, SETTINGS_STORE, HAPTICS_PLAYER]) {
+    for (const f of [...play, ...input, ...game, PROGRESS_STORE, SETTINGS_STORE, HAPTICS_PLAYER, SOUND_PLAYER, SOUND_VOICES]) {
       for (const spec of specifiers(fs.readFileSync(f, 'utf8'))) {
         if (FORBIDDEN_IMPORT.some((re) => re.test(spec))) badImports.push(`${rel(f)}: '${spec}'`);
       }
@@ -119,5 +124,13 @@ describe('purity (AC17, AC20)', () => {
       specifiers(fs.readFileSync(f, 'utf8')).some((spec) => HAPTICS.test(spec)),
     );
     expect(hits).toEqual([HAPTICS_DEVICE]);
+  });
+
+  it('react-native-audio-api is imported only by src/sound/device.ts (sound spec, AC20)', () => {
+    const candidates = [...sourceFiles(SRC_DIR, true), path.join(ROOT, 'App.tsx'), path.join(ROOT, 'index.ts')];
+    const hits = candidates.filter((f) =>
+      specifiers(fs.readFileSync(f, 'utf8')).some((spec) => AUDIO.test(spec)),
+    );
+    expect(hits).toEqual([SOUND_DEVICE]);
   });
 });

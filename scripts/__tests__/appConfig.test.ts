@@ -1,7 +1,8 @@
 /// <reference types="jest" />
 /**
  * `app.json` points at the exported icons and splash picture, and the splash looks
- * the way it was approved (icon run: AC6, AC13, AC14, AC15).
+ * the way it was approved (icon run: AC6, AC13, AC14, AC15). The audio package is
+ * pinned and asks for no permission (sound run: AC19).
  */
 import { existsSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
@@ -104,5 +105,36 @@ describe('the splash screen (AC6, AC7, AC13)', () => {
   it('is always light: a dark splash would make iOS switch the whole app', () => {
     expect([splash.dark, splash.ios?.dark, splash.android?.dark]).toEqual([undefined, undefined, undefined]);
     expect(expo.userInterfaceStyle).toBe('light');
+  });
+});
+
+describe('the audio package (sound run: AC19)', () => {
+  const AUDIO = 'react-native-audio-api';
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>;
+    [AUDIO]?: unknown;
+  };
+
+  it('is set up once, with background sound, permissions and extra decoders off: the first is on by default', () => {
+    expect(expo.plugins.filter((plugin) => [plugin].flat()[0] === AUDIO)).toEqual([
+      [
+        AUDIO,
+        {
+          iosBackgroundMode: false,
+          androidPermissions: [],
+          androidForegroundService: false,
+          enableFFmpeg: false,
+          disableStaticExternalLibs: true,
+        },
+      ],
+    ]);
+  });
+
+  it('is pinned to the version tested on the phone', () => {
+    expect(pkg.dependencies[AUDIO]).toBe('1.0.3');
+  });
+
+  it('has the same build options in package.json, where the native builds read them', () => {
+    expect(pkg[AUDIO]).toEqual({ enableFFmpeg: false, disableStaticExternalLibs: true });
   });
 });

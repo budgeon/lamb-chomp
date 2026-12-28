@@ -2,6 +2,49 @@
 
 Newest first. Each entry says what was decided, why, and what is still open.
 
+## D12. Sound effects
+
+- **Date:** 27 Dec 2026
+- **Status:** The sounds, the switch's place and silent mode were chosen by the owner, who heard three sets of sounds first. The finished feature has not been tried on a phone yet. Both phone tests below used a small separate app, Sound Test.
+- **Decision:**
+  - **Sounds (Recorded):** cucumber crunches for the bites, footsteps on stone for a blocked swipe and on sand for a flowerbed, and a sheep's baa for a cleared field. Not chosen: Script (every sound made by a program) and Mixed (recorded crunches with made or part-made sounds for the rest). All the recordings are CC0; their origins are in `docs/sound/README.md`.
+  - **Same moments as haptics.** Both take their times from `src/play/haptics.ts`. With Reduce Motion there is at most one sound for each run.
+  - **Switch (layout A):** Sound sits beside Haptics in the bar under the field list, so the bar gets no higher. It is on by default. Not chosen: two rows, and a Settings button that opens a panel.
+  - **Silent mode mutes the game.** The cost: someone who always keeps the phone silent hears nothing while the switch says `Sound: On`.
+  - **Other apps' music keeps playing**, at its own volume. The game's audio is set to mix with it.
+  - **Stored in `settings.json`**, which stays at version 1. The new `sound` key is optional, no code reads the version, and the haptics version keeps keys it does not know, so a higher number would do nothing. `progress.json` does not change.
+  - **Part 1 of #69 is fixed here,** because the fault could now lose two choices. If the app was closed in the middle of a save, only `settings.json.tmp` could be left, and the next launch ignored it. It is now used when `settings.json` is missing. #69 stays open for part 2.
+- **Package:** `react-native-audio-api` 1.0.3 is a new direct dependency with native code. Expo's own `expo-audio` was tested first, on the owner's iPhone. Both tests were measured from a screen recording:
+
+  | | `expo-audio` 58.0.12 | `react-native-audio-api` 1.0.3 |
+  |---|---|---|
+  | Bites found | 73 of 104 | 99 of 99 |
+  | Gap between bites (planned 70 ms, limit 50 to 90) | 43 to 256 ms; 31 of 44 outside the limit | 70.0 ms; 0 of 86 outside |
+  | Sound against its square on the screen | 229 ms after, in the pre-mixed control run | 15 to 36 ms before |
+  | The owner, by ear | "all fine", and later "seems like sound is landing fine" | "everything seems good" |
+
+  - **Why not `expo-audio`:** it sounded fine to the owner, but the recording missed the limits. Not finding a bite does not prove it was silent. But a pre-mixed control run in the same recording had all 8 bites, exactly 70 ms apart. The owner was shown this and chose to test the other library.
+  - **Why the new one is steady:** `expo-audio` was asked for each bite by a JavaScript timer, and each start then took a varying time. The new library keeps the sounds in memory and gets a whole run at once, with exact times on the audio clock.
+  - **How the engine is run:** it runs only with sound on and the app in front. It starts at launch, on each return from the background, after an interruption and when the switch is turned on. If it fails, the app tries once more, then waits for the next return or the switch.
+  - **Small exceptions:**
+    - A sound within 12 ms of its start is not dropped: a bite plays, anything else may start and then fade.
+    - The bite that proves the switch may come up to 300 ms late while the engine starts.
+    - Going to the background stops the sound at once, without a fade, so it could click.
+    - If iOS never reports that an interruption is over, sound stays off until the next return to the app or use of the switch.
+  - **Not settled by the tests:** the log shows no interruption, so a call or Siri is unproved. Silent mode, other apps' music and headphones have no recorded result of their own.
+- **What it costs:**
+  - **Not an Expo package.** It is pinned to an exact version, and `expo install --check` does not cover it. Check its React Native support at every SDK upgrade.
+  - **Its plugin turns on background audio and an Android foreground service by default.** Our `app.json` entry must keep both off.
+  - **Open issues in the library** (27 Dec 2026):
+    - #1238: iOS can raise an error when the engine starts that the app cannot catch, and the app closes. Reported on 0.13.2. The maintainer could not reproduce it on newer code, and it was not seen in our tests. A crash at launch could repeat and keep the player from the switch, so one sighting means stopping to ask the owner about a small native patch.
+    - #1547: during an interruption such as a call, two threads may use the same queue. Found by reading the code; no crash is reported.
+    - #1209: sound can stay off after the audio output changes, for example with Bluetooth. Reported while recording with the phone locked.
+  - **Battery is not measured.** The engine runs while the game is open with sound on, even when nothing sounds.
+  - **Bluetooth headphones add their own delay.** The app can make up only about 34 ms of it before a run's first bite.
+  - **Apple's upload check** may ask for a microphone message, because the library contains recording code. Not known until the first upload.
+- **Android:** not built or tried with this library. The app watches for interruptions on iOS only, because on Android asking for them would stop the player's music.
+- **Release:** it needs a new native build and a store release. An over-the-air update cannot add it.
+
 ## D11. Haptics and the nudge
 
 - **Date:** 25 Dec 2026

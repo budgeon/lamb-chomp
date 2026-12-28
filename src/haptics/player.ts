@@ -22,9 +22,10 @@ export interface HapticClock {
   clear(handle: unknown): void;
 }
 
-export interface Haptics {
+/** The sound player (`src/sound/player.ts`) has the same calls, so the kind is open (`K`). */
+export interface Haptics<K = PulseKind> {
   /** Replaces what is pending; an empty plan just clears it. */
-  play(plan: Plan): void;
+  play(plan: Plan<K>): void;
   /** Drops everything pending. */
   stop(): void;
   /** A run ended: drops the bites still ahead and keeps a flowerbed pattern. */
@@ -145,8 +146,8 @@ export function createHaptics(device: HapticDevice, clock: HapticClock): Haptics
   };
 }
 
-/** Plays nothing. */
-export const SILENT: Haptics = {
+/** Plays nothing, whatever it is asked. */
+export const SILENT: Haptics<unknown> = {
   play() {},
   stop() {},
   dropBites() {},

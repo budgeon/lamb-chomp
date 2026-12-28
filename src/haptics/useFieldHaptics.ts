@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { isCleared } from '../game';
 import type { State } from '../game';
-import { BLOCKED_PLAN, clearPlan, runPlan } from '../play/haptics';
+import type { Plans } from '../play/haptics';
 import type { Session } from '../play/session';
 import type { Haptics } from './player';
 
@@ -29,7 +29,8 @@ interface Seen {
 }
 
 /**
- * Starts and stops one field's haptics. One effect compares each committed session
+ * Starts and stops one field's haptics, or its sounds: `plans` says what each event
+ * plays, and must be the same object on every render. One effect compares each committed session
  * with the last one it saw, so nothing plays twice when the screen renders again or
  * the reducer runs again. What a field already shows when it mounts plays nothing.
  *
@@ -37,7 +38,12 @@ interface Seen {
  * effect, which React may only run after the next press, so a `stop()` in the button
  * could come too early.
  */
-export function useFieldHaptics(haptics: Haptics, session: Session, { clearDone, reduced, active }: At): void {
+export function useFieldHaptics<K>(
+  haptics: Haptics<K>,
+  plans: Plans<K>,
+  session: Session,
+  { clearDone, reduced, active }: At,
+): void {
   const lastSeen = useRef<Seen | null>(null);
 
   useEffect(() => {
@@ -59,7 +65,7 @@ export function useFieldHaptics(haptics: Haptics, session: Session, { clearDone,
     }
 
     if (run !== null && run.id > seen.runId) {
-      haptics.play(runPlan(run, game.failed ? 'failed' : isCleared(game) ? 'cleared' : 'open', reduced));
+      haptics.play(plans.run(run, game.failed ? 'failed' : isCleared(game) ? 'cleared' : 'open', reduced));
     } else if (game !== seen.game) {
       // Undo or restart.
       haptics.stop();
@@ -67,9 +73,9 @@ export function useFieldHaptics(haptics: Haptics, session: Session, { clearDone,
       // A resize ends a run early: its other bites are never eaten on screen.
       haptics.dropBites();
     }
-    if (blocked !== null && blocked.id > seen.blockedId) haptics.play(BLOCKED_PLAN);
-    if (clearDone && game !== seen.cleared) haptics.play(clearPlan(reduced));
-  }, [haptics, session, clearDone, reduced, active]);
+    if (blocked !== null && blocked.id > seen.blockedId) haptics.play(plans.blocked);
+    if (clearDone && game !== seen.cleared) haptics.play(plans.clear(reduced));
+  }, [haptics, plans, session, clearDone, reduced, active]);
 
   // Another field opened.
   useEffect(() => () => haptics.stop(), [haptics]);

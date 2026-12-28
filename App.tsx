@@ -19,9 +19,12 @@ import { HORIZON_BELOW, PAGE_FILLS } from './src/play/pageArt';
 import { launchIndex, nextIndex, recordClear } from './src/play/progress';
 import type { Progress } from './src/play/progress';
 import { buyCosmetic, equipCosmetic } from './src/play/shop';
+import { SOUND_PLANS } from './src/play/sound';
 import { parseStartFieldOrNull } from './src/play/startField';
 import { progressStore } from './src/save/progressFile';
 import { settingsStore } from './src/save/settingsFile';
+// Keep it a plain import at the top: a missing audio module must be found while the app starts (`device.ts`).
+import { sounds } from './src/sound/sounds';
 import { resolveLook } from './src/theme/cosmetics';
 import { InkFontContext } from './src/theme/inkFontContext';
 import { useInkFonts } from './src/theme/useInkFonts';
@@ -41,7 +44,13 @@ function readStartField(): number | null {
 function initialState() {
   const { progress } = progressStore.load();
   const launch = launchIndex(progress, LEVELS, readStartField());
-  return { progress, index: launch.index, listOpen: launch.list, hapticsOn: settingsStore.loadHaptics() };
+  return {
+    progress,
+    index: launch.index,
+    listOpen: launch.list,
+    hapticsOn: settingsStore.loadHaptics(),
+    soundOn: settingsStore.loadSound(),
+  };
 }
 
 /**
@@ -76,6 +85,7 @@ export default function App() {
   const [openCount, setOpenCount] = useState(0);
   const [shopOpen, setShopOpen] = useState(false);
   const [hapticsOn, setHapticsOn] = useState(initial.hapticsOn);
+  const [soundOn, setSoundOn] = useState(initial.soundOn);
   // The paddock's distance from the top, reported by FieldScreen. The same on every field.
   const [paddockY, setPaddockY] = useState<number | null>(null);
 
@@ -127,8 +137,9 @@ export default function App() {
     progressStore.save(next);
   }, []);
 
-  // The saved choice holds from the first swipe.
+  // The saved choices hold from the first swipe. The audio engine starts here, and only when sound is on.
   useEffect(() => haptics.setEnabled(initial.hapticsOn), [initial.hapticsOn]);
+  useEffect(() => sounds.setEnabled(initial.soundOn), [initial.soundOn]);
 
   // The latest choice, for the same reason as progressRef. The callback stays the
   // same function, so the memo'd bar with the switch renders only when it changes.
@@ -143,9 +154,23 @@ export default function App() {
     setHapticsOn(on);
   }, []);
 
+  const soundRef = useRef(initial.soundOn);
+  const onToggleSound = useCallback(() => {
+    const on = !soundRef.current;
+    soundRef.current = on;
+    settingsStore.saveSound(on);
+    sounds.setEnabled(on);
+    // One bite to show that it works.
+    if (on) sounds.play(SOUND_PLANS.bite);
+    setSoundOn(on);
+  }, []);
+
   // Nothing plays while the app is not in front, and nothing is made up for later.
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => haptics.setForeground(state === 'active'));
+    const subscription = AppState.addEventListener('change', (state) => {
+      haptics.setForeground(state === 'active');
+      sounds.setForeground(state === 'active');
+    });
     return () => subscription.remove();
   }, []);
 
@@ -196,6 +221,7 @@ export default function App() {
                   active={!listOpen}
                   look={look}
                   haptics={haptics}
+                  sounds={sounds}
                 />
               </View>
               {listOpen ? (
@@ -206,6 +232,8 @@ export default function App() {
                   onBack={onBack}
                   onOpenShop={onOpenShop}
                   covered={shopOpen}
+                  soundOn={soundOn}
+                  onToggleSound={onToggleSound}
                   hapticsOn={hapticsOn}
                   onToggleHaptics={onToggleHaptics}
                   onReady={launch.screenReady}

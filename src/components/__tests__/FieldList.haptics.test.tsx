@@ -119,7 +119,8 @@ describe('the bar (AC18)', () => {
       const baseline = button.height / 2 - (natural * size) / 2 + ascent * size;
       expect(baseline - ink.top).toBeGreaterThanOrEqual(y);
       expect(baseline - ink.bottom).toBeLessThanOrEqual(button.height - y);
-      expect(button.left + button.width / 2).toBeCloseTo(width / 2);
+      // The pair with the sound switch stands in the middle.
+      expect((at(byTestID(root, 'sound-switch')).left + button.left + button.width) / 2).toBeCloseTo(width / 2);
       expect(button.left).toBeGreaterThanOrEqual(16);
 
       // The list ends where the bar starts, and the bar where the window ends.
