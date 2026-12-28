@@ -31,7 +31,7 @@ const FILES: Record<SoundFile, number> = {
 
 /** A single sound that waited for the engine may be this late: the bite that proves the switch. */
 const ALONE_LATE_MS = 300;
-/** The engine failed by itself: tried once more after this long. */
+/** The engine failed by itself or its start was refused: tried once more after this long. */
 const RETRY_MS = 500;
 
 const NO_SOUND: SoundDevice = {
@@ -80,13 +80,17 @@ function createDevice({ AudioContext, AudioManager }: typeof AudioApi): SoundDev
   let starting = false;
   /** Asked to start while starting. */
   let again = false;
-  /** The engine failed or was interrupted since the last start began. */
+  /** The engine failed, was refused or was interrupted since the last start began. */
   let broken = false;
+  /** An interruption began, and neither its end nor a good start came since. */
+  let interrupted = false;
   /** `resume` was called and no `suspend` since. */
   let started = false;
   /** Sounds may be planned. The context's own state still says `running` in an interruption. */
   let ready = false;
+  /** One retry for each `wake`, whatever failed. */
   let mayRetry = true;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** The newest batch asked for while the engine starts. */
   let held: readonly Cue[] | null = null;
 
@@ -101,26 +105,44 @@ function createDevice({ AudioContext, AudioManager }: typeof AudioApi): SoundDev
   }
 
   async function run() {
+    let refused: boolean;
     try {
       await loaded;
+      // `again` comes from outside, or once from the retry, so refusals alone cannot loop.
       do {
-        again = broken = false;
+        clearTimeout(retryTimer);
+        again = broken = refused = false;
         if (target !== 'run') return;
-        await AudioManager.setAudioSessionActivity(true);
-        if (target !== 'run') return;
-        started = true;
-        await ctx.resume();
+        try {
+          await AudioManager.setAudioSessionActivity(true);
+          if (target !== 'run') return;
+          started = true;
+          await ctx.resume();
+        } catch {
+          // Already broken: the end of the interruption, or `onerror`, sees to the next start.
+          refused = !broken;
+          broken = true;
+        }
       } while (broken && again);
-      if (target !== 'run' || broken) return;
+      if (refused) retry();
+      if (broken) return;
+      interrupted = false;
+      if (target !== 'run') return;
       ready = true;
       const cues = held;
       if (cues) plan(cues, cues.length === 1 ? ALONE_LATE_MS : LATE_MS);
-    } catch {
-      // Silent until the next start.
     } finally {
       starting = false;
       held = null;
     }
+  }
+
+  function retry() {
+    if (!mayRetry) return;
+    mayRetry = false;
+    retryTimer = setTimeout(() => {
+      if (target === 'run') start();
+    }, RETRY_MS);
   }
 
   function stop(afterMs: number) {
@@ -133,6 +155,9 @@ function createDevice({ AudioContext, AudioManager }: typeof AudioApi): SoundDev
         if (afterMs > 0) await pause(afterMs);
         if (target !== 'stop') return;
         quietly(voices.halt);
+        // The library would not stop it now, but would believe it had: when it starts the engine
+        // again at the end of the interruption, no `suspend` would work. So it is stopped then.
+        if (interrupted) return;
         await ctx.suspend();
         started = false;
       } catch {
@@ -158,11 +183,7 @@ function createDevice({ AudioContext, AudioManager }: typeof AudioApi): SoundDev
   quietly(() => {
     ctx.onerror = () => {
       onBroken();
-      if (!mayRetry) return;
-      mayRetry = false;
-      setTimeout(() => {
-        if (target === 'run') start();
-      }, RETRY_MS);
+      retry();
     };
   });
   // Not on Android, where this call takes the audio focus and so stops the player's music.
@@ -170,8 +191,13 @@ function createDevice({ AudioContext, AudioManager }: typeof AudioApi): SoundDev
     quietly(() => {
       AudioManager.observeAudioInterruptions(true);
       AudioManager.addSystemEventListener('interruption', ({ type }) => {
-        if (type === 'began') onBroken();
-        else if (target === 'run') start();
+        interrupted = type === 'began';
+        if (interrupted) {
+          clearTimeout(retryTimer);
+          onBroken();
+        } else if (target === 'run') start();
+        // The library has started the engine again by itself.
+        else if (target === 'stop') stop(0);
       });
     });
   }

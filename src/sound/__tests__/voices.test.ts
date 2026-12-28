@@ -8,7 +8,7 @@
  */
 import * as fc from 'fast-check';
 
-import { SILENCE_MS, SOUND_PLANS } from '../../play/sound';
+import { SOUND_PLANS } from '../../play/sound';
 import type { SoundKind } from '../../play/sound';
 import { createFakeContext, fakeBuffers, sounding } from '../__testutils__/fakeContext';
 import type { FakeContext } from '../__testutils__/fakeContext';
@@ -16,6 +16,9 @@ import { createSounds } from '../player';
 import type { Cue, SoundDevice } from '../player';
 import { FADE_MS, createVoices } from '../voices';
 import type { Voices } from '../voices';
+
+/** A stopped sound is silent within this many ms. */
+const SILENCE_MS = 100;
 
 let ctx: FakeContext;
 let voices: Voices;

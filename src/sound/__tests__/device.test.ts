@@ -56,6 +56,12 @@ let slow: Partial<Record<Step, number>>;
 let fail: Partial<Record<Step, () => unknown>>;
 let interruption: ((event: { type: 'began' | 'ended' }) => void) | null;
 let start: number;
+/**
+ * The phone's engine, as in the library's iOS source: `suspend` does nothing to an engine that an
+ * interruption stopped, but is remembered, so the next one does nothing either. When the
+ * interruption ends, the library starts the engine again by itself.
+ */
+let engineState: { runs: boolean; interrupted: boolean; recorded: 'running' | 'suspended' };
 /** Starts of a source while the engine did not run: each could start the engine by itself. */
 let unsafeStarts: number;
 
@@ -70,7 +76,7 @@ function library() {
     return fail[step]?.();
   };
   const later = async (step: Step, name?: string) => {
-    call(step, name);
+    await call(step, name);
     if (slow[step]) await wait(slow[step]);
   };
   class AudioContext {
@@ -97,10 +103,13 @@ function library() {
         },
         resume: async () => {
           await later('resume');
+          engineState = { runs: true, interrupted: false, recorded: 'running' };
           ctx.state = 'running';
         },
         suspend: async () => {
           await later('suspend');
+          if (engineState.runs && engineState.recorded === 'running') engineState.runs = false;
+          engineState.recorded = 'suspended';
           ctx.state = 'suspended';
         },
       });
@@ -137,6 +146,28 @@ function load(): SoundDevice {
 const now = () => performance.now() - start;
 const pass = (ms: number) => jest.advanceTimersByTimeAsync(ms);
 const appState = (state: string) => mockPhone.appState.forEach((fn) => fn(state));
+const began = () => {
+  if (engineState.runs) Object.assign(engineState, { runs: false, interrupted: true });
+  interruption!({ type: 'began' });
+};
+const ended = () => {
+  if (engineState.interrupted) Object.assign(engineState, { runs: true, interrupted: false });
+  interruption!({ type: 'ended' });
+};
+/** A call that is refused the first `times` times. */
+const refuse = (step: Step, times = Infinity) => {
+  let left = times;
+  // A rejection that takes as long as `slow` says, as the phone's does.
+  fail[step] = () => {
+    if (left <= 0) return;
+    left -= 1;
+    const ms = slow[step];
+    if (!ms) throw new Error(`refused ${step}`);
+    return wait(ms).then(() => {
+      throw new Error(`refused ${step}`);
+    });
+  };
+};
 const cue = (inMs: number, kind: Cue['kind'] = 'bite'): Cue => ({ kind, bite: kind === 'bite', due: performance.now() + inMs });
 const engine = () => log.filter((call) => /^(session|resume|suspend)/.test(call));
 const played = () => sounding(ctx).map((s) => [Math.round(s.when), s.buffer!.file]);
@@ -159,6 +190,7 @@ beforeEach(() => {
   fail = {};
   interruption = null;
   options = undefined;
+  engineState = { runs: false, interrupted: false, recorded: 'suspended' };
   unsafeStarts = 0;
   rejections.length = 0;
   process.on('unhandledRejection', onRejection);
@@ -336,6 +368,16 @@ describe('few starts, one at a time (#1238)', () => {
   });
 });
 
+it('turned off, on and off again: one stop and no start', async () => {
+  const device = await awake();
+  device.sleep();
+  device.wake();
+  device.sleep();
+  await pass(1000);
+  expect(log).toEqual(['suspend']);
+  expect(engineState.runs).toBe(false);
+});
+
 describe('leaving and coming back (AC7)', () => {
   it('sleep fades first and then stops the engine, once', async () => {
     const device = await awake();
@@ -393,21 +435,63 @@ describe('leaving and coming back (AC7)', () => {
   });
 
   it.each([
-    ['the app away', (device: SoundDevice) => device.cut()],
-    ['the app in the background', () => appState('background')],
-    ['sound off', (device: SoundDevice) => device.sleep()],
-  ])('an interruption that ends with %s starts nothing', async (_, leave) => {
+    // Inactive: the engine runs on, as it does without an interruption.
+    ['the app inactive', (device: SoundDevice) => device.cut(), []],
+    ['the app in the background', () => appState('background'), ['suspend']],
+    ['sound off', (device: SoundDevice) => device.sleep(), ['suspend']],
+  ])('an interruption that ends with %s starts nothing, and an engine not wanted is stopped', async (_, leave, stops) => {
     const device = await awake();
-    interruption!({ type: 'began' });
+    began();
     leave(device);
     await pass(1000);
     log = [];
-    interruption!({ type: 'ended' });
+    ended();
     await pass(1000);
-    expect(log).toEqual([]);
+    expect(log).toEqual(stops);
+    expect(engineState.runs).toBe(stops.length === 0);
+    device.wake();
+    await pass(0);
+    expect(log).toEqual([...stops, 'session true', 'resume']);
+    expect(engineState.runs).toBe(true);
+  });
+
+  it('an interruption whose end is never reported: a return starts the engine, and sound off stops it', async () => {
+    const device = await awake();
+    began();
+    device.cut();
     device.wake();
     await pass(0);
     expect(log).toEqual(['session true', 'resume']);
+    device.sleep();
+    await pass(1000);
+    expect(log).toEqual(['session true', 'resume', 'suspend']);
+    expect(engineState.runs).toBe(false);
+  });
+
+  it('inactive while an interruption ends, then background: the engine stops', async () => {
+    const device = await awake();
+    began();
+    device.cut();
+    ended();
+    appState('background');
+    await pass(0);
+    expect(engineState.runs).toBe(false);
+  });
+
+  it('sound off, on again in the interruption and refused, then off: stopped when it ends', async () => {
+    const device = await awake();
+    refuse('session');
+    began();
+    device.sleep();
+    await pass(100);
+    device.wake();
+    await pass(100);
+    device.sleep();
+    await pass(1000);
+    ended();
+    await pass(1000);
+    expect(log).toEqual(['session true', 'suspend']);
+    expect(engineState.runs).toBe(false);
   });
 
   it('an interruption during a start: started again when it ends', async () => {
@@ -450,6 +534,123 @@ describe('the engine fails by itself', () => {
     device.sleep();
     await pass(10000);
     expect(log).not.toContain('resume');
+  });
+});
+
+describe.each(['session', 'resume'] as const)('a start is refused by %s', (step) => {
+  /** What one start asks of the library. */
+  const START = { session: ['session true'], resume: ['session true', 'resume'] }[step];
+
+  /** Loaded, with a start under way that will be refused after 100 ms. */
+  function refusedStart(times?: number) {
+    slow[step] = 100;
+    refuse(step, times);
+    const device = load();
+    device.wake();
+    return device;
+  }
+
+  it.each([
+    ['an interruption that ends', () => {
+      interruption!({ type: 'began' });
+      interruption!({ type: 'ended' });
+    }],
+    ['the end of an earlier interruption', () => interruption!({ type: 'ended' })],
+    ['leaving and coming back', (device: SoundDevice) => {
+      device.cut();
+      appState('background');
+      device.wake();
+    }],
+  ])('%s during it: that start is tried, after the refusal', async (_, ask) => {
+    const device = refusedStart(1);
+    await pass(50);
+    ask(device);
+    await pass(49);
+    expect(engine()).toEqual(START);
+    await pass(151);
+    expect(engine()).toEqual([...START, 'session true', 'resume']);
+    device.play([cue(0)]);
+    expect(played()).toHaveLength(1);
+    // And no third one.
+    await pass(5000);
+    expect(engine()).toHaveLength(START.length + 2);
+  });
+
+  it('tried once more after 500 ms, and then it sounds', async () => {
+    const device = refusedStart(1);
+    await pass(599);
+    expect(engine()).toEqual(START);
+    await pass(1);
+    expect(engine().slice(0, START.length + 1)).toEqual([...START, 'session true']);
+    await pass(100);
+    expect(engine()).toEqual([...START, 'session true', 'resume']);
+    device.play([cue(0)]);
+    expect(played()).toHaveLength(1);
+  });
+
+  it('always refused: exactly one more try for each wake', async () => {
+    const device = refusedStart();
+    await pass(10000);
+    expect(engine()).toEqual([...START, ...START]);
+    device.wake();
+    await pass(10000);
+    expect(engine()).toEqual([...START, ...START, ...START, ...START]);
+  });
+
+  it('the engine failing by itself and a refusal share the one try', async () => {
+    await awake();
+    refuse(step);
+    ctx.onerror!();
+    await pass(10000);
+    expect(engine()).toEqual(START);
+  });
+
+  it.each([
+    ['sound off', (device: SoundDevice) => device.sleep()],
+    ['background', () => appState('background')],
+    ['inactive', (device: SoundDevice) => device.cut()],
+  ])('no more tries after %s, during the start or the wait', async (_, leave) => {
+    for (const at of [50, 300]) {
+      const device = refusedStart();
+      await pass(at);
+      log = [];
+      leave(device);
+      await pass(10000);
+      expect(log.filter((call) => /^(session|resume)/.test(call))).toEqual([]);
+    }
+  });
+
+  it('an interruption during the wait: no try in it, one when it ends', async () => {
+    const device = refusedStart(1);
+    await pass(300);
+    interruption!({ type: 'began' });
+    await pass(1000);
+    expect(engine()).toEqual(START);
+    interruption!({ type: 'ended' });
+    await pass(5000);
+    expect(engine()).toEqual([...START, 'session true', 'resume']);
+    device.play([cue(0)]);
+    expect(played()).toHaveLength(1);
+  });
+
+  it('an interruption during the refused start: no try in it, one when it ends', async () => {
+    refusedStart(1);
+    await pass(50);
+    interruption!({ type: 'began' });
+    await pass(5000);
+    expect(engine()).toEqual(START);
+    interruption!({ type: 'ended' });
+    await pass(5000);
+    expect(engine()).toEqual([...START, 'session true', 'resume']);
+  });
+
+  it('turned off and on during the wait: one start, and the waiting try is dropped', async () => {
+    const device = refusedStart(1);
+    await pass(300);
+    device.sleep();
+    device.wake();
+    await pass(5000);
+    expect(engine().filter((call) => call !== 'suspend')).toEqual([...START, 'session true', 'resume']);
   });
 });
 

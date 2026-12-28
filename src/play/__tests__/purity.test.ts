@@ -133,4 +133,14 @@ describe('purity (AC17, AC20)', () => {
     );
     expect(hits).toEqual([SOUND_DEVICE]);
   });
+
+  // Loaded later, a missing audio module would be a fatal error (`device.ts`).
+  it.each([
+    ['App.tsx', 'sounds', './src/sound/sounds'],
+    ['src/sound/sounds.ts', 'device', './device'],
+  ])('%s imports %s at the top, so the audio module is looked for at launch (sound spec, AC17)', (file, name, from) => {
+    const code = stripComments(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    const imports = [...code.matchAll(/^import \{([^}]*)\} from '([^']+)';/gm)].filter((m) => m[2] === from);
+    expect(imports.flatMap((m) => m[1].split(',').map((s) => s.trim()))).toContain(name);
+  });
 });

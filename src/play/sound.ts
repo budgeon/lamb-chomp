@@ -20,6 +20,3 @@ export const SOUND_PLANS: Plans<SoundKind> = makePlans({
 /** The files in `assets/sounds`, without `.wav`. */
 export const SOUND_FILES = ['bite1', 'bite2', 'bite3', 'bite4', 'bite5', 'blocked', 'flowerbed', 'clear'] as const;
 export type SoundFile = (typeof SOUND_FILES)[number];
-
-/** A stopped sound is silent within this many ms. */
-export const SILENCE_MS = 100;

@@ -26,7 +26,7 @@ Newest first. Each entry says what was decided, why, and what is still open.
 
   - **Why not `expo-audio`:** it sounded fine to the owner, but the recording missed the limits. Not finding a bite does not prove it was silent. But a pre-mixed control run in the same recording had all 8 bites, exactly 70 ms apart. The owner was shown this and chose to test the other library.
   - **Why the new one is steady:** `expo-audio` was asked for each bite by a JavaScript timer, and each start then took a varying time. The new library keeps the sounds in memory and gets a whole run at once, with exact times on the audio clock.
-  - **How the engine is run:** it runs only with sound on and the app in front. It starts at launch, on each return from the background, after an interruption and when the switch is turned on. If it fails, the app tries once more, then waits for the next return or the switch.
+  - **How the engine is run:** it runs only with sound on and the app in front. It starts at launch, on each return from the background, after an interruption and when the switch is turned on. If it fails or iOS refuses the start, the app tries once more after half a second, then waits for the next return, the end of an interruption or the switch. If sound is turned off or the app goes to the background during an interruption, the engine is stopped when the interruption ends, because the library starts it again by itself.
   - **Small exceptions:**
     - A sound within 12 ms of its start is not dropped: a bite plays, anything else may start and then fade.
     - The bite that proves the switch may come up to 300 ms late while the engine starts.

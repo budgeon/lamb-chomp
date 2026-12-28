@@ -91,6 +91,18 @@ jest.mock('../Sheep', () => {
   };
 });
 
+/** The function the list was given at each render. */
+const mockToggles: unknown[] = [];
+jest.mock('../FieldList', () => {
+  const { FieldList } = jest.requireActual<typeof import('../FieldList')>('../FieldList');
+  return {
+    FieldList: (props: React.ComponentProps<typeof FieldList>) => {
+      mockToggles.push(props.onToggleSound);
+      return <FieldList {...props} />;
+    },
+  };
+});
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root;
@@ -278,6 +290,17 @@ describe('the switch (AC8, AC9)', () => {
     expect(textOf(byTestID('sound-switch'))).toBe('Sound: Off');
     expect(settingsProbe.writes).toEqual([]);
   });
+});
+
+it('the switch gets the same function at every render, so its memo holds', () => {
+  mockToggles.length = 0;
+  launch();
+  press('fields-button');
+  press('sound-switch');
+  press('haptics-switch');
+  press('sound-switch');
+  expect(mockToggles.length).toBeGreaterThanOrEqual(4);
+  expect(new Set(mockToggles).size).toBe(1);
 });
 
 describe('beside the haptics switch (AC10, AC12)', () => {
