@@ -12,6 +12,7 @@ import { useFieldHaptics } from '../haptics/useFieldHaptics';
 import { FingerTracker } from '../input/gesture';
 import { buildBoardView } from '../play/boardView';
 import { CONTROLS_GAP, CONTROLS_MAX } from '../play/columns';
+import { HAPTIC_PLANS } from '../play/haptics';
 import { cellAt } from '../play/hitTest';
 import { cellSize, starRowLift } from '../play/layout';
 import { BUTTON_GAP } from '../play/pageArt';
@@ -19,6 +20,7 @@ import type { ClearOutcome, FieldBest } from '../play/progress';
 import { gestureAction, sheepAt } from '../play/selection';
 import { initialSession, sessionReducer } from '../play/session';
 import { sheepPoses } from '../play/sheepPose';
+import { SOUND_PLANS } from '../play/sound';
 import {
   CONTROLS_ROW,
   FAILED_TITLE,
@@ -31,6 +33,7 @@ import {
   headerRows,
   starDrop,
 } from '../play/textLayout';
+import type { Sounds } from '../sound/player';
 import { STARTER_LOOK } from '../theme/cosmetics';
 import type { Look } from '../theme/cosmetics';
 import { Board } from './Board';
@@ -66,6 +69,8 @@ interface Props {
   look?: Look;
   /** Plays the bites, a flowerbed, a clear and a blocked swipe. Default: silent. */
   haptics?: Haptics;
+  /** Sounds the same events, at the same moments. Default: silent. */
+  sounds?: Sounds;
 }
 
 /**
@@ -90,6 +95,7 @@ export function FieldScreen({
   active = true,
   look = STARTER_LOOK,
   haptics = SILENT,
+  sounds = SILENT,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { width, scale, fontScale } = useWindowDimensions();
@@ -138,12 +144,14 @@ export function FieldScreen({
   const [finishedFor, setFinishedFor] = useState<State | null>(null);
   const celebrating = clearDone && !reduced && finishedFor !== session.game;
   const endCelebration = useCallback(() => setFinishedFor(session.game), [session.game]);
-  useFieldHaptics(haptics, session, { clearDone, reduced, active });
-  // A tap that ends the celebration before its haptic has played plays it now.
+  useFieldHaptics(haptics, HAPTIC_PLANS, session, { clearDone, reduced, active });
+  useFieldHaptics(sounds, SOUND_PLANS, session, { clearDone, reduced, active });
+  // A tap that ends the celebration before its haptic and sound have played plays them now.
   const onSkip = useCallback(() => {
     haptics.skipWait();
+    sounds.skipWait();
     endCelebration();
-  }, [haptics, endCelebration]);
+  }, [haptics, sounds, endCelebration]);
   const showCard = clearDone && outcome !== null && !celebrating;
   const limits = starLimits(level.par);
   const cell = area ? cellSize(area.w, area.h, board.width, board.height) : 0;
@@ -398,7 +406,7 @@ export function FieldScreen({
 
       {/* The skip layer, last so it is on top: during the celebration it takes
           every touch on the screen (paddock, Undo, Restart, Fields), and a tap
-          only ends the celebration (and brings its haptic forward). onPress fires on
+          only ends the celebration (and brings its haptic and sound forward). onPress fires on
           release, so the card mounts after the finger has lifted. Not an
           accessibility element. */}
       {celebrating ? (

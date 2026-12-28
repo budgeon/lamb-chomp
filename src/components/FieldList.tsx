@@ -38,9 +38,13 @@ interface Props {
   onOpenShop?: () => void;
   /** True while the Shop covers the list: the list is then hidden from accessibility. */
   covered?: boolean;
-  /** Whether haptics are on: what the switch under the list says. */
+  /** Whether sound is on: what its switch under the list says. */
+  soundOn?: boolean;
+  /** Turns sound off or on. Keep it the same function, as `onToggleHaptics`. */
+  onToggleSound?: () => void;
+  /** Whether haptics are on: what their switch under the list says. */
   hapticsOn?: boolean;
-  /** Turns haptics off or on. Keep it the same function, so the switch does not render for nothing. */
+  /** Turns haptics off or on. Keep it the same function, so the bar does not render for nothing. */
   onToggleHaptics?: () => void;
   /** Called once, when the list stands where it opens: scrolled, with its header pinned. */
   onReady?: () => void;
@@ -64,9 +68,11 @@ const WORLD_HEADER = 44;
 const RULE_ABOVE = 4;
 /** Room under the last row. The bar below the list keeps clear of the home indicator. */
 const BOTTOM_PAD = 16;
-/** Room above and below the button in the bar under the list. */
+/** Room above and below the switches in the bar under the list. */
 const BAR_PAD = 5;
-/** Font size on that button: at the largest text size the tail of the "p" still clears its outline. */
+/** Room between the two switches. They fit a 320 pt window at the largest text size; a third would not. */
+const SWITCH_GAP = 12;
+/** Font size on the switches: at the largest text size the tail of the "p" still clears its outline. */
 const SWITCH_TEXT = 22;
 
 /** The tile's accessibility label (AC10). */
@@ -165,11 +171,18 @@ function CoinPill({ coins, onOpenShop }: { coins: number; onOpenShop?: () => voi
   );
 }
 
+interface SwitchBarProps {
+  soundOn: boolean;
+  onToggleSound?: () => void;
+  hapticsOn: boolean;
+  onToggleHaptics?: () => void;
+}
+
 /**
- * The bar under the list, with the haptics switch. It takes the bottom safe area over
- * from the list. Memoised: scrolling on opening renders the list again, not this.
+ * The bar under the list, with the sound and haptics switches. It takes the bottom safe area
+ * over from the list. Memoised: scrolling on opening renders the list again, not this.
  */
-const HapticsBar = memo(function HapticsBar({ on, onToggle }: { on: boolean; onToggle?: () => void }) {
+const SwitchBar = memo(function SwitchBar({ soundOn, onToggleSound, hapticsOn, onToggleHaptics }: SwitchBarProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   return (
@@ -178,13 +191,22 @@ const HapticsBar = memo(function HapticsBar({ on, onToggle }: { on: boolean; onT
       <View style={styles.barColumn}>
         <Rule y={-BAR_PAD} />
         <InkButton
+          testID="sound-switch"
+          accessibilityRole="switch"
+          accessibilityLabel="Sound"
+          accessibilityState={{ checked: soundOn }}
+          text={soundOn ? 'Sound: On' : 'Sound: Off'}
+          size={SWITCH_TEXT}
+          onPress={onToggleSound}
+        />
+        <InkButton
           testID="haptics-switch"
           accessibilityRole="switch"
           accessibilityLabel="Haptics"
-          accessibilityState={{ checked: on }}
-          text={on ? 'Haptics: On' : 'Haptics: Off'}
+          accessibilityState={{ checked: hapticsOn }}
+          text={hapticsOn ? 'Haptics: On' : 'Haptics: Off'}
           size={SWITCH_TEXT}
-          onPress={onToggle}
+          onPress={onToggleHaptics}
         />
       </View>
     </View>
@@ -203,7 +225,7 @@ const HapticsBar = memo(function HapticsBar({ on, onToggle }: { on: boolean; onT
  * Headers and tiles share one column in the middle of the window, at most `LIST_MAX`
  * wide: past that the drawings of the tiles and of the line would have a hole.
  *
- * The top bar and the bar with the haptics switch stay put; the groups scroll between
+ * The top bar and the bar with the two switches stay put; the groups scroll between
  * them. The bottom safe area belongs to that bar, not to the scroll content. The headers pin under the top bar
  * while their world is on screen (`stickyHeaderIndices`). That prop takes
  * indices of the scroll content's direct children, so the content is one flat
@@ -225,7 +247,7 @@ const HapticsBar = memo(function HapticsBar({ on, onToggle }: { on: boolean; onT
  * accessible view hides its children from the accessibility tree Maestro reads,
  * so `coin-balance` inside the button would vanish from the existing flows.
  */
-export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false, hapticsOn = true, onToggleHaptics, onReady }: Props) {
+export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, covered = false, soundOn = true, onToggleSound, hapticsOn = true, onToggleHaptics, onReady }: Props) {
   const { width } = useWindowDimensions();
   // The headers' and rows' own padding, so that a pinned header still covers the window's whole width.
   const column = { paddingHorizontal: listMargin(width) };
@@ -413,7 +435,7 @@ export function FieldList({ levels, progress, onOpenField, onBack, onOpenShop, c
       >
         {children}
       </ScrollView>
-      <HapticsBar on={hapticsOn} onToggle={onToggleHaptics} />
+      <SwitchBar soundOn={soundOn} onToggleSound={onToggleSound} hapticsOn={hapticsOn} onToggleHaptics={onToggleHaptics} />
     </View>
   );
 }
@@ -486,7 +508,10 @@ const styles = StyleSheet.create({
     paddingTop: BAR_PAD,
   },
   barColumn: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: SWITCH_GAP,
   },
   // The sticky child. With stickyHeaderIndices RN applies this style to the
   // sticky wrapper (ScrollViewStickyHeader), not to the header View itself.

@@ -40,9 +40,11 @@ assets/fences/          exported fence PNGs + manifest; never edit by hand
 assets/page/            exported dawn page PNGs + manifest; never edit by hand
 assets/ui/              exported button, card, heading and star PNGs + manifest; never edit by hand
 assets/icon/            exported app icon, Android icon, favicon and splash PNGs + manifest; never edit by hand
+assets/sounds/          exported sound WAVs + manifest; never edit by hand
 assets/fonts/           Caveat Brush and Kalam Bold, each with its licence (SIL OFL)
 src/launch/             keeps the splash up until the first screen is ready, with tests
 src/haptics/            plays the haptics; the only place that imports expo-haptics, with tests
+src/sound/              plays the sounds; only its device.ts imports react-native-audio-api, with tests
 src/economy/            coin/cosmetic/ad config and the balance simulation
 scripts/gate.ts         runs every quality gate; scripts/gates/ holds the level and economy gates
 scripts/export-tiles.ts exports the board tiles from docs/art/ink-and-wash to assets/tiles/
@@ -51,6 +53,7 @@ scripts/export-fences.ts exports the fence parts the same way to assets/fences/
 scripts/export-page.ts  exports the dawn page the same way to assets/page/
 scripts/export-ui.ts    exports the buttons, cards, headings and stars the same way to assets/ui/
 scripts/export-icon.ts  exports the app icon and splash picture the same way to assets/icon/
+scripts/export-sounds.ts makes the sounds from docs/sound/recorded to assets/sounds/ (scripts/soundMaker.ts)
 scripts/levelgen.ts     seeded level generator and scorer: candidates + shortlist for /new-levels
 .claude/skills/         /deliver-feature, /fix-bug, /new-levels workflows
 .claude/agents/         spec, planner, implementer, verifier, reviewer, bug and level agents
@@ -61,6 +64,7 @@ docs/WORKFLOW.md        how features are delivered: stages, gates, impact flags
 docs/DECISIONS.md       decision log, including the name
 docs/GAME_DESIGN.md     rules, components, level format, parked ideas
 docs/art/ink-and-wash/   the approved final art style (D10): pictures and the scripts that draw them
+docs/sound/             the CC0 recordings the sounds are cut from, with their origins (D12)
 docs/MARKET_NOTES.md    market research summary with sources
 docs/NEXT_STEPS.md      roadmap to a shippable v1
 prototype/index.html    playable prototype (open in a browser)
@@ -84,6 +88,8 @@ npm run art:ui          # re-export the buttons, cards, headings and stars (ui.p
 npm run art:icon        # re-export the app icon, Android icons, favicon and splash (icon.py)
                         # any edit to ink_gen.py or scripts/artExport.ts needs all six;
                         # an edit to page.py needs art:page and art:ui
+npm run art:sounds      # re-make the sounds; needs only Node. Run it after any edit to
+                        # soundMaker.ts, export-sounds.ts or docs/sound/recorded
 npm test                # jest (rules, parity, properties, economy)
 npx expo run:ios        # build and run on the iOS Simulator
 scripts/maestro-flow.sh <udid> <flow> <out>   # one Maestro flow, hard time limit + one rerun on a driver hang

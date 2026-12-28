@@ -222,12 +222,26 @@ Built in the app:
   - Undo, restart, opening the field list or another field, and leaving the app stop what is still to come. Nothing is played later to catch up. Skipping the celebration plays the clear at once, if it has not played yet.
   - Buttons, choosing a sheep and the Shop have no haptics.
   - The patterns and times live in `src/play/haptics.ts`; `src/haptics/` plays them.
-- **Haptics switch.** A button in a fixed bar at the bottom of the field list, `Haptics: On` or `Haptics: Off`. Haptics are on by default. Turning them on plays one bite tap. The nudge shows either way. The choice is kept in `settings.json`, apart from the saved progress. iOS plays nothing when its own System Haptics setting is off or in Low Power Mode, whatever the switch says.
+- **Sound.** Each event has a short sound, at the same moment as its haptic (D12):
+
+  | Event | Sound | Length |
+  |---|---|---|
+  | Bite | a crunch; five variants, never the same one twice in a row | 0.12 s |
+  | Flowerbed | a rustle | 0.43 s |
+  | Cleared field | a sheep's baa | 0.87 s |
+  | Blocked swipe | two knocks, 110 ms apart, in one file | 0.25 s |
+
+  - Bites overlap: a new one never cuts off the one before. The 100 ms wait after a bite is the same as for haptics.
+  - A run's bites and its flowerbed are handed to the audio engine together when the run starts, each with its own time. A slow moment in the app then cannot change the rhythm. The clear is handed over when the run ends.
+  - Undo, restart, opening the field list or another field, leaving the app and turning sound off drop what is still to come. A flowerbed, clear or blocked sound already playing fades out in 30 ms. A bite already playing finishes, except when leaving the app or turning sound off, which fade it too. Nothing is played later to catch up. Skipping the celebration plays the clear at once, unless it has started or is less than 50 ms away.
+  - Buttons, choosing a sheep and the Shop have no sounds, and there is no music.
+  - The iPhone's silent mode mutes the game. Music from other apps keeps playing.
+  - If audio is missing or fails, the game plays on in silence.
+  - The sounds each event plays are in `src/play/sound.ts`; `src/sound/` plays them. The files are in `assets/sounds/`, made from the recordings in `docs/sound/` with `npm run art:sounds`.
+- **Sound and Haptics switches.** Two buttons side by side in a fixed bar at the bottom of the field list, `Sound: On` or `Sound: Off`, then `Haptics: On` or `Haptics: Off`. Both are on by default, and each works without changing the other. Turning sound on plays one bite, which is silent too in silent mode. Turning haptics on plays one bite tap. The nudge shows either way. The choices are kept in `settings.json`, apart from the saved progress. iOS plays no haptics when its own System Haptics setting is off or in Low Power Mode, whatever the switch says.
 - **Cleared-field finish.** When the last grass goes, a butter wash brightens the paddock and fades (0–400 ms), every sheep hops once (350–850 ms), and the cleared card fades in at about 0.9 s (200 ms fade). A tap anywhere during the celebration skips straight to the card; the tap does nothing else. Undo and re-clear celebrates again. Timeline in `src/play/finish.ts`.
 - **Recorded first.** The save, stars and coins are written the moment the field is cleared, before the celebration, so skipping it or leaving the screen never loses a clear.
-- **Reduce Motion.** With the system setting on (read at launch) there are no dips or munches, no tile pops, no bob, no nudge, no wash and no hop. The sheep does not slide: it goes straight to its end cell, and the tiles (a trampled flowerbed too) change at the swipe. The sheep still changes size and side. The card mounts as soon as the field is cleared and keeps only its 200 ms fade. On a blocked swipe the sheep's eyes close for 280 ms and nothing moves. Haptics still play, but at most one for each run, at the swipe: the flowerbed, the clear, or one bite tap if the sheep ate. A blocked swipe keeps its two taps.
-
-Still to add: sound.
+- **Reduce Motion.** With the system setting on (read at launch) there are no dips or munches, no tile pops, no bob, no nudge, no wash and no hop. The sheep does not slide: it goes straight to its end cell, and the tiles (a trampled flowerbed too) change at the swipe. The sheep still changes size and side. The card mounts as soon as the field is cleared and keeps only its 200 ms fade. On a blocked swipe the sheep's eyes close for 280 ms and nothing moves. Haptics and sounds still play, but at most one of each for each run, at the swipe: the flowerbed, the clear, or one bite if the sheep ate. A blocked swipe keeps its two taps and its sound.
 
 ## App icon and launch
 

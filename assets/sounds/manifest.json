@@ -1,0 +1,122 @@
+{
+  "command": "npm run art:sounds",
+  "note": "Made from converted copies of the recordings, not the original downloads. See docs/sound/README.md.",
+  "sources": {
+    "docs/sound/recorded/baa_baa.wav": "4ddd9616d8fa83808e6d427dfc4732160ca03d6c24b62e0a461e02d0ad868f57",
+    "docs/sound/recorded/cucumber_c0.wav": "150509b68940efecf3201ea2608d8b30cba3bef4c7a4f0a2d276fe6f2bf439b6",
+    "docs/sound/recorded/cucumber_c1.wav": "6989e906adc337027c828f97ef96ba25e1485335d19975a1ccd5ed0dc813632d",
+    "docs/sound/recorded/cucumber_c2.wav": "cba1025bbb4d1e9353b4682e988992d1f9c200bf64a5b30badcdcbd8d19f6843",
+    "docs/sound/recorded/cucumber_c4.wav": "006df8299230614e8cc6df8e2f5eb45c01069a131197fb5eebc6a79b56c7a2ef",
+    "docs/sound/recorded/cucumber_c6.wav": "2f657c7ba3b642fccbb8d9f1acc9544fa2c4913c4e5026e49c98ba9e5b7e4c29",
+    "docs/sound/recorded/step_SandL1.wav": "18817f93eae7504487f3bd3336509a221ce5d4c40eeb555b255826144f0c2b9b",
+    "docs/sound/recorded/step_SandR2.wav": "a9cdd59570e24d3b260cf8e17aba67acde314b01fed8304d899e919dca236578",
+    "docs/sound/recorded/step_StoneL2.wav": "76e09eba92a7ef76e47b82e635b25189dab0847ae1479b7c110c94d4f5e87c1a",
+    "docs/sound/recorded/step_StoneR2.wav": "14df8d31f78a3dbbfc21493280118f9e1e9f7bb5147a24b12c9abf7f448362e3",
+    "scripts/export-sounds.ts": "dac6c10a7343ed6aa5c73da44fa48946d4cf52f924b5dde012e4835640629ce1",
+    "scripts/soundMaker.ts": "d151bb43d1841ba94b54b93782404bc6460ece6b3ba3c7f4d82179d3c3b44952"
+  },
+  "files": {
+    "bite1.wav": {
+      "sha256": "b52bdf9e56834ac4d87b52442ce048b933e3df9934bf11eaedaf6d2e7081d589",
+      "bytes": 10628,
+      "ms": 120,
+      "recordings": [
+        "cucumber_c0"
+      ],
+      "title": "Crunch sounds (cucumber)",
+      "author": "cogitollc",
+      "page": "https://opengameart.org/content/crunch-sounds-cucumber",
+      "licence": "CC0"
+    },
+    "bite2.wav": {
+      "sha256": "1439a27563914710767e9eebbe1ad1e050b1805de717f8b1e3280e2108a3939a",
+      "bytes": 10628,
+      "ms": 120,
+      "recordings": [
+        "cucumber_c1"
+      ],
+      "title": "Crunch sounds (cucumber)",
+      "author": "cogitollc",
+      "page": "https://opengameart.org/content/crunch-sounds-cucumber",
+      "licence": "CC0"
+    },
+    "bite3.wav": {
+      "sha256": "1b06d52a8b7e9cabc92a95c3e7c2006cb3b6fd75437d7c60eda5b508375fb592",
+      "bytes": 10628,
+      "ms": 120,
+      "recordings": [
+        "cucumber_c2"
+      ],
+      "title": "Crunch sounds (cucumber)",
+      "author": "cogitollc",
+      "page": "https://opengameart.org/content/crunch-sounds-cucumber",
+      "licence": "CC0"
+    },
+    "bite4.wav": {
+      "sha256": "7bf8e96fc9d5a9b5b3bf4b1049b25ec1afb440c5561110e8c59038aaaac0643b",
+      "bytes": 10628,
+      "ms": 120,
+      "recordings": [
+        "cucumber_c4"
+      ],
+      "title": "Crunch sounds (cucumber)",
+      "author": "cogitollc",
+      "page": "https://opengameart.org/content/crunch-sounds-cucumber",
+      "licence": "CC0"
+    },
+    "bite5.wav": {
+      "sha256": "6b74adb14e900ff7798c4b068db8a8d185262091f6e1612748d78e1a9d937356",
+      "bytes": 10628,
+      "ms": 120,
+      "recordings": [
+        "cucumber_c6"
+      ],
+      "title": "Crunch sounds (cucumber)",
+      "author": "cogitollc",
+      "page": "https://opengameart.org/content/crunch-sounds-cucumber",
+      "licence": "CC0"
+    },
+    "blocked.wav": {
+      "sha256": "34703c777aabe02aacf9b771c400973a5abbf7a6f7a1cfb681135f7de4ee28e9",
+      "bytes": 22094,
+      "ms": 250,
+      "recordings": [
+        "step_StoneL2",
+        "step_StoneR2"
+      ],
+      "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+      "author": "Fantozzi",
+      "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "licence": "CC0"
+    },
+    "flowerbed.wav": {
+      "sha256": "1796328aa8872d8af48e7cb8480a8acdccc8edc8a81f48950aaef6f51d9fa84e",
+      "bytes": 37970,
+      "ms": 430,
+      "recordings": [
+        "step_SandL1",
+        "step_SandR2"
+      ],
+      "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+      "author": "Fantozzi",
+      "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "licence": "CC0"
+    },
+    "clear.wav": {
+      "sha256": "e4f80ff46b7d1aad05b7e89b15ac50290694297497bbab17d32e275d739e38e4",
+      "bytes": 76338,
+      "ms": 865,
+      "recordings": [
+        "baa_baa"
+      ],
+      "title": "Sheep bleat.wav",
+      "author": "mikewest",
+      "page": "https://freesound.org/s/414342/",
+      "licence": "CC0",
+      "repost": {
+        "by": "AntumDeluge",
+        "page": "https://opengameart.org/content/sheep-baa"
+      }
+    }
+  }
+}

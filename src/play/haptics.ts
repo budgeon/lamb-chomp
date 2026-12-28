@@ -1,7 +1,8 @@
 /**
- * Haptics: which pulses each event plays, and when.
+ * Haptics: which pulses each event plays, and when. `makePlans` holds the times;
+ * the sounds (`sound.ts`) use it too, so the two cannot drift apart.
  *
- * Pure data for the player in `src/haptics`. No React, React Native or timers.
+ * Pure data for the players in `src/haptics` and `src/sound`. No React, React Native or timers.
  *
  * A run's pulses are planned once, when it starts. A bite is felt at the moment
  * the head dips and the tile pops (`BITE_LEAD`), a flowerbed when its picture
@@ -23,14 +24,17 @@ export type PulseKind =
   | 'warning'
   | 'error';
 
-export interface Pulse {
+export interface Pulse<K = PulseKind> {
   /** ms from the event's moment. */
   at: number;
-  kind: PulseKind;
+  kind: K;
 }
 
+/** What each event plays. */
+export type Patterns<K> = Record<'bite' | 'blocked' | 'flowerbed' | 'clear', readonly Pulse<K>[]>;
+
 /** The pattern the owner chose ("Crisp"). Tune the feel here and nowhere else. */
-export const PATTERNS: Record<'bite' | 'blocked' | 'flowerbed' | 'clear', readonly Pulse[]> = {
+export const PATTERNS: Patterns<PulseKind> = {
   bite: [{ at: 0, kind: 'light' }],
   blocked: [
     { at: 0, kind: 'rigid' },
@@ -46,15 +50,30 @@ export const GAP_MS = 100;
 export const LATE_MS = 70;
 
 /** One pulse of a plan; `at` is ms from the moment the plan is played. */
-export interface PlannedPulse extends Pulse {
+export interface PlannedPulse<K = PulseKind> extends Pulse<K> {
   /** Bites are dropped when late or when their run ends early; other pulses are not. */
   bite: boolean;
 }
 
 /** In time order. */
-export type Plan = readonly PlannedPulse[];
+export type Plan<K = PulseKind> = readonly PlannedPulse<K>[];
 
-function planned(pattern: readonly Pulse[], from: number, bite: boolean): PlannedPulse[] {
+/** The plans of one set of patterns. */
+export interface Plans<K> {
+  /** One bite, now. */
+  bite: Plan<K>;
+  blocked: Plan<K>;
+  /**
+   * A run's bites and its flowerbed. `end` is how the run leaves the field; the
+   * clear itself is `clear`, played when the run is over. Under Reduce Motion
+   * the sheep jumps to its end cell, so the run plays at most one thing, at once.
+   */
+  run(run: Run, end: 'open' | 'failed' | 'cleared', reduced: boolean): Plan<K>;
+  /** The clear, counted from the end of the run. Under Reduce Motion the card appears at once, and so does this. */
+  clear(reduced: boolean): Plan<K>;
+}
+
+function planned<K>(pattern: readonly Pulse<K>[], from: number, bite: boolean): PlannedPulse<K>[] {
   return pattern.map(({ at, kind }) => ({ at: from + at, kind, bite }));
 }
 
@@ -63,28 +82,25 @@ function stepAt(k: number): number {
   return (k + BITE_LEAD) * STEP_MS;
 }
 
-export const BLOCKED_PLAN: Plan = planned(PATTERNS.blocked, 0, false);
-/** One bite, now. */
-export const BITE_PLAN: Plan = planned(PATTERNS.bite, 0, true);
-
-/**
- * A run's bites and its flowerbed. `end` is how the run leaves the field; the
- * clear itself is `clearPlan`, played when the run is over. Under Reduce Motion
- * the sheep jumps to its end cell, so the run plays at most one thing, at once.
- */
-export function runPlan(run: Run, end: 'open' | 'failed' | 'cleared', reduced: boolean): Plan {
-  if (reduced) {
-    if (end === 'failed') return planned(PATTERNS.flowerbed, 0, false);
-    return end === 'open' && run.bites.length > 0 ? BITE_PLAN : [];
-  }
-  const bites = run.bites.flatMap((k) => planned(PATTERNS.bite, stepAt(k), true));
-  if (end !== 'failed') return bites;
-  const lastBite = run.bites.length > 0 ? stepAt(run.bites[run.bites.length - 1]) : -Infinity;
-  const trampled = Math.max(stepAt(run.cells - 1), lastBite + GAP_MS);
-  return [...bites, ...planned(PATTERNS.flowerbed, trampled, false)];
+export function makePlans<K>(patterns: Patterns<K>): Plans<K> {
+  const bite: Plan<K> = planned(patterns.bite, 0, true);
+  return {
+    bite,
+    blocked: planned(patterns.blocked, 0, false),
+    run(run, end, reduced) {
+      if (reduced) {
+        if (end === 'failed') return planned(patterns.flowerbed, 0, false);
+        return end === 'open' && run.bites.length > 0 ? bite : [];
+      }
+      const bites = run.bites.flatMap((k) => planned(patterns.bite, stepAt(k), true));
+      if (end !== 'failed') return bites;
+      const lastBite = run.bites.length > 0 ? stepAt(run.bites[run.bites.length - 1]) : -Infinity;
+      const trampled = Math.max(stepAt(run.cells - 1), lastBite + GAP_MS);
+      return [...bites, ...planned(patterns.flowerbed, trampled, false)];
+    },
+    clear: (reduced) => planned(patterns.clear, reduced ? 0 : FINISH.hopDelayMs, false),
+  };
 }
 
-/** The clear, counted from the end of the run. Under Reduce Motion the card appears at once, and so does this. */
-export function clearPlan(reduced: boolean): Plan {
-  return planned(PATTERNS.clear, reduced ? 0 : FINISH.hopDelayMs, false);
-}
+export const HAPTIC_PLANS: Plans<PulseKind> = makePlans(PATTERNS);
+export const { bite: BITE_PLAN, blocked: BLOCKED_PLAN, run: runPlan, clear: clearPlan } = HAPTIC_PLANS;
